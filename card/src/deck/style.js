@@ -592,16 +592,20 @@ export const styleMixin = {
       .kitem .kln { flex: 1; height: 1px; background: var(--hr-muted); opacity: .45; display: block; }
       .kitem .kt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; } .kitem .kl { font-size: 11px; }
       .kitem.k-break { height: 0; margin-block: -4px; } .kitem.k-gap { height: 10px; } .kitem.k-title { margin-top: 4px; }
-      .kitem.ked { cursor: pointer; min-height: 26px; outline: 1px dashed rgba(128,128,128,.5); outline-offset: 2px; border-radius: 6px; }
+      .kitem.ked { cursor: pointer; min-height: 26px; border-radius: 6px; }
       .kitem.ked.k-break, .kitem.ked.k-gap { height: auto; margin-block: 0; }
       .kbar { position: sticky; bottom: 8px; z-index: 6; margin-top: 12px; padding: 8px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px;
         background: var(--hr-panel-bg, var(--card-background-color, #262c33)); border: 1px solid var(--hr-muted); box-shadow: 0 6px 18px rgba(0,0,0,.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
       .kbar .ksel-name { font-size: 12px; color: var(--hr-muted); padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .kbar .krow { display: flex; gap: 6px; flex-wrap: wrap; } .kbar .kb { flex: 1 1 auto; min-width: 0; }
-      .kb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; font: inherit; font-size: 13px; padding: 9px 12px; border-radius: 999px; background: var(--hr-tile-bg); color: var(--hr-text); cursor: pointer; }
-      .kb.ico span { display: none; } .kbar .krow > .kb.ico { flex: 1 1 0; }
-      .kb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kb ha-icon { --mdc-icon-size: 18px; }
-      .kb.on { background: var(--hr-accent); color: var(--hr-on-accent); } .kb.warn { color: var(--hr-danger, #e55); }
+      .kbar .mini.txt { flex: 1 1 auto; justify-content: center; } .kbar .mini.txt.ico { flex: 1 1 0; } .kbar .mini.txt.ico span { display: none; }
+      .kbar .mini.txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kbar .mini.txt.warn { color: var(--hr-danger, #e55); }
+      .kbar .editdone, .kbar .editcancel { flex: 1 1 0; min-height: 44px; } .kbar .ksel-name small { opacity: .75; }
+      .kbar { background-color: var(--hr-card-bg, #262c33) !important; } .kbar [hidden] { display: none !important; } .kbar .krev { flex: none; width: 36px; height: 36px; }
+      .kbar .kisearch { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); width: 100%; box-sizing: border-box; }
+      .kbar .kiprev ha-icon { --mdc-icon-size: 36px; } .kbar .kirow { justify-content: flex-start; } .kbar .kirow .kiprev { flex: 1 1 auto; text-align: right; }
+      .kbar .kires { max-height: 160px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+      .kbar .kigrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; } .kbar .kic { min-height: 44px; padding: 0; } .kbar .kdirect { justify-content: flex-start; }
       .kresetdev { display: block; margin-top: 8px; }
       .cell.isfav { box-shadow: inset 0 0 0 1.5px var(--hr-accent); }
       .block.favs { background: color-mix(in srgb, var(--hr-accent) 10%, transparent); }

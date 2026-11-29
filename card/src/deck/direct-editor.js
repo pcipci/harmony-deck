@@ -68,6 +68,17 @@ export const directEditorMixin = {
     return [on, st.volume != null ? fmtText(t.ddVolume, [String(st.volume)]) : "", st.source || "", st.app || ""].filter(Boolean).join(" · ");
   },
 
+  // Room of a player (area of the entity or of its device) and, for LG, the kind of TV; empty parts are left out.
+  _ddWhere(id) {
+    const h = this._hass;
+    const ent = h.entities?.[id];
+    const area = ent?.area_id || h.devices?.[ent?.device_id]?.area_id;
+    const room = area ? h.areas?.[area]?.name : "";
+    const plat = ent?.platform || "";
+    const kind = { webostv: "webOS", lg_netcast: "Netcast", androidtv: "ADB", harmony_deck: "" }[plat] ?? "";
+    return [room, kind].filter(Boolean).join(" · ") || plat || id.split(".")[1];
+  },
+
   // The tab: one line per Harmony device (player, state dot, button to its page) and, if there is one, a suggestion.
   _directDevHtml(h, t) {
     const devs = Object.keys(this._devicesOf(h.id));
@@ -84,7 +95,9 @@ export const directEditorMixin = {
       if (cur && !ids.includes(cur)) ids.push(cur);
       // Players that fit this device (room, kind, maker, name) come first, the rest below.
       const fits = (item.fits || []).filter((id) => ids.includes(id));
-      const option = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name(id))} · ${esc(id)}</option>`;
+      // Several players with the same name (two Fire TV cubes, two LG TVs): the room and the kind tell them apart.
+      const same = (id) => ids.filter((x) => name(x) === name(id)).length > 1;
+      const option = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name(id))}${same(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
       const rest = ids.filter((id) => !fits.includes(id));
       const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option).join("")}</optgroup>` : rest.map(option).join("")}`;
       let suggest = "";

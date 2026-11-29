@@ -46,7 +46,7 @@ const LAMPS_H = lamps(false);
 const LAMPS_V = lamps(true);
 
 // Plain surfaces (settings, profile window, info tables, help): the same square plate
-const SURF = [".panel", ".infopanel", ".infoitem", ".infohead", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win"];
+const SURF = [".panel", ".infopanel", ".infoitem", ".infohead", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
 const FIELD = ["select", "input[type=text]", "input[type=number]", "input:not([type])", ".psearch", ".entpick", ".picker", ".inp"];
 const BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editdone", ".editcancel", ".profchip", ".infobtn", ".golink", ".nettab", ".hlink", ".fchip", ".kbchip", ".pchk", ".helpall", ".addact", ".chk", ".mini.txt", ".mentry", ".profrow"];
 
@@ -54,7 +54,7 @@ export const SKIN_CSS_020 = `
       /* ---------- Glas: dark acrylic plates, a lamp behind each plate lights it from an uneven spot ---------- */
       ${G} { --gl-green: #35f08a; --gl-blue: #4aa8ff; --gl-red: #ff6a5a; --gl-amber: #ffb340; --gl-violet: #9b7bff; --gl-rest: #aab6bf; --gl-base: rgba(14,20,26,.78); --gc: var(--gl-press, var(--gl-blue)); --gi: #fff; --k: 0;
         font-family: "Segoe UI", Roboto, Arial, sans-serif; background-color: #07090c; background-image: radial-gradient(ellipse at 50% 0, #1a2028, #07090c 70%); color: var(--hr-text); }
-      ${G}.ga-cyan { --gl-violet: #2fd8e8; } ${G}.ga-pink { --gl-violet: #ff5fd2; } ${G}.ga-amber { --gl-violet: #ffb340; }
+      ${G}.ga-cyan { --gl-violet: #2fd8e8; --gl-acc: #a9f1f8; --gl-onacc: #06282c; } ${G}.ga-pink { --gl-violet: #ff5fd2; --gl-acc: #ffc4ee; --gl-onacc: #33102b; } ${G}.ga-amber { --gl-violet: #ffb340; --gl-acc: #ffd9a0; --gl-onacc: #2e1d00; }
       ${G}.gp-white { --gl-press: #cfe4ff; } ${G}.gp-warm { --gl-press: #ffe9c4; }
       ${G} * { backdrop-filter: none; }
       /* background (setting): black (default), black with fine carbon weave, aluminium, circuit board */
@@ -105,6 +105,7 @@ export const SKIN_CSS_020 = `
       ${G} .tile.dev.inuse::after, ${G} .tile.dev.inuse::before, ${G} .tile.dev.sel::after, ${G} .tile.dev.sel::before { display: none; }
       /* plain surfaces, fields, tabs and buttons of the settings, the profile window, hints and info tables: the same square plate */
       ${on(G, SURF)} { border: 1px solid rgba(255,255,255,.18) !important; border-top: 2px solid rgba(255,255,255,.4) !important; border-radius: 2px !important; background: ${SHEEN}, var(--gl-base) !important; color: var(--hr-text); box-shadow: 0 4px 8px rgba(0,0,0,.35); }
+      ${G} .kbar { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 40%), #0c1117 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
       ${on(G, [".win", ".helpbox", ".infopanel", ".hmenu"])} { background: ${SHEEN}, #0e1419 !important; }
       ${on(G, FIELD)} { border: 1px solid rgba(255,255,255,.24) !important; border-radius: 2px !important; background: rgba(6,9,12,.72) !important; color: var(--hr-text); color-scheme: dark; box-shadow: inset 0 2px 5px rgba(0,0,0,.5); }
       ${G} select option, ${G} select optgroup { background-color: #12181e; color: var(--hr-text); }

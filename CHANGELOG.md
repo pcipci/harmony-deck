@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.29.0
+
+### Changed
+- **Customise: the bar and the edit mask follow the look.** The buttons of the bar (move, insert, edit) and of the edit mask are the normal buttons of the chosen look (Clay, Pebble, Glass …) instead of one flat style, and the bar has a solid background (in Glass it no longer shows what is underneath).
+- **Edit mask with Apply and Cancel.** *Edit* opens a mask with a tick (apply) and a cross (cancel); nothing is stored before the tick, the cross throws the changes away. There is no second *Edit* button any more.
+- **Original shown, revert per field.** If a key has an own name or symbol, the heading shows the original in brackets, e.g. *My name (Original: Mute)*. Name and symbol each have a small revert arrow that takes that field back to the original. The separate *Reset name and symbol* button is gone; *Reset section* and *Reset device* stay.
+- **Symbol of the key is preselected** in the edit mask, with a large preview.
+- **Symbol search.** A search field above the symbol list (e.g. *candle*) filters the symbols of Home Assistant; if the list is not available, a typed name can be used directly (*Use directly: mdi:candle*), with the preview showing whether it is right.
+- **Inserted titles without a frame** in the editor, like the section titles; only the selection is marked.
+- **Device list:** players with the same name (two Fire TV cubes, two LG TVs) are told apart in the selection by room and kind (Netcast / webOS) or, failing that, the entity name.
+
+### Fixed
+- **Switching the activity by holding a tile.** (1) After the hold started the activity, the card redrew; the release then landed on a freshly drawn tile and its *click* started that tile too: the first activity started twice, or - when the hub reported *PowerOff* for a moment and the header unfolded - the old or a wrong activity was started ("nothing happens", "wrong activity"). A tap now starts an activity only when the press began on that very tile. (2) A redraw while the finger was down replaced the tile, so a short tap or a scroll could no longer cancel the start; states arriving during the hold are now held back and drawn on release. Not related to the key work of 0.27/0.28; the hold code is from 0.4.0, but redraws became more frequent since 0.25.
+- **Glass: colour setting reaches borders and lettering.** With another colour than violet the headings, borders and active lettering stayed lilac.
+
 ## 0.28.0
 
 ### Added

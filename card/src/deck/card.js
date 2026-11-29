@@ -89,7 +89,7 @@ export class HarmonyDeckCard extends HTMLElement {
       hubs.map((h) => [this._lockInfo(h.id), [...this._secLocked(h.id)], this._actionList(h.id).flatMap((a) => a.steps.filter((s) => s.type === "ha").map((s) => this._hass.states?.[s.entity]?.state)), (({ state, step, error, action }) => [state, step, error, action])(this._seqState(h.id))])]);
     // While a running action is held to stop it, a new step must not redraw the button under the finger.
     this._eyeUpdate(hubs);
-    if (key === this._key || this._holdingAct || this._volDrag || this._mDrag) return;
+    if (key === this._key || this._holdingAct || this._holdingTile || this._volDrag || this._mDrag) return;
     this._key = key;
     // Every redraw keeps the scroll position (a state change must not throw the page back to the top); jumps to the remote are asked for explicitly.
     const keep = this._scrollRemote ? null : this._scrollState();
@@ -108,7 +108,8 @@ export class HarmonyDeckCard extends HTMLElement {
     window.addEventListener("pagehide", this._onViewLeave);
     window.addEventListener("scroll", this._onViewScroll, { capture: true, passive: true });
     // A held key stops on every release anywhere on the page, also when its button was redrawn meanwhile.
-    this._onHoldEnd = this._onHoldEnd || (() => this._keyHold?.());
+    // Same for a tile held to switch the activity (activities.js): a release or cancel anywhere ends it.
+    this._onHoldEnd = this._onHoldEnd || (() => { this._keyHold?.(); this._holdingTile?.(); });
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onHoldEnd, true));
     document.addEventListener("visibilitychange", this._onHoldEnd);
   }
@@ -122,6 +123,7 @@ export class HarmonyDeckCard extends HTMLElement {
     this._ro?.disconnect();
     clearInterval(this._mTimer); this._mTimer = null;
     this._keyHold?.();
+    this._holdingTile?.();
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onHoldEnd, true));
     document.removeEventListener("visibilitychange", this._onHoldEnd);
     if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);

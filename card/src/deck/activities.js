@@ -96,21 +96,34 @@ export const activitiesMixin = {
       showHint(b);
     }));
     // Switching from a running activity (option): hold the tile, the fill shows the progress.
+    // While the finger is down no state may redraw the tile under it (the redrawn tile loses the hold, and neither the
+    // release nor a scroll could cancel the start any more); held-back states are drawn on release (guard in card.js).
     root.querySelectorAll(".tile[data-holdsw]").forEach((b) => {
       let tm = null, done = false;
-      const stop = () => { clearTimeout(tm); b.classList.remove("holding"); if (!done && tm) showHint(b); tm = null; };
+      const free = () => { if (this._holdingTile !== stop) return; this._holdingTile = null; this._key = ""; setTimeout(() => { this.hass = this._hass; }, 0); };
+      const stop = () => { clearTimeout(tm); b.classList.remove("holding"); if (!done && tm) showHint(b); tm = null; free(); };
       b.addEventListener("pointerdown", (e) => {
         if (e.button > 0) return;
-        done = false; b.classList.add("holding"); this._buzz(8);
-        tm = setTimeout(() => { done = true; tm = null; b.classList.remove("holding"); this._buzz(40); this._startActivity(b.dataset.hub, b.dataset.act); }, 700);
+        this._holdingTile?.();
+        done = false; b.classList.add("holding"); this._buzz(8); this._holdingTile = stop;
+        tm = setTimeout(() => { done = true; tm = null; b.classList.remove("holding"); this._holdingTile = null; this._buzz(40); this._startActivity(b.dataset.hub, b.dataset.act); }, 700);
       });
       ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, stop));
       b.addEventListener("contextmenu", (e) => e.preventDefault());
     });
-    root.querySelectorAll(".tile[data-act]:not([data-locked]):not([data-holdsw])").forEach((b) => b.addEventListener("click", () => {
-      this._buzz(25);
-      this._startActivity(b.dataset.hub, b.dataset.act);
-    }));
+    // A tap starts only when it also began on this tile: after a hold (or a redraw under the finger) the release lands on a
+    // freshly drawn tile, and that click must not start its activity. Keyboard clicks (detail 0) still count.
+    root.querySelectorAll(".tile[data-act]:not([data-locked]):not([data-holdsw])").forEach((b) => {
+      let down = false;
+      b.addEventListener("pointerdown", () => { down = true; });
+      b.addEventListener("click", (e) => {
+        const own = down || e.detail === 0;
+        down = false;
+        if (!own) return;
+        this._buzz(25);
+        this._startActivity(b.dataset.hub, b.dataset.act);
+      });
+    });
   },
 
   // Starts an activity and folds the header away (option collapse_header).

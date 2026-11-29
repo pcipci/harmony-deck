@@ -222,7 +222,7 @@
   },
   "glassActColors": "Colour per activity",
   "glassActColorsOpts": {
-    "off": "Uniform (violet)",
+    "off": "Uniform",
     "on": "Per activity"
   },
   "keyStyle": "Key shape",
@@ -368,7 +368,9 @@
     "irVolume": "Only while the Fire TV runs without a Harmony activity. Volume up, down and mute then go through the infrared sender of the Cube 3 straight to the TV, without the hub. Only for the model Fire TV Cube.",
     "holdSwitch": "While an activity runs, another one only starts when you hold its tile for about a second. Protects against accidents. Without a running activity a tap is enough.",
     "offlineLock": "If the Fire TV is linked over ADB but not reachable (unavailable), its activity is greyed out and cannot be started. Standby does not count. No effect without an ADB link.",
-    "actTile": "Also shows the action as a big tile next to the Harmony activities, where the progress is easy to see."
+    "actTile": "Also shows the action as a big tile next to the Harmony activities, where the progress is easy to see.",
+    "glassAccent": "Only for the Glass look. The one colour of activities and of the devices in use: violet (default), turquoise, pink or amber. With \"Colour per activity\" on, each activity has its own colour instead.",
+    "glassPress": "Only for the Glass look. Light of a normal key while it is pressed: light blue (default), blue-white or warm white. OK, Play, Power and colour keys keep their function colours."
   },
   "infoTitle": "Legend and examples",
   "fireLabel": "Fire TV",
@@ -1092,6 +1094,44 @@
     "colors": "Colour keys"
   },
   "ddTechWhere": "Volume steps and TV picture of this TV are set in Home Assistant: Settings › Devices & services › Harmony Deck › device “{0} (Network)”, section Configuration.",
-  "orderKeys": "Order",
-  "orderEditHint": "Tap the arrows on a key to move it one place left or right inside its block. Applies to this device, on its page and in its favourites (also in the activities). Keys the device learns later come last."
+  "orderKeys": "Customise",
+  "orderEditHint": "Tap a key, an inserted element or a section title to mark it; a bar at the bottom then offers moving it, inserting something before or after it, and editing. Applies to this device, on its page and in its favourites. The commands the keys send never change.",
+  "glassAccent": "Colour",
+  "glassPress": "Light of pressed keys",
+  "glassAccents": {
+    "violet": "Violet",
+    "cyan": "Turquoise",
+    "pink": "Pink",
+    "amber": "Amber"
+  },
+  "glassPresses": {
+    "blue": "Light blue",
+    "white": "Blue-white",
+    "warm": "Warm white"
+  },
+  "kLeft": "Move left",
+  "kRight": "Move right",
+  "kBefore": "Insert before",
+  "kAfter": "Insert after",
+  "kEdit": "Edit",
+  "kSection": "Section title",
+  "kNoTitle": "(no title)",
+  "kEmptyText": "(text)",
+  "kItems": {
+    "break": "Break",
+    "gap": "Blank line",
+    "line": "Line",
+    "title": "Title",
+    "linetitle": "Line + title"
+  },
+  "kName": "Name",
+  "kIcon": "Symbol",
+  "kOriginal": "Original: {0}. Leave a field empty to use the original.",
+  "kResetKey": "Reset name and symbol",
+  "kDelete": "Delete",
+  "kText": "Text",
+  "kSecName": "Name of the section",
+  "kHideTitle": "Hide title",
+  "kResetSec": "Reset section",
+  "kResetDev": "Reset device"
 }

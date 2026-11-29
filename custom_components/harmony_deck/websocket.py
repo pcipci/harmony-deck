@@ -224,6 +224,13 @@ async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.Active
         from .media import clean_players
 
         settings["activityPlayers"] = clean_players(settings["activityPlayers"])
+    if "keyEdit" in settings:
+        from .keyedit import clean_key_edit
+
+        settings["keyEdit"] = clean_key_edit(settings["keyEdit"])
+    for key, allowed in (("glassAccent", ("violet", "cyan", "pink", "amber")), ("glassPress", ("blue", "white", "warm"))):
+        if key in settings and settings[key] not in allowed:
+            settings.pop(key)
     if "roomSkins" in settings:
         raw = settings["roomSkins"] if isinstance(settings["roomSkins"], dict) else {}
         settings["roomSkins"] = {k[:80]: v[:40] for k, v in raw.items() if isinstance(k, str) and isinstance(v, str) and v}

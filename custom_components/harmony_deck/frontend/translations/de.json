@@ -222,7 +222,7 @@
   },
   "glassActColors": "Farbe pro Aktivität",
   "glassActColorsOpts": {
-    "off": "Einheitlich (Violett)",
+    "off": "Einheitlich",
     "on": "Pro Aktivität"
   },
   "keyStyle": "Tastenform",
@@ -368,7 +368,9 @@
     "irVolume": "Gilt nur, wenn der Fire TV läuft und keine Harmony-Aktivität. Lauter, Leiser und Stumm gehen dann über den Infrarot-Sender des Cube 3 direkt an den Fernseher, ohne Hub. Nur für das Modell Fire TV Cube.",
     "holdSwitch": "Läuft eine Aktivität, startet eine andere erst, wenn du die Kachel etwa eine Sekunde hältst. Schützt vor Versehen. Ohne laufende Aktivität reicht ein Antippen.",
     "offlineLock": "Ist das Fire TV per ADB verknüpft, aber nicht erreichbar (nicht verfügbar), ist die zugehörige Aktivität ausgegraut und nicht startbar. Standby zählt nicht. Ohne ADB-Verknüpfung ohne Wirkung.",
-    "actTile": "Zeigt die Aktion zusätzlich als große Kachel neben den Harmony-Aktivitäten. Dort ist der Fortschritt gut zu sehen."
+    "actTile": "Zeigt die Aktion zusätzlich als große Kachel neben den Harmony-Aktivitäten. Dort ist der Fortschritt gut zu sehen.",
+    "glassAccent": "Nur für den Look Glas. Die eine Farbe der Aktivitäten und der gebrauchten Geräte: Violett (Standard), Türkis, Pink oder Bernstein. Ist „Farbe pro Aktivität“ an, hat jede Aktivität stattdessen ihre eigene Farbe.",
+    "glassPress": "Nur für den Look Glas. Licht einer normalen Taste, solange sie gedrückt ist: Hellblau (Standard), Blauweiß oder Warmweiß. OK, Play, Power und die Farbtasten behalten ihre Funktionsfarben."
   },
   "infoTitle": "Legende und Beispiele",
   "fireLabel": "Fire TV",
@@ -1092,6 +1094,44 @@
     "colors": "Farbtasten"
   },
   "ddTechWhere": "Lautstärke-Stufen und TV-Bild dieses Fernsehers stellst du in Home Assistant ein: Einstellungen › Geräte & Dienste › Harmony Deck › Gerät „{0} (Netzwerk)“, Abschnitt Konfiguration.",
-  "orderKeys": "Reihenfolge",
-  "orderEditHint": "Tippe die Pfeile auf einer Taste an, um sie innerhalb ihres Abschnitts eine Stelle nach links oder rechts zu schieben. Gilt für dieses Gerät, auf seiner Seite und in seinen Favoriten (auch in den Aktivitäten). Neue Tasten des Geräts kommen ans Ende."
+  "orderKeys": "Anpassen",
+  "orderEditHint": "Tippe eine Taste, ein eingefügtes Element oder einen Abschnittstitel an, um es zu markieren. Eine Leiste unten bietet dann Verschieben, Davor oder Danach etwas einfügen und Bearbeiten. Gilt für dieses Gerät, auf seiner Seite und in seinen Favoriten. Die Befehle der Tasten ändern sich nie.",
+  "glassAccent": "Farbe",
+  "glassPress": "Licht gedrückter Tasten",
+  "glassAccents": {
+    "violet": "Violett",
+    "cyan": "Türkis",
+    "pink": "Pink",
+    "amber": "Bernstein"
+  },
+  "glassPresses": {
+    "blue": "Hellblau",
+    "white": "Blauweiß",
+    "warm": "Warmweiß"
+  },
+  "kLeft": "Nach links",
+  "kRight": "Nach rechts",
+  "kBefore": "Davor einfügen",
+  "kAfter": "Danach einfügen",
+  "kEdit": "Bearbeiten",
+  "kSection": "Abschnittstitel",
+  "kNoTitle": "(kein Titel)",
+  "kEmptyText": "(Text)",
+  "kItems": {
+    "break": "Umbruch",
+    "gap": "Leerzeile",
+    "line": "Linie",
+    "title": "Titel",
+    "linetitle": "Linie + Titel"
+  },
+  "kName": "Name",
+  "kIcon": "Symbol",
+  "kOriginal": "Original: {0}. Ein leeres Feld nimmt wieder das Original.",
+  "kResetKey": "Name und Symbol zurücksetzen",
+  "kDelete": "Löschen",
+  "kText": "Text",
+  "kSecName": "Name des Abschnitts",
+  "kHideTitle": "Titel ausblenden",
+  "kResetSec": "Abschnitt zurücksetzen",
+  "kResetDev": "Gerät zurücksetzen"
 }

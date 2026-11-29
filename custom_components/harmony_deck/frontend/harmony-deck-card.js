@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.27.0";
+  var VERSION = "0.28.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1568,6 +1568,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._bindKeyboard(root);
       this._bindDevices(root);
       this._bindFavorites(root);
+      this._bindKEdit(root);
       this._bindProfiles(root);
       this._bindActions(root);
       this._bindSeq(root);
@@ -1941,23 +1942,74 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
-  // src/shared/keyorder.js
+  // src/shared/keyedit.js
+  var MARK = "";
+  var ITEM_TYPES = ["break", "gap", "line", "title", "linetitle"];
+  var isItem = (e) => typeof e === "string" && e.startsWith(MARK);
+  var itemId = (e) => e.slice(1);
   function applyOrder(cmds, order) {
     if (!order?.length) return [...cmds];
     const at = new Map(order.map((c, i) => [c, i]));
     return cmds.map((c, i) => [c, at.has(c) ? at.get(c) : order.length + i]).sort((a, b) => a[1] - b[1]).map(([c]) => c);
   }
-  function moveKey(block, cmd, dir) {
-    const out = [...block];
-    const i = out.indexOf(cmd);
+  function sectionSeq(cmds, edit, sid, legacyOrder) {
+    const layout = edit?.layout?.[sid];
+    if (!layout) return applyOrder(cmds, legacyOrder);
+    const have = new Set(cmds);
+    const items = edit.items || {};
+    const seq = layout.filter((e) => isItem(e) ? !!items[itemId(e)] : have.has(e));
+    const placed = new Set(seq);
+    return [...seq, ...cmds.filter((c) => !placed.has(c))];
+  }
+  function visibleSeq(seq) {
+    let end = seq.length;
+    while (end > 0 && isItem(seq[end - 1])) end--;
+    return seq.slice(0, end);
+  }
+  function moveEntry(seq, entry, dir) {
+    const out = [...seq];
+    const i = out.indexOf(entry);
     const j = i + dir;
     if (i < 0 || j < 0 || j >= out.length) return out;
     [out[i], out[j]] = [out[j], out[i]];
     return out;
   }
-  function mergeOrder(order, block) {
-    return [...block, ...(order || []).filter((c) => !block.includes(c))];
+  function insertEntry(seq, entry, add, dir) {
+    const out = [...seq];
+    const i = out.indexOf(entry);
+    if (i < 0) return out;
+    out.splice(dir < 0 ? i : i + 1, 0, add);
+    return out;
   }
+  var removeEntry = (seq, entry) => seq.filter((e) => e !== entry);
+  function newItemId(taken = {}) {
+    let id;
+    do
+      id = Math.random().toString(36).slice(2, 8);
+    while (!id || taken[id]);
+    return id;
+  }
+  var cloneEdit = (edit) => JSON.parse(JSON.stringify(edit || {}));
+  function tidy(edit) {
+    const out = cloneEdit(edit);
+    const placed = new Set(Object.values(out.layout || {}).flat().filter(isItem).map(itemId));
+    for (const id of Object.keys(out.items || {})) if (!placed.has(id)) delete out.items[id];
+    for (const k of ["names", "icons", "sections", "layout", "items"]) if (out[k] && !Object.keys(out[k]).length) delete out[k];
+    return Object.keys(out).length ? out : null;
+  }
+  function resetSection(edit, sid, cmds) {
+    const out = cloneEdit(edit);
+    const seq = out.layout?.[sid] || [];
+    if (out.layout) delete out.layout[sid];
+    seq.filter(isItem).forEach((e) => out.items && delete out.items[itemId(e)]);
+    if (out.sections) delete out.sections[sid];
+    cmds.forEach((c) => {
+      if (out.names) delete out.names[c];
+      if (out.icons) delete out.icons[c];
+    });
+    return tidy(out);
+  }
+  var keyName = (edit, c, fallback) => edit?.names?.[c] ?? fallback;
 
   // src/deck/devices.js
   var devicesMixin = {
@@ -2095,7 +2147,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }).join("");
       const remote = sel ? this._hideGroupsHtml(h.id, sel, t) + this._deviceRemote(h, sel, devices[sel], t) : `<div class="hint">${t.pickDevice}</div>`;
       const hintKind = this._orderMode() ? ["mdi:swap-horizontal", t.orderEditHint] : this._hideMode() ? ["mdi:eye-off-outline", t.hideEditHint] : ["mdi:star-outline", t.favEditHint];
-      const favHint = this._editMode === "favs" ? `<div class="ehint favhint"><ha-icon icon="${hintKind[0]}"></ha-icon>${hintKind[1]}</div>` : "";
+      const favHint = this._editMode === "favs" ? `<div class="ehint favhint"><ha-icon icon="${hintKind[0]}"></ha-icon>${hintKind[1]}${this._kResetDevHtml(h.id, sel, t)}</div>` : "";
       if (part === "list") return `<div class="devlist">${list}</div>`;
       if (part === "below") return `<div class="devremote">${remote}</div>`;
       return `${favHint}<div class="devlayout"><div class="devlist">${list}</div><div class="devremote">${remote}</div></div>`;
@@ -2115,7 +2167,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         [t.apps, /^(MyApps|App|Apps|Netflix|Xbox|OneGuide|AppChannels)/i],
         [t.timer, /^(Sleep|In-Start|In-Stop|Clock|AutoOff|TimerPlay|Dimmer)/i]
       ];
-      const groups = rules.map(([label]) => [label, []]);
+      const ids = ["sym", "mouse", "win", "short", "inputs", "sound", "menus", "screen", "rec", "apps", "timer"];
+      const groups = rules.map(([label], i) => [label, [], null, ids[i]]);
       const left = [];
       for (const c of rest) {
         const i = rules.findIndex(([, re]) => re.test(c));
@@ -2127,15 +2180,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         (byPrefix[m ? m[0] : ""] ||= []).push(c);
       });
       const other = [];
-      Object.entries(byPrefix).forEach(([pre, list]) => pre && list.length >= 3 ? groups.push([pre, list]) : other.push(...list));
-      groups.push([t.other, other]);
+      Object.entries(byPrefix).forEach(([pre, list]) => pre && list.length >= 3 ? groups.push([pre, list, null, `p:${pre}`]) : other.push(...list));
+      groups.push([t.other, other, null, "other"]);
       const CATS = /* @__PURE__ */ new Map([
         [t.windows, [/^Close|^Quit/i, /^(Minimi|Hide|Fullscreen)/i, /^Zoom/i, /^(Desktop|Mission|Spotlight|ShowDock|Dock)/i]],
         [t.sound, [/^(Dsp|Surround|Stereo|PresetEq|ReMaster)/i, /^(Enhancer|Bass|D\.Bass|SubWoofer|UniVolume)/i, /^(ChannelLevel|Sound)/i]]
       ]);
-      return groups.filter(([, c]) => c.length).map(([label, cmds]) => {
+      return groups.filter(([, c]) => c.length).map(([label, cmds, , sid]) => {
         const cats = CATS.get(label);
-        if (!cats) return [label, cmds, /* @__PURE__ */ new Set()];
+        if (!cats) return [label, cmds, /* @__PURE__ */ new Set(), sid];
         const idx = (c) => {
           const i = cats.findIndex((re) => re.test(c));
           return i < 0 ? cats.length : i;
@@ -2145,7 +2198,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         sorted.forEach((c, i) => {
           if (i === 0 || idx(c) !== idx(sorted[i - 1])) brk.add(c);
         });
-        return [label, sorted, brk];
+        return [label, sorted, brk, sid];
       });
     },
     _deviceRemote(h, dev, commands, t, embed = false) {
@@ -2163,9 +2216,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const rest = commands.filter((c) => !used.has(c) && !power.includes(c) && digitOf(c) === void 0 && !(kb && kb.used.has(c)));
       const favs = this._favs(h.id, dev);
       const overrides = { ...this._settings().keyIcons || {}, ...this._config.key_icons || {} };
-      const btn = (c, label, icon = null, extraCls = "", pos = null) => {
-        const star = this._edit ? this._editMark(h.id, dev, c, favs, pos) : "";
-        return `<button class="key cell ${powerCls(c)} ${extraCls} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" title="${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${label}</span>${star}</button>`;
+      const kedit = this._kEdit(h.id, dev);
+      const btn = (c, label, icon = null, extraCls = "", sid = "") => {
+        const star = this._edit ? this._editMark(h.id, dev, c, favs) : "";
+        const sel = this._kIsSel(h.id, dev, c) ? "ksel" : "";
+        return `<button class="key cell ${powerCls(c)} ${extraCls} ${sel} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" title="${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}" data-kentry="${esc(c)}" ${sid ? `data-sid="${esc(sid)}"` : ""}>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${label}</span>${star}</button>`;
       };
       let gs = this._groups(rest, t);
       const keepOwn = /* @__PURE__ */ new Set([t.symbols, t.shortcuts, t.windows, t.other]);
@@ -2174,19 +2229,22 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const merged = small.flatMap(([, c]) => c);
         gs = gs.filter((g) => !small.includes(g));
         const oi = gs.findIndex(([l]) => l === t.other);
-        if (oi >= 0) gs[oi] = [t.other, [...gs[oi][1], ...merged], /* @__PURE__ */ new Set()];
-        else gs.push([t.other, merged, /* @__PURE__ */ new Set()]);
+        if (oi >= 0) gs[oi] = [t.other, [...gs[oi][1], ...merged], /* @__PURE__ */ new Set(), "other"];
+        else gs.push([t.other, merged, /* @__PURE__ */ new Set(), "other"]);
       }
-      const order = this._keyOrder(h.id, dev);
-      if (order.length) gs = gs.map(([label, cmds, brk]) => {
-        const o = applyOrder(cmds, order);
-        return [label, o, o.join("\0") === cmds.join("\0") ? brk : /* @__PURE__ */ new Set()];
-      });
-      const blocks = gs.map(([label, cmds, brk]) => {
-        const icons = cmds.map((c) => keyIcon(c, overrides, dev));
-        const useIcons = label !== t.symbols && icons.some(Boolean);
-        return `<div class="block ${label === t.symbols ? "sym" : ""} ${label === t.shortcuts ? "short" : ""} ${label === t.windows ? "wide" : ""}"><span class="dname">${esc(label)}</span>
-      <div class="cells ${brk.size > 1 ? "rows" : ""}">${cmds.map((c, i) => btn(c, esc(prettyCommand(c)), useIcons ? icons[i] || "mdi:circle-small" : null, brk.has(c) && brk.size > 1 ? "newrow" : "", { i, n: cmds.length })).join("")}</div></div>`;
+      const legacy = this._keyOrder(h.id, dev);
+      const customising = this._orderMode();
+      const blocks = gs.map(([label, cmds, brk, sid]) => {
+        const base = sectionSeq(cmds, kedit, sid, legacy);
+        const keys = base.filter((e) => !isItem(e));
+        const plain = keys.join("\0") === cmds.join("\0") && keys.length === base.length;
+        const seq = customising || this._edit ? base : visibleSeq(base);
+        const iconOf = (c) => this._kIcon(h.id, dev, c, overrides);
+        const useIcons = label !== t.symbols && keys.some((c) => iconOf(c));
+        const brk2 = plain ? brk : /* @__PURE__ */ new Set();
+        const cells = seq.map((e) => isItem(e) ? this._kItemHtml(h.id, dev, sid, e, kedit.items?.[itemId(e)], t) : btn(e, esc(this._kLabel(h.id, dev, e)), useIcons ? iconOf(e) || "mdi:circle-small" : null, brk2.has(e) && brk2.size > 1 ? "newrow" : "", sid)).join("");
+        return `<div class="block ${label === t.symbols ? "sym" : ""} ${label === t.shortcuts ? "short" : ""} ${label === t.windows ? "wide" : ""}" data-sec="${esc(sid)}">${this._kTitleHtml(h.id, dev, sid, label, t)}
+      <div class="cells ${brk2.size > 1 ? "rows" : ""}" data-cells="${esc(sid)}">${cells}</div></div>`;
       }).join("");
       const dp = this._directHtml(h, dev, t, false, "", true) || {};
       const favBlock = this._favBlock(h, dev, favs.filter((c) => commands.includes(c)), t, overrides);
@@ -2519,10 +2577,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     _favBlock(h, device, cmds, t, overrides) {
       if (!cmds.length && !this._edit) return "";
-      const cells = cmds.map((c, i) => {
-        const icon = keyIcon(c, overrides, device);
-        const mark = !this._edit ? "" : this._orderMode() ? this._editMark(h.id, device, c, cmds, { i, n: cmds.length }) : '<ha-icon class="star" icon="mdi:star"></ha-icon>';
-        return `<button class="key cell isfav" title="${esc(device)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(device)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(prettyCommand(c))}</span>${mark}</button>`;
+      const cells = cmds.map((c) => {
+        const icon = this._kIcon(h.id, device, c, overrides);
+        const mark = this._edit && !this._orderMode() ? '<ha-icon class="star" icon="mdi:star"></ha-icon>' : "";
+        return `<button class="key cell isfav ${this._kIsSel(h.id, device, c) ? "ksel" : ""}" title="${esc(device)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(device)}" data-cmd="${esc(c)}" data-kentry="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(this._kLabel(h.id, device, c))}</span>${mark}</button>`;
       }).join("");
       return `<div class="block favs"><span class="dname">${t.favorites}${this._edit ? ` · ${esc(device)}` : ""}</span>
       <div class="cells">${cells || `<span class="ehint">${t.favHint}</span>`}</div></div>`;
@@ -2542,8 +2600,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }));
       if (!all.length) return "";
       const cells = all.map(([d, c]) => {
-        const icon = keyIcon(c, overrides, d);
-        return `<button class="key cell isfav" title="${esc(d)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(d)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(prettyCommand(c))}</span></button>`;
+        const icon = this._kIcon(h.id, d, c, overrides);
+        return `<button class="key cell isfav" title="${esc(d)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(d)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(this._kLabel(h.id, d, c))}</span></button>`;
       }).join("");
       return `<div class="block favs"><span class="dname">${t.favorites}</span><div class="cells">${cells}</div></div>`;
     },
@@ -2577,34 +2635,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!Object.keys(all[hubId]).length) delete all[hubId];
       await this._saveSettings({ hideGroups: all });
     },
-    // Mark on a key in edit mode: star (favourites), eye (hide keys) or arrows (order, only keys of a block that can
-    // move: pos = {i, n} is the place in the block).
-    _editMark(hubId, device, c, favs, pos = null) {
-      if (this._orderMode()) {
-        if (!pos || pos.n < 2) return "";
-        return `${pos.i > 0 ? '<span class="ord l" data-ord="-1"><ha-icon icon="mdi:chevron-left"></ha-icon></span>' : ""}${pos.i < pos.n - 1 ? '<span class="ord r" data-ord="1"><ha-icon icon="mdi:chevron-right"></ha-icon></span>' : ""}`;
-      }
+    // Mark on a key in edit mode: star (favourites) or eye (hide keys); none in mode "Anpassen" (a tap marks the key there).
+    _editMark(hubId, device, c, favs) {
+      if (this._orderMode()) return "";
       if (this._hideMode()) return `<ha-icon class="star eye" icon="${this._hiddenKeys(hubId, device).includes(c) ? "mdi:eye-off" : "mdi:eye-outline"}"></ha-icon>`;
       return `<ha-icon class="star" icon="${favs.includes(c) ? "mdi:star" : "mdi:star-outline"}"></ha-icon>`;
-    },
-    // Order mode: the key moves one place inside its block (the keys of the block are read from the page as shown).
-    async _moveKey(btn, dir) {
-      const { hub, device, cmd } = btn.dataset;
-      const cells = btn.closest(".cells");
-      if (!cells || !hub || !device) return;
-      const block = [...cells.querySelectorAll("button[data-cmd]")].map((b) => b.dataset.cmd);
-      const next = moveKey(block, cmd, dir);
-      if (next.join("\0") === block.join("\0")) return;
-      this._buzz();
-      if (cells.closest(".block.favs")) {
-        const all2 = JSON.parse(JSON.stringify(this._settings().favorites || {}));
-        const list = (all2[hub] ||= {})[device] || [];
-        all2[hub][device] = [...next, ...list.filter((c) => !next.includes(c))];
-        return this._saveSettings({ favorites: all2 });
-      }
-      const all = JSON.parse(JSON.stringify(this._settings().keyOrder || {}));
-      (all[hub] ||= {})[device] = mergeOrder(this._keyOrder(hub, device), next);
-      return this._saveSettings({ keyOrder: all });
     },
     async _toggleFav(hubId, device, cmd) {
       if (this._orderMode()) return;
@@ -3587,6 +3622,244 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/keyedit.js
+  var SEC = "sec:";
+  var keyEditMixin = {
+    _kEdit(hub, dev) {
+      return this._settings().keyEdit?.[hub]?.[dev] || {};
+    },
+    _kLabel(hub, dev, c) {
+      return keyName(this._kEdit(hub, dev), c, prettyCommand(c));
+    },
+    _kIcon(hub, dev, c, overrides) {
+      return this._kEdit(hub, dev).icons?.[c] || keyIcon(c, overrides, dev);
+    },
+    _kIsSel(hub, dev, entry) {
+      const s = this._ksel;
+      return !!s && s.hub === hub && s.dev === dev && s.entry === entry;
+    },
+    // Title of a section: own name (empty = no title) or the original; in the editor a tap marks it.
+    _kTitleHtml(hub, dev, sid, label, t) {
+      const own = this._kEdit(hub, dev).sections?.[sid];
+      const text = own !== void 0 ? own : label;
+      const on3 = this._orderMode();
+      if (!text && !on3) return "";
+      const sel = on3 && this._kIsSel(hub, dev, SEC + sid) ? "ksel" : "";
+      const attrs = on3 ? `data-ksec="${esc(sid)}" data-label="${esc(label)}" data-hub="${esc(hub)}" data-device="${esc(dev)}"` : "";
+      return `<span class="dname ${on3 ? "ksec" : ""} ${text ? "" : "empty"} ${sel}" ${attrs}>${esc(text || t.kNoTitle)}</span>`;
+    },
+    // An inserted element: break, gap, line, title or line with title. Break and gap show their name only in the editor.
+    _kItemHtml(hub, dev, sid, entry, it, t) {
+      if (!it) return "";
+      const id = itemId(entry);
+      const ed = this._edit;
+      const sel = this._kIsSel(hub, dev, entry) ? "ksel" : "";
+      const word = esc(t.kItems[it.type] || it.type);
+      const title = `<span class="kt">${esc(it.text || (ed ? t.kEmptyText : ""))}</span>`;
+      const inner = {
+        break: ed ? `<span class="kl">↵ ${word}</span>` : "",
+        gap: ed ? `<span class="kl">${word}</span>` : "",
+        line: `<i class="kln"></i>`,
+        title,
+        linetitle: `${title}<i class="kln"></i>`
+      }[it.type];
+      return `<div class="kitem k-${it.type} ${ed ? "ked" : ""} ${sel}" data-kitem="${esc(id)}" data-hub="${esc(hub)}" data-device="${esc(dev)}" data-sid="${esc(sid)}">${inner}</div>`;
+    },
+    // The bar at the bottom of the editor: what can be done with the marked key, element or title.
+    _kBarHtml(t) {
+      if (!this._orderMode()) {
+        this._ksel = null;
+        this._kMode = null;
+        return "";
+      }
+      const s = this._ksel;
+      if (!s) return "";
+      const sec = s.entry.startsWith(SEC);
+      const item = isItem(s.entry);
+      const btn = (act, icon, label, on3 = false, extra = "") => `<button class="kb ${act === "edit" ? "" : "ico"} ${on3 ? "on" : ""}" data-kact="${act}" title="${esc(label)}" ${extra}><ha-icon icon="${icon}"></ha-icon><span>${esc(label)}</span></button>`;
+      const move = sec ? "" : btn("left", "mdi:chevron-left", t.kLeft) + btn("right", "mdi:chevron-right", t.kRight) + (s.fav ? "" : btn("before", "mdi:table-column-plus-before", t.kBefore, this._kMode === "ins-1") + btn("after", "mdi:table-column-plus-after", t.kAfter, this._kMode === "ins1"));
+      const name2 = sec ? s.label || "" : item ? "" : this._kLabel(s.hub, s.dev, s.entry);
+      const head = `<div class="ksel-name">${sec ? esc(t.kSection) : item ? esc(t.kItems[this._kEdit(s.hub, s.dev).items?.[itemId(s.entry)]?.type] || "") : esc(name2)}</div>`;
+      let panel = "";
+      if (this._kMode === "ins-1" || this._kMode === "ins1") {
+        panel = `<div class="krow kins">${ITEM_TYPES.map((k) => `<button class="kb" data-kins="${k}">${esc(t.kItems[k])}</button>`).join("")}</div>`;
+      } else if (this._kMode === "edit") {
+        const e = this._kEdit(s.hub, s.dev);
+        if (sec) {
+          const sid = s.entry.slice(SEC.length);
+          panel = `<label class="erow"><span>${t.kSecName}</span><input type="text" data-ksecname maxlength="60" value="${esc(e.sections?.[sid] ?? "")}" placeholder="${esc(s.label || "")}"></label>
+          <div class="krow"><button class="kb" data-kact="hidetitle">${t.kHideTitle}</button><button class="kb warn" data-kact="resetsec">${t.kResetSec}</button></div>`;
+        } else if (item) {
+          const it = e.items?.[itemId(s.entry)] || {};
+          panel = `<div class="krow ktype">${ITEM_TYPES.map((k) => `<button class="kb ${it.type === k ? "on" : ""}" data-ktype="${k}">${esc(t.kItems[k])}</button>`).join("")}</div>
+          ${["title", "linetitle"].includes(it.type) ? `<label class="erow"><span>${t.kText}</span><input type="text" data-ktext maxlength="60" value="${esc(it.text || "")}"></label>` : ""}
+          <div class="krow"><button class="kb warn" data-kact="delete">${t.kDelete}</button></div>`;
+        } else {
+          panel = `<label class="erow"><span>${t.kName}</span><input type="text" data-kname maxlength="60" value="${esc(e.names?.[s.entry] || "")}" placeholder="${esc(prettyCommand(s.entry))}"></label>
+          <label class="erow"><span>${t.kIcon}</span><input type="text" data-kicon maxlength="90" value="${esc(e.icons?.[s.entry] || "")}" placeholder="mdi:movie-open"></label>
+          <div class="ehint">${esc(t.kOriginal.replace("{0}", s.entry))}</div>
+          <div class="krow"><button class="kb warn" data-kact="resetkey">${t.kResetKey}</button></div>`;
+        }
+      }
+      return `<div class="kbar">${head}<div class="krow">${move}${btn("edit", "mdi:pencil", t.kEdit, this._kMode === "edit")}</div>${panel}</div>`;
+    },
+    // Hint line of the mode with the button that takes all adaptations of the shown device back.
+    _kResetDevHtml(hub, dev, t) {
+      if (!this._orderMode() || !dev) return "";
+      const has = !!this._settings().keyEdit?.[hub]?.[dev] || !!this._settings().keyOrder?.[hub]?.[dev]?.length;
+      return has ? `<button class="kb warn kresetdev" data-kresetdev data-hub="${esc(hub)}" data-device="${esc(dev)}">${t.kResetDev}</button>` : "";
+    },
+    _kSelect(sel) {
+      const same = this._ksel && this._ksel.entry === sel.entry && this._ksel.hub === sel.hub && this._ksel.dev === sel.dev;
+      this._ksel = same ? null : sel;
+      this._kMode = null;
+      this._rerender();
+    },
+    _kSelectKey(b) {
+      this._kSelect({ hub: b.dataset.hub, dev: b.dataset.device, entry: b.dataset.cmd, sid: b.dataset.sid || "", fav: !!b.closest(".block.favs") });
+    },
+    // Entries of the section of the marked key in the order shown now.
+    _kSeq(s) {
+      const root = this.shadowRoot;
+      const cells = s.fav ? root.querySelector(".block.favs .cells") : [...root.querySelectorAll(".cells[data-cells]")].find((el) => el.dataset.cells === s.sid);
+      return cells ? [...cells.querySelectorAll(":scope > [data-kentry], :scope > [data-kitem]")].map((el) => el.dataset.kitem ? MARK + el.dataset.kitem : el.dataset.kentry) : [];
+    },
+    async _kSave(hub, dev, change) {
+      const all = JSON.parse(JSON.stringify(this._settings().keyEdit || {}));
+      const edit = cloneEdit(all[hub]?.[dev]);
+      change(edit);
+      const next = tidy(edit);
+      if (next) (all[hub] ||= {})[dev] = next;
+      else if (all[hub]) {
+        delete all[hub][dev];
+        if (!Object.keys(all[hub]).length) delete all[hub];
+      }
+      await this._saveSettings({ keyEdit: all });
+    },
+    async _kMove(s, dir) {
+      const seq = this._kSeq(s);
+      const next = moveEntry(seq, s.entry, dir);
+      if (next.join("") === seq.join("")) return;
+      this._buzz?.();
+      if (s.fav) {
+        const all = JSON.parse(JSON.stringify(this._settings().favorites || {}));
+        const list = (all[s.hub] ||= {})[s.dev] || [];
+        all[s.hub][s.dev] = [...next, ...list.filter((c) => !next.includes(c))];
+        return this._saveSettings({ favorites: all });
+      }
+      return this._kSave(s.hub, s.dev, (e) => {
+        (e.layout ||= {})[s.sid] = next;
+      });
+    },
+    async _kInsert(s, dir, type) {
+      const seq = this._kSeq(s);
+      const e0 = this._kEdit(s.hub, s.dev);
+      const id = newItemId(e0.items);
+      const entry = MARK + id;
+      await this._kSave(s.hub, s.dev, (e) => {
+        (e.items ||= {})[id] = { type, text: "" };
+        (e.layout ||= {})[s.sid] = insertEntry(seq, s.entry, entry, dir);
+      });
+      this._ksel = { ...s, entry, fav: false };
+      this._kMode = ["title", "linetitle"].includes(type) ? "edit" : null;
+      this._rerender();
+    },
+    async _kResetSection(s) {
+      const keys = this._kSeq({ ...s, fav: false, sid: s.entry.slice(SEC.length) }).filter((e) => !isItem(e));
+      const sid = s.entry.slice(SEC.length);
+      const all = JSON.parse(JSON.stringify(this._settings().keyEdit || {}));
+      const next = resetSection(all[s.hub]?.[s.dev], sid, keys);
+      if (next) (all[s.hub] ||= {})[s.dev] = next;
+      else if (all[s.hub]) {
+        delete all[s.hub][s.dev];
+        if (!Object.keys(all[s.hub]).length) delete all[s.hub];
+      }
+      const order = JSON.parse(JSON.stringify(this._settings().keyOrder || {}));
+      if (order[s.hub]?.[s.dev]) {
+        order[s.hub][s.dev] = order[s.hub][s.dev].filter((c) => !keys.includes(c));
+        if (!order[s.hub][s.dev].length) delete order[s.hub][s.dev];
+        if (!Object.keys(order[s.hub]).length) delete order[s.hub];
+      }
+      this._ksel = null;
+      this._kMode = null;
+      await this._saveSettings({ keyEdit: all, keyOrder: order });
+    },
+    async _kResetDevice(hub, dev) {
+      const all = JSON.parse(JSON.stringify(this._settings().keyEdit || {}));
+      if (all[hub]) {
+        delete all[hub][dev];
+        if (!Object.keys(all[hub]).length) delete all[hub];
+      }
+      const order = JSON.parse(JSON.stringify(this._settings().keyOrder || {}));
+      if (order[hub]) {
+        delete order[hub][dev];
+        if (!Object.keys(order[hub]).length) delete order[hub];
+      }
+      this._ksel = null;
+      this._kMode = null;
+      await this._saveSettings({ keyEdit: all, keyOrder: order });
+    },
+    _bindKEdit(root) {
+      if (!this._orderMode()) return;
+      root.querySelectorAll("[data-ksec]").forEach((el) => el.addEventListener("click", () => this._kSelect({ hub: el.dataset.hub, dev: el.dataset.device, entry: SEC + el.dataset.ksec, sid: el.dataset.ksec, label: el.dataset.label, fav: false })));
+      root.querySelectorAll("[data-kitem]").forEach((el) => el.addEventListener("click", () => this._kSelect({ hub: el.dataset.hub, dev: el.dataset.device, entry: MARK + el.dataset.kitem, sid: el.dataset.sid, fav: false })));
+      root.querySelectorAll("[data-kresetdev]").forEach((b) => b.addEventListener("click", () => this._kResetDevice(b.dataset.hub, b.dataset.device)));
+      const s = this._ksel;
+      if (!s) return;
+      root.querySelectorAll("[data-kact]").forEach((b) => b.addEventListener("click", () => {
+        const act = b.dataset.kact;
+        if (act === "left") this._kMove(s, -1);
+        else if (act === "right") this._kMove(s, 1);
+        else if (act === "before" || act === "after") {
+          const m = act === "before" ? "ins-1" : "ins1";
+          this._kMode = this._kMode === m ? null : m;
+          this._rerender();
+        } else if (act === "edit") {
+          this._kMode = this._kMode === "edit" ? null : "edit";
+          this._rerender();
+        } else if (act === "resetkey") this._kSave(s.hub, s.dev, (e) => {
+          if (e.names) delete e.names[s.entry];
+          if (e.icons) delete e.icons[s.entry];
+        });
+        else if (act === "delete") {
+          this._ksel = null;
+          this._kMode = null;
+          this._kSave(s.hub, s.dev, (e) => {
+            const seq = e.layout?.[s.sid];
+            if (seq) e.layout[s.sid] = removeEntry(seq, s.entry);
+            if (e.items) delete e.items[itemId(s.entry)];
+          });
+        } else if (act === "hidetitle") this._kSave(s.hub, s.dev, (e) => {
+          (e.sections ||= {})[s.entry.slice(SEC.length)] = "";
+        });
+        else if (act === "resetsec") this._kResetSection(s);
+      }));
+      root.querySelectorAll("[data-kins]").forEach((b) => b.addEventListener("click", () => this._kInsert(s, this._kMode === "ins-1" ? -1 : 1, b.dataset.kins)));
+      root.querySelectorAll("[data-ktype]").forEach((b) => b.addEventListener("click", () => this._kSave(s.hub, s.dev, (e) => {
+        const it = e.items?.[itemId(s.entry)];
+        if (it) it.type = b.dataset.ktype;
+      })));
+      const field = (sel, change) => root.querySelector(sel)?.addEventListener("change", (ev) => change(ev.target.value.trim()));
+      field("[data-kname]", (v) => this._kSave(s.hub, s.dev, (e) => {
+        if (v) (e.names ||= {})[s.entry] = v;
+        else if (e.names) delete e.names[s.entry];
+      }));
+      field("[data-kicon]", (v) => this._kSave(s.hub, s.dev, (e) => {
+        if (/^[a-z0-9-]+:[a-z0-9-]+$/.test(v)) (e.icons ||= {})[s.entry] = v;
+        else if (e.icons) delete e.icons[s.entry];
+      }));
+      field("[data-ktext]", (v) => this._kSave(s.hub, s.dev, (e) => {
+        const it = e.items?.[itemId(s.entry)];
+        if (it) it.text = v;
+      }));
+      field("[data-ksecname]", (v) => this._kSave(s.hub, s.dev, (e) => {
+        const sid = s.entry.slice(SEC.length);
+        if (v) (e.sections ||= {})[sid] = v;
+        else if (e.sections) delete e.sections[sid];
+      }));
+    }
+  };
+
   // src/deck/keyboard.js
   var keyboardMixin = {
     // Keyboard-like devices (PC/Mac): letters, digits and special keys laid out like a real keyboard.
@@ -4489,6 +4762,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const g = this._config.pebble_bg ?? this._settings().pebbleBg;
       return ["a", "b", "c", "d"].includes(g) ? g : "c";
     },
+    // Glass (0.28): the one colour of activities (violet default) and the light of a pressed normal key (light blue default).
+    _glassAccent() {
+      const g = this._config.glass_accent ?? this._settings().glassAccent;
+      return ["cyan", "pink", "amber"].includes(g) ? g : "violet";
+    },
+    _glassPress() {
+      const g = this._config.glass_press ?? this._settings().glassPress;
+      return ["white", "warm"].includes(g) ? g : "blue";
+    },
     _glassLook() {
       const g = this._config.glass_look ?? this._settings().glassLook;
       return ["a", "b", "c"].includes(g) ? g : "c";
@@ -4694,8 +4976,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         e.preventDefault();
         if (this._edit) {
           if (this._orderMode?.()) {
-            const ord = e.target?.closest?.("[data-ord]");
-            if (ord) this._moveKey(b, Number(ord.dataset.ord));
+            this._kSelectKey(b);
             return;
           }
           if (b.classList.contains("cell")) this._toggleFav(b.dataset.hub, b.dataset.device, b.dataset.cmd);
@@ -5073,7 +5354,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const held = this.offsetHeight;
       if (held) this.style.minHeight = `${held}px`;
       this.shadowRoot.innerHTML = `${this._style()}
-      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
           ${this._cancelAsk ? `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>` : `<div class="editrow">${this._editMode === "profiles" || this._editMode === "info" ? "" : `<button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button>`}<button class="editdone" data-edit="off"><ha-icon icon="${this._editMode === "info" ? "mdi:close" : "mdi:check"}"></ha-icon><span>${this._editMode === "info" ? t.winClose : t.done}</span></button></div>`}</div>` : ""}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
@@ -5571,7 +5852,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (this._editMode === "favs") {
         const kind = ["act", "hide", "order"].includes(this._favKind) ? this._favKind : "dev";
         const sw = `<div class="favkind"><button class="${kind === "dev" ? "sel" : ""}" data-favkind="dev"><ha-icon icon="mdi:devices"></ha-icon><span>${t.devicesTab}</span></button><button class="${kind === "act" ? "sel" : ""}" data-favkind="act"><ha-icon icon="mdi:remote"></ha-icon><span>${t.activities}</span></button><button class="${kind === "hide" ? "sel" : ""}" data-favkind="hide"><ha-icon icon="mdi:eye-off-outline"></ha-icon><span>${t.hideKeys}</span></button><button class="${kind === "order" ? "sel" : ""}" data-favkind="order"><ha-icon icon="mdi:swap-horizontal"></ha-icon><span>${t.orderKeys}</span></button></div>`;
-        return sw + (kind === "act" ? `<div class="editbox">${this._favEdit(h, t, true)}</div>` : body);
+        return sw + (kind === "act" ? `<div class="editbox">${this._favEdit(h, t, true)}</div>` : body) + (kind === "order" ? this._kBarHtml(t) : "");
       }
       return body;
     },
@@ -5613,6 +5894,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ${this._trait("pebbleLook") ? this._selRow(t.pebbleBg, "data-pebblebg", t.pebbleBgs, this._pebbleBg()) : ""}
           ${this._trait("glassLook") ? this._selRow(t.glassLook, "data-glasslook", t.glassLooks, this._glassLook()) : ""}
           ${this._trait("glassLook") ? this._selRow(t.glassBg, "data-glassbg", t.glassBgs, this._glassBg()) : ""}
+          ${this._trait("glassLook") ? this._selRow(t.glassAccent, "data-glassacc", t.glassAccents, this._glassAccent()) : ""}
+          ${this._trait("glassLook") ? this._selRow(t.glassPress, "data-glasspress", t.glassPresses, this._glassPress()) : ""}
           ${this._trait("glassLook") ? this._selRow(t.glassActColors, "data-glassac", t.glassActColorsOpts, this._actColors() ? "on" : "off") : ""}
           ${plain ? this._swRow(t.colorIcons, 'data-setting="colorIcons"', this._colorful()) : ""}`)}
         ${this._grp(g.tiles, `${plain ? this._selRow(t.tileStyle, "data-tilestyle", t.tileStyles, this._tileStyle()) : ""}
@@ -5751,7 +6034,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         "[data-glow]": "glow",
         "[data-glasslook]": "glass_look",
         "[data-glassbg]": "glass_bg",
-        "[data-glassac]": "glass_act_colors"
+        "[data-glassac]": "glass_act_colors",
+        "[data-glassacc]": "glass_accent",
+        "[data-glasspress]": "glass_press"
       };
       const locked = /* @__PURE__ */ new Map();
       Object.entries(keys).forEach(([sel, key]) => {
@@ -5797,6 +6082,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         "[data-pebblebg]": "pebbleBg",
         "[data-pebbleflaw]": "pebbleFlaw",
         "[data-glassac]": "glassActColors",
+        "[data-glassacc]": "glassAccent",
+        "[data-glasspress]": "glassPress",
         '[data-setting="jumpRunning"]': "jumpRunning",
         "[data-remview]": "rememberView",
         '[data-setting="fillView"]': "fillView",
@@ -5930,6 +6217,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       root.querySelector("select[data-pebblepaint]")?.addEventListener("change", (e) => this._saveSettings({ pebblePaint: e.target.value }));
       root.querySelector("select[data-pebbleflaw]")?.addEventListener("change", (e) => this._saveSettings({ pebbleFlaw: e.target.value }));
       root.querySelector("select[data-pebblebg]")?.addEventListener("change", (e) => this._saveSettings({ pebbleBg: e.target.value }));
+      root.querySelector("select[data-glassacc]")?.addEventListener("change", (e) => this._saveSettings({ glassAccent: e.target.value }));
+      root.querySelector("select[data-glasspress]")?.addEventListener("change", (e) => this._saveSettings({ glassPress: e.target.value }));
       root.querySelector("select[data-glassbg]")?.addEventListener("change", (e) => this._saveSettings({ glassBg: e.target.value }));
       root.querySelector("select[data-glow]")?.addEventListener("change", (e) => this._saveSettings({ glow: e.target.value }));
       const applyLook = (hub, key) => {
@@ -5994,8 +6283,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editdone", ".editcancel", ".profchip", ".infobtn", ".golink", ".nettab", ".hlink", ".fchip", ".kbchip", ".pchk", ".helpall", ".addact", ".chk", ".mini.txt", ".mentry", ".profrow"];
   var SKIN_CSS_020 = `
       /* ---------- Glas: dark acrylic plates, a lamp behind each plate lights it from an uneven spot ---------- */
-      ${G} { --gl-green: #35f08a; --gl-blue: #4aa8ff; --gl-red: #ff6a5a; --gl-amber: #ffb340; --gl-violet: #9b7bff; --gl-rest: #aab6bf; --gl-base: rgba(14,20,26,.78); --gc: var(--gl-blue); --gi: #fff; --k: 0;
+      ${G} { --gl-green: #35f08a; --gl-blue: #4aa8ff; --gl-red: #ff6a5a; --gl-amber: #ffb340; --gl-violet: #9b7bff; --gl-rest: #aab6bf; --gl-base: rgba(14,20,26,.78); --gc: var(--gl-press, var(--gl-blue)); --gi: #fff; --k: 0;
         font-family: "Segoe UI", Roboto, Arial, sans-serif; background-color: #07090c; background-image: radial-gradient(ellipse at 50% 0, #1a2028, #07090c 70%); color: var(--hr-text); }
+      ${G}.ga-cyan { --gl-violet: #2fd8e8; } ${G}.ga-pink { --gl-violet: #ff5fd2; } ${G}.ga-amber { --gl-violet: #ffb340; }
+      ${G}.gp-white { --gl-press: #cfe4ff; } ${G}.gp-warm { --gl-press: #ffe9c4; }
       ${G} * { backdrop-filter: none; }
       /* background (setting): black (default), black with fine carbon weave, aluminium, circuit board */
       ${G}.gb-carbon { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 5px), radial-gradient(ellipse at 50% 0, #1a2028, #07090c 70%); --gl-base: rgba(14,20,26,.66); }
@@ -7737,8 +8028,23 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .cell ha-icon { --mdc-icon-size: 18px; flex: none; }
       .cell { position: relative; } .cell.hid { opacity: .45; } .cell .star.eye { color: var(--hr-muted); } .cell.hid .star.eye { color: var(--hr-danger, #e55); }
       .cell .star { position: absolute; top: 3px; right: 3px; --mdc-icon-size: 15px; color: var(--hr-accent); }
-      .cell .ord { position: absolute; bottom: 0; top: 0; width: 34%; display: flex; align-items: flex-end; padding: 0 0 2px; color: var(--hr-accent); cursor: pointer; }
-      .cell .ord.l { left: 0; justify-content: flex-start; } .cell .ord.r { right: 0; justify-content: flex-end; } .cell .ord ha-icon { --mdc-icon-size: 18px; }
+      .ksel { outline: 2px solid var(--hr-accent) !important; outline-offset: 1px; }
+      .dname.ksec { cursor: pointer; } .dname.empty { opacity: .6; font-style: italic; }
+      .kitem { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--hr-muted); }
+      .kitem .kln { flex: 1; height: 1px; background: var(--hr-muted); opacity: .45; display: block; }
+      .kitem .kt { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; } .kitem .kl { font-size: 11px; }
+      .kitem.k-break { height: 0; margin-block: -4px; } .kitem.k-gap { height: 10px; } .kitem.k-title { margin-top: 4px; }
+      .kitem.ked { cursor: pointer; min-height: 26px; outline: 1px dashed rgba(128,128,128,.5); outline-offset: 2px; border-radius: 6px; }
+      .kitem.ked.k-break, .kitem.ked.k-gap { height: auto; margin-block: 0; }
+      .kbar { position: sticky; bottom: 8px; z-index: 6; margin-top: 12px; padding: 8px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px;
+        background: var(--hr-panel-bg, var(--card-background-color, #262c33)); border: 1px solid var(--hr-muted); box-shadow: 0 6px 18px rgba(0,0,0,.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+      .kbar .ksel-name { font-size: 12px; color: var(--hr-muted); padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .kbar .krow { display: flex; gap: 6px; flex-wrap: wrap; } .kbar .kb { flex: 1 1 auto; min-width: 0; }
+      .kb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: none; font: inherit; font-size: 13px; padding: 9px 12px; border-radius: 999px; background: var(--hr-tile-bg); color: var(--hr-text); cursor: pointer; }
+      .kb.ico span { display: none; } .kbar .krow > .kb.ico { flex: 1 1 0; }
+      .kb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kb ha-icon { --mdc-icon-size: 18px; }
+      .kb.on { background: var(--hr-accent); color: var(--hr-on-accent); } .kb.warn { color: var(--hr-danger, #e55); }
+      .kresetdev { display: block; margin-top: 8px; }
       .cell.isfav { box-shadow: inset 0 0 0 1.5px var(--hr-accent); }
       .block.favs { background: color-mix(in srgb, var(--hr-accent) 10%, transparent); }
       .power .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -7995,7 +8301,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, fireEditorMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, fireEditorMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 

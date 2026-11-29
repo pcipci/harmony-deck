@@ -1,8 +1,8 @@
 // Devices view: device list and the remote of one device (key groups).
-import { ALIASES, keyIcon, prettyCommand, powerCls } from "../shared/commands.js";
-import { applyOrder } from "../shared/keyorder.js";
+import { ALIASES, prettyCommand, powerCls } from "../shared/commands.js";
 import { esc } from "../shared/util.js";
 import { fmtText } from "../shared/i18n.js";
+import { isItem, itemId, sectionSeq, visibleSeq } from "../shared/keyedit.js";
 
 export const devicesMixin = {
   _deviceIcon(name, hubId = "") {
@@ -53,7 +53,7 @@ export const devicesMixin = {
     }).join("");
     const remote = sel ? this._hideGroupsHtml(h.id, sel, t) + this._deviceRemote(h, sel, devices[sel], t) : `<div class="hint">${t.pickDevice}</div>`;
     const hintKind = this._orderMode() ? ["mdi:swap-horizontal", t.orderEditHint] : this._hideMode() ? ["mdi:eye-off-outline", t.hideEditHint] : ["mdi:star-outline", t.favEditHint];
-    const favHint = this._editMode === "favs" ? `<div class="ehint favhint"><ha-icon icon="${hintKind[0]}"></ha-icon>${hintKind[1]}</div>` : "";
+    const favHint = this._editMode === "favs" ? `<div class="ehint favhint"><ha-icon icon="${hintKind[0]}"></ha-icon>${hintKind[1]}${this._kResetDevHtml(h.id, sel, t)}</div>` : "";
     if (part === "list") return `<div class="devlist">${list}</div>`;
     if (part === "below") return `<div class="devremote">${remote}</div>`;
     return `${favHint}<div class="devlayout"><div class="devlist">${list}</div><div class="devremote">${remote}</div></div>`;
@@ -74,7 +74,8 @@ export const devicesMixin = {
       [t.apps, /^(MyApps|App|Apps|Netflix|Xbox|OneGuide|AppChannels)/i],
       [t.timer, /^(Sleep|In-Start|In-Stop|Clock|AutoOff|TimerPlay|Dimmer)/i],
     ];
-    const groups = rules.map(([label]) => [label, []]);
+    const ids = ["sym", "mouse", "win", "short", "inputs", "sound", "menus", "screen", "rec", "apps", "timer"];     // stable section ids (0.28): own names and orders belong to them, not to the translated title
+    const groups = rules.map(([label], i) => [label, [], null, ids[i]]);
     const left = [];
     for (const c of rest) {
       const i = rules.findIndex(([, re]) => re.test(c));
@@ -84,19 +85,19 @@ export const devicesMixin = {
     const byPrefix = {};
     left.forEach((c) => { const m = c.match(/^[A-Z][a-z]+/); (byPrefix[m ? m[0] : ""] ||= []).push(c); });
     const other = [];
-    Object.entries(byPrefix).forEach(([pre, list]) => (pre && list.length >= 3 ? groups.push([pre, list]) : other.push(...list)));
-    groups.push([t.other, other]);
+    Object.entries(byPrefix).forEach(([pre, list]) => (pre && list.length >= 3 ? groups.push([pre, list, null, `p:${pre}`]) : other.push(...list)));
+    groups.push([t.other, other, null, "other"]);
     // Functional order and row breaks inside a few groups (gaps stay empty in the grid).
     const CATS = new Map([[t.windows, [/^Close|^Quit/i, /^(Minimi|Hide|Fullscreen)/i, /^Zoom/i, /^(Desktop|Mission|Spotlight|ShowDock|Dock)/i]],
       [t.sound, [/^(Dsp|Surround|Stereo|PresetEq|ReMaster)/i, /^(Enhancer|Bass|D\.Bass|SubWoofer|UniVolume)/i, /^(ChannelLevel|Sound)/i]]]);
-    return groups.filter(([, c]) => c.length).map(([label, cmds]) => {
+    return groups.filter(([, c]) => c.length).map(([label, cmds, , sid]) => {
       const cats = CATS.get(label);
-      if (!cats) return [label, cmds, new Set()];
+      if (!cats) return [label, cmds, new Set(), sid];
       const idx = (c) => { const i = cats.findIndex((re) => re.test(c)); return i < 0 ? cats.length : i; };
       const sorted = [...cmds].sort((a, b) => idx(a) - idx(b));
       const brk = new Set();
       sorted.forEach((c, i) => { if (i === 0 || idx(c) !== idx(sorted[i - 1])) brk.add(c); });
-      return [label, sorted, brk];
+      return [label, sorted, brk, sid];
     });
   },
 
@@ -114,9 +115,11 @@ export const devicesMixin = {
     const rest = commands.filter((c) => !used.has(c) && !power.includes(c) && digitOf(c) === undefined && !(kb && kb.used.has(c)));
     const favs = this._favs(h.id, dev);
     const overrides = { ...(this._settings().keyIcons || {}), ...(this._config.key_icons || {}) };
-    const btn = (c, label, icon = null, extraCls = "", pos = null) => {
-      const star = this._edit ? this._editMark(h.id, dev, c, favs, pos) : "";
-      return `<button class="key cell ${powerCls(c)} ${extraCls} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" title="${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${label}</span>${star}</button>`;
+    const kedit = this._kEdit(h.id, dev);
+    const btn = (c, label, icon = null, extraCls = "", sid = "") => {
+      const star = this._edit ? this._editMark(h.id, dev, c, favs) : "";
+      const sel = this._kIsSel(h.id, dev, c) ? "ksel" : "";
+      return `<button class="key cell ${powerCls(c)} ${extraCls} ${sel} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" title="${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}" data-kentry="${esc(c)}" ${sid ? `data-sid="${esc(sid)}"` : ""}>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${label}</span>${star}</button>`;
     };
     // Groups with only one or two keys would each get a lonely card: collect them into "other".
     let gs = this._groups(rest, t);
@@ -126,16 +129,24 @@ export const devicesMixin = {
       const merged = small.flatMap(([, c]) => c);
       gs = gs.filter((g) => !small.includes(g));
       const oi = gs.findIndex(([l]) => l === t.other);
-      if (oi >= 0) gs[oi] = [t.other, [...gs[oi][1], ...merged], new Set()]; else gs.push([t.other, merged, new Set()]);
+      if (oi >= 0) gs[oi] = [t.other, [...gs[oi][1], ...merged], new Set(), "other"]; else gs.push([t.other, merged, new Set(), "other"]);
     }
-    // Own order of the keys (0.27, order mode): inside each block; a reordered block has no row breaks any more.
-    const order = this._keyOrder(h.id, dev);
-    if (order.length) gs = gs.map(([label, cmds, brk]) => { const o = applyOrder(cmds, order); return [label, o, o.join("\u0000") === cmds.join("\u0000") ? brk : new Set()]; });
-    const blocks = gs.map(([label, cmds, brk]) => {
-      const icons = cmds.map((c) => keyIcon(c, overrides, dev));
-      const useIcons = label !== t.symbols && icons.some(Boolean);
-      return `<div class="block ${label === t.symbols ? "sym" : ""} ${label === t.shortcuts ? "short" : ""} ${label === t.windows ? "wide" : ""}"><span class="dname">${esc(label)}</span>
-      <div class="cells ${brk.size > 1 ? "rows" : ""}">${cmds.map((c, i) => btn(c, esc(prettyCommand(c)), useIcons ? icons[i] || "mdi:circle-small" : null, brk.has(c) && brk.size > 1 ? "newrow" : "", { i, n: cmds.length })).join("")}</div></div>`;
+    // Own adaptations (0.28, mode "Anpassen"): order, inserted elements, names, symbols and titles per section.
+    const legacy = this._keyOrder(h.id, dev);
+    const customising = this._orderMode();
+    const blocks = gs.map(([label, cmds, brk, sid]) => {
+      const base = sectionSeq(cmds, kedit, sid, legacy);
+      const keys = base.filter((e) => !isItem(e));
+      const plain = keys.join("\u0000") === cmds.join("\u0000") && keys.length === base.length;     // untouched order: the old row breaks stay
+      const seq = customising || this._edit ? base : visibleSeq(base);
+      const iconOf = (c) => this._kIcon(h.id, dev, c, overrides);
+      const useIcons = label !== t.symbols && keys.some((c) => iconOf(c));
+      const brk2 = plain ? brk : new Set();
+      const cells = seq.map((e) => (isItem(e)
+        ? this._kItemHtml(h.id, dev, sid, e, kedit.items?.[itemId(e)], t)
+        : btn(e, esc(this._kLabel(h.id, dev, e)), useIcons ? iconOf(e) || "mdi:circle-small" : null, brk2.has(e) && brk2.size > 1 ? "newrow" : "", sid))).join("");
+      return `<div class="block ${label === t.symbols ? "sym" : ""} ${label === t.shortcuts ? "short" : ""} ${label === t.windows ? "wide" : ""}" data-sec="${esc(sid)}">${this._kTitleHtml(h.id, dev, sid, label, t)}
+      <div class="cells ${brk2.size > 1 ? "rows" : ""}" data-cells="${esc(sid)}">${cells}</div></div>`;
     }).join("");
     const dp = this._directHtml(h, dev, t, false, "", true) || {};
     const favBlock = this._favBlock(h, dev, favs.filter((c) => commands.includes(c)), t, overrides);

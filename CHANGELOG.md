@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.28.0
+
+### Added
+- **Customise the keys of a device page.** The fourth mode of the favourites editor, *Order*, is now **Customise** and works by selecting: nothing is marked at first; a tap marks a key, an inserted element or a section title, and a bar at the bottom offers what can be done with it.
+  - **Move** left or right inside the section (as before, but with the bar instead of arrows on every key).
+  - **Insert before / after:** *Break* (the next key starts a new row), *Blank line* (new row with a gap), *Line*, *Title* (left-aligned, like the section titles) and *Line + title* (the line runs to the right of the title). Also before the first key and after the last one. Elements at the end of a section are not shown on the remote, they have nothing left to separate.
+  - **Edit a key:** own **name** and **symbol** (shown everywhere that key appears: device page, favourites, favourites of the activities). The command a key sends never changes. *Reset name and symbol* takes it back.
+  - **Edit an element:** change its kind or text, or delete it.
+  - **Section titles** can be renamed or hidden (an empty name = no title). *Reset section* and *Reset device* take everything back to the original.
+  - Stored per device and profile (setting `keyEdit`); the order of 0.27 is taken over. Cross, volume, number keys, power, Fire TV keys and the keyboard keep their fixed layout.
+- **Glass: colour and light of pressed keys.** Settings > Look: **Colour** (violet by default, turquoise, pink, amber) is the one colour of activities and of the devices in use; **Light of pressed keys** (light blue by default, blue-white, warm white) for normal keys. OK, Play, Power and colour keys keep their function colours. Nothing changes unless you pick another value.
+
 ## 0.27.0
 
 ### Added

@@ -32,6 +32,9 @@ export const optionsMixin = {
   _pebblePaint() { const g = this._config.pebble_paint ?? this._settings().pebblePaint; return ["off", "a", "b", "c"].includes(g) ? g : "a"; },
   _pebbleFlaw() { const g = this._config.pebble_flaw ?? this._settings().pebbleFlaw; return ["clean", "light", "strong"].includes(g) ? g : "light"; },
   _pebbleBg() { const g = this._config.pebble_bg ?? this._settings().pebbleBg; return ["a", "b", "c", "d"].includes(g) ? g : "c"; },
+  // Glass (0.28): the one colour of activities (violet default) and the light of a pressed normal key (light blue default).
+  _glassAccent() { const g = this._config.glass_accent ?? this._settings().glassAccent; return ["cyan", "pink", "amber"].includes(g) ? g : "violet"; },
+  _glassPress() { const g = this._config.glass_press ?? this._settings().glassPress; return ["white", "warm"].includes(g) ? g : "blue"; },
   _glassLook() { const g = this._config.glass_look ?? this._settings().glassLook; return ["a", "b", "c"].includes(g) ? g : "c"; },
 
   _keyStyle() { const k = this._config.key_style ?? this._settings().keyStyle; return ["flat", "raised"].includes(k) ? k : "skin"; },

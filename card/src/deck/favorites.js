@@ -1,7 +1,6 @@
 // Favourites: per device and per activity, display and editor.
 import { KEY_GROUPS, GROUP_ICONS, keyIcon, chipIcon, prettyCommand } from "../shared/commands.js";
 import { esc } from "../shared/util.js";
-import { moveKey, mergeOrder } from "../shared/keyorder.js";
 
 export const favoritesMixin = {
   _actInvolved(hubId, act) {
@@ -38,10 +37,10 @@ export const favoritesMixin = {
 
   _favBlock(h, device, cmds, t, overrides) {
     if (!cmds.length && !this._edit) return "";
-    const cells = cmds.map((c, i) => {
-      const icon = keyIcon(c, overrides, device);
-      const mark = !this._edit ? "" : this._orderMode() ? this._editMark(h.id, device, c, cmds, { i, n: cmds.length }) : '<ha-icon class="star" icon="mdi:star"></ha-icon>';
-      return `<button class="key cell isfav" title="${esc(device)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(device)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(prettyCommand(c))}</span>${mark}</button>`;
+    const cells = cmds.map((c) => {
+      const icon = this._kIcon(h.id, device, c, overrides);
+      const mark = this._edit && !this._orderMode() ? '<ha-icon class="star" icon="mdi:star"></ha-icon>' : "";
+      return `<button class="key cell isfav ${this._kIsSel(h.id, device, c) ? "ksel" : ""}" title="${esc(device)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(device)}" data-cmd="${esc(c)}" data-kentry="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(this._kLabel(h.id, device, c))}</span>${mark}</button>`;
     }).join("");
     return `<div class="block favs"><span class="dname">${t.favorites}${this._edit ? ` · ${esc(device)}` : ""}</span>
       <div class="cells">${cells || `<span class="ehint">${t.favHint}</span>`}</div></div>`;
@@ -57,8 +56,8 @@ export const favoritesMixin = {
     devices.forEach((d) => this._favs(h.id, d).forEach((c) => { if (!seen.has(`${d}\u0000${c}`)) { seen.add(`${d}\u0000${c}`); all.push([d, c]); } }));
     if (!all.length) return "";
     const cells = all.map(([d, c]) => {
-      const icon = keyIcon(c, overrides, d);
-      return `<button class="key cell isfav" title="${esc(d)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(d)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(prettyCommand(c))}</span></button>`;
+      const icon = this._kIcon(h.id, d, c, overrides);
+      return `<button class="key cell isfav" title="${esc(d)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(d)}" data-cmd="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(this._kLabel(h.id, d, c))}</span></button>`;
     }).join("");
     return `<div class="block favs"><span class="dname">${t.favorites}</span><div class="cells">${cells}</div></div>`;
   },
@@ -94,35 +93,11 @@ export const favoritesMixin = {
     await this._saveSettings({ hideGroups: all });
   },
 
-  // Mark on a key in edit mode: star (favourites), eye (hide keys) or arrows (order, only keys of a block that can
-  // move: pos = {i, n} is the place in the block).
-  _editMark(hubId, device, c, favs, pos = null) {
-    if (this._orderMode()) {
-      if (!pos || pos.n < 2) return "";
-      return `${pos.i > 0 ? '<span class="ord l" data-ord="-1"><ha-icon icon="mdi:chevron-left"></ha-icon></span>' : ""}${pos.i < pos.n - 1 ? '<span class="ord r" data-ord="1"><ha-icon icon="mdi:chevron-right"></ha-icon></span>' : ""}`;
-    }
+  // Mark on a key in edit mode: star (favourites) or eye (hide keys); none in mode "Anpassen" (a tap marks the key there).
+  _editMark(hubId, device, c, favs) {
+    if (this._orderMode()) return "";
     if (this._hideMode()) return `<ha-icon class="star eye" icon="${this._hiddenKeys(hubId, device).includes(c) ? "mdi:eye-off" : "mdi:eye-outline"}"></ha-icon>`;
     return `<ha-icon class="star" icon="${favs.includes(c) ? "mdi:star" : "mdi:star-outline"}"></ha-icon>`;
-  },
-
-  // Order mode: the key moves one place inside its block (the keys of the block are read from the page as shown).
-  async _moveKey(btn, dir) {
-    const { hub, device, cmd } = btn.dataset;
-    const cells = btn.closest(".cells");
-    if (!cells || !hub || !device) return;
-    const block = [...cells.querySelectorAll("button[data-cmd]")].map((b) => b.dataset.cmd);
-    const next = moveKey(block, cmd, dir);
-    if (next.join("\u0000") === block.join("\u0000")) return;
-    this._buzz();
-    if (cells.closest(".block.favs")) {      // favourites of the device: their own list is the order (also in the activities)
-      const all = JSON.parse(JSON.stringify(this._settings().favorites || {}));
-      const list = (all[hub] ||= {})[device] || [];
-      all[hub][device] = [...next, ...list.filter((c) => !next.includes(c))];
-      return this._saveSettings({ favorites: all });
-    }
-    const all = JSON.parse(JSON.stringify(this._settings().keyOrder || {}));
-    (all[hub] ||= {})[device] = mergeOrder(this._keyOrder(hub, device), next);
-    return this._saveSettings({ keyOrder: all });
   },
 
   async _toggleFav(hubId, device, cmd) {

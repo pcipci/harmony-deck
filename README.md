@@ -32,7 +32,7 @@ Harmony Deck is a custom integration plus two dashboard cards. It reads the conf
 | **Activities** | Tiles with icons, the running one highlighted, hold to switch off, optional hold to switch between activities |
 | **Remote** | Volume, D‑pad, channel, transport, colour keys, number pad, each sent to the right device of the activity |
 | **Devices** | One remote per device, keys grouped (inputs, sound, menus …), keyboard for PC/Mac devices |
-| **Favourites** | Per device and per activity; keys you never use can be hidden per device, and the key order set by yourself |
+| **Favourites** | Per device and per activity; keys you never use can be hidden per device, the key order, names, titles and separators set by yourself |
 | **Actions** | Own buttons and sequences of Harmony keys, pauses and Home Assistant actions, with conditions (wait until, if), values (brightness, colour, volume, source …), volume for infrared devices, network commands, step list, progress and stop, favorites per action, as a button or a tile; every action is also a Home Assistant button |
 | **Network control** | Link a Harmony device to its media player (TV, receiver): state, exact volume (a slider instead of +/- in the remote) and source over the network, detected platform with its peculiarities, target vs. actual check with a one-tap fix, careful suggestions you can switch off |
 | **TV picture** | Optional for LG Netcast TVs: picture, main colour and "picture available" as entities for automations (e.g. coloured lamps); settings as entities on the TV's device |
@@ -120,7 +120,7 @@ Eight of the 15 skins go further than colours: **Terminal** (green phosphor scre
   <img src="docs/images/skin-nostromo.png" width="32%" alt="Skin Nostromo">
 </p>
 
-**Glass** (dark acrylic plates with square corners that light from behind in the colour of their function; a lamp behind each plate lights it from an uneven spot, black background by default with a *Background* setting for texture, aluminium or circuit board; the setting *Light style* chooses *Plate lights*, *Text lights* or *Mix*) and **Clay** (puffy bubbles that squash when pressed and spring back, dents for unavailable things, a coral bubble for the running activity, a switch with a travelling bubble):
+**Glass** (dark acrylic plates with square corners that light from behind in the colour of their function; a lamp behind each plate lights it from an uneven spot, black background by default with a *Background* setting for texture, aluminium or circuit board; the setting *Light style* chooses *Plate lights*, *Text lights* or *Mix*; *Colour* picks violet, turquoise, pink or amber for activities, *Light of pressed keys* light blue, blue-white or warm white) and **Clay** (puffy bubbles that squash when pressed and spring back, dents for unavailable things, a coral bubble for the running activity, a switch with a travelling bubble):
 
 <p align="center">
   <img src="docs/images/skin-glass.png" width="32%" alt="Skin Glass">

@@ -24,7 +24,7 @@ export const settingsEditorMixin = {
     if (this._editMode === "favs") {
       const kind = ["act", "hide", "order"].includes(this._favKind) ? this._favKind : "dev";
       const sw = `<div class="favkind"><button class="${kind === "dev" ? "sel" : ""}" data-favkind="dev"><ha-icon icon="mdi:devices"></ha-icon><span>${t.devicesTab}</span></button><button class="${kind === "act" ? "sel" : ""}" data-favkind="act"><ha-icon icon="mdi:remote"></ha-icon><span>${t.activities}</span></button><button class="${kind === "hide" ? "sel" : ""}" data-favkind="hide"><ha-icon icon="mdi:eye-off-outline"></ha-icon><span>${t.hideKeys}</span></button><button class="${kind === "order" ? "sel" : ""}" data-favkind="order"><ha-icon icon="mdi:swap-horizontal"></ha-icon><span>${t.orderKeys}</span></button></div>`;
-      return sw + (kind === "act" ? `<div class="editbox">${this._favEdit(h, t, true)}</div>` : body);
+      return sw + (kind === "act" ? `<div class="editbox">${this._favEdit(h, t, true)}</div>` : body) + (kind === "order" ? this._kBarHtml(t) : "");
     }
     return body;
   },
@@ -62,6 +62,8 @@ export const settingsEditorMixin = {
           ${this._trait("pebbleLook") ? this._selRow(t.pebbleBg, "data-pebblebg", t.pebbleBgs, this._pebbleBg()) : ""}
           ${this._trait("glassLook") ? this._selRow(t.glassLook, "data-glasslook", t.glassLooks, this._glassLook()) : ""}
           ${this._trait("glassLook") ? this._selRow(t.glassBg, "data-glassbg", t.glassBgs, this._glassBg()) : ""}
+          ${this._trait("glassLook") ? this._selRow(t.glassAccent, "data-glassacc", t.glassAccents, this._glassAccent()) : ""}
+          ${this._trait("glassLook") ? this._selRow(t.glassPress, "data-glasspress", t.glassPresses, this._glassPress()) : ""}
           ${this._trait("glassLook") ? this._selRow(t.glassActColors, "data-glassac", t.glassActColorsOpts, this._actColors() ? "on" : "off") : ""}
           ${plain ? this._swRow(t.colorIcons, 'data-setting="colorIcons"', this._colorful()) : ""}`)}
         ${this._grp(g.tiles, `${plain ? this._selRow(t.tileStyle, "data-tilestyle", t.tileStyles, this._tileStyle()) : ""}
@@ -169,7 +171,7 @@ export const settingsEditorMixin = {
     const keys = {
       "select[data-skin], select[data-palette]": "skin", "[data-tilestyle]": "tile_style", '[data-setting="colorIcons"]': "colored_icons", '[data-setting="helpNames"]': "help_names",
       '[data-setting="keyboardControl"]': "keyboard_control", '[data-setting="vibrate"]': "vibrate", '[data-setting="collapseHeader"]': "collapse_header", '[data-setting="holdSwitch"]': "hold_switch", "[data-layout]": "layout", "[data-activestyle]": "active_style",
-      "[data-keystyle]": "key_style", "[data-labels]": "labels", "[data-glow]": "glow", "[data-glasslook]": "glass_look", "[data-glassbg]": "glass_bg", "[data-glassac]": "glass_act_colors",
+      "[data-keystyle]": "key_style", "[data-labels]": "labels", "[data-glow]": "glow", "[data-glasslook]": "glass_look", "[data-glassbg]": "glass_bg", "[data-glassac]": "glass_act_colors", "[data-glassacc]": "glass_accent", "[data-glasspress]": "glass_press",
     };
     const locked = new Map();
     Object.entries(keys).forEach(([sel, key]) => {
@@ -193,7 +195,7 @@ export const settingsEditorMixin = {
       '[data-setting="keyboardControl"]': "keyCtl", '[data-setting="vibrate"]': "vibrate", '[data-setting="collapseHeader"]': "collapseHeader", '[data-setting="holdSwitch"]': "holdSwitch", "[data-layout]": "layout", "[data-activestyle]": "activeStyle",
       "[data-keystyle]": "keyStyle", "[data-labels]": "labels", "[data-glow]": "glow", '[data-direct="entity"]': "directEntity", '[data-direct="device"]': "directDevice",
       '[data-direct="prefer"]': "directPrefer", '[data-direct="irvol"]': "irVolume", '[data-direct="inact"]': "directAct", '[data-direct="offlock"]': "offlineLock", '[data-direct="model"]': "directModel",
-      "[data-hubname]": "hubName", "[data-hubvis]": "hubVis", "[data-glasslook]": "glassLook", "[data-glassbg]": "glassBg", "[data-pebblepaint]": "pebblePaint", "[data-pebblebg]": "pebbleBg", "[data-pebbleflaw]": "pebbleFlaw", "[data-glassac]": "glassActColors", '[data-setting="jumpRunning"]': "jumpRunning", "[data-remview]": "rememberView", '[data-setting="fillView"]': "fillView", "[data-offrel]": "offRelated", '[data-setting="helpManual"]': "helpManual", '[data-setting="trafficLog"]': "trafficLog",
+      "[data-hubname]": "hubName", "[data-hubvis]": "hubVis", "[data-glasslook]": "glassLook", "[data-glassbg]": "glassBg", "[data-pebblepaint]": "pebblePaint", "[data-pebblebg]": "pebbleBg", "[data-pebbleflaw]": "pebbleFlaw", "[data-glassac]": "glassActColors", "[data-glassacc]": "glassAccent", "[data-glasspress]": "glassPress", '[data-setting="jumpRunning"]': "jumpRunning", "[data-remview]": "rememberView", '[data-setting="fillView"]': "fillView", "[data-offrel]": "offRelated", '[data-setting="helpManual"]': "helpManual", '[data-setting="trafficLog"]': "trafficLog",
       '[data-link="entity"]': "linkEntity", '[data-link="activity"]': "linkActivity",
       '[data-actname]': "actName", '[data-hent="entity"]': "actEntity", "[data-hop]": "actOp", "[data-actscope]": "actScope", "[data-acttile]": "actTile",
     };
@@ -285,6 +287,8 @@ export const settingsEditorMixin = {
     root.querySelector("select[data-pebblepaint]")?.addEventListener("change", (e) => this._saveSettings({ pebblePaint: e.target.value }));
     root.querySelector("select[data-pebbleflaw]")?.addEventListener("change", (e) => this._saveSettings({ pebbleFlaw: e.target.value }));
     root.querySelector("select[data-pebblebg]")?.addEventListener("change", (e) => this._saveSettings({ pebbleBg: e.target.value }));
+    root.querySelector("select[data-glassacc]")?.addEventListener("change", (e) => this._saveSettings({ glassAccent: e.target.value }));
+    root.querySelector("select[data-glasspress]")?.addEventListener("change", (e) => this._saveSettings({ glassPress: e.target.value }));
     root.querySelector("select[data-glassbg]")?.addEventListener("change", (e) => this._saveSettings({ glassBg: e.target.value }));
     root.querySelector("select[data-glow]")?.addEventListener("change", (e) => this._saveSettings({ glow: e.target.value }));
     // One look for the room shown: with "only this room" it is stored for the room, otherwise as the default skin.

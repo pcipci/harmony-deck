@@ -19,6 +19,7 @@ export const bindMixin = {
     this._bindKeyboard(root);
     this._bindDevices(root);
     this._bindFavorites(root);
+    this._bindKEdit(root);
     this._bindProfiles(root);
     this._bindActions(root);
     this._bindSeq(root);

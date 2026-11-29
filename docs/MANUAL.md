@@ -62,7 +62,7 @@ When an activity does not start right (TV off, wrong input), open the **life rin
 
 **Hide keys:** in the same editor choose **Hide keys**, then tap the keys of a device you never use (eye). They disappear in the device view and in the remotes of the activities, for the current profile. Tap again to bring them back. Above the keys of the device the **key groups** (cross, Back / Home / Menu, volume, channel, playback, colour keys) can be hidden as a whole (0.26). This is not the lock: hidden keys are only not shown.
 
-**Order (0.27):** the fourth button of the editor, **Order**, puts small arrows on the keys of each block of a device page (inputs, sound, menus …) and on the device's favourites. Tap an arrow to move the key one place left or right inside its block; the first key has no left arrow, the last no right arrow. Stored per device (and profile); keys the device learns later come last. The order of the favourites also counts in the activities. Cross, volume, numbers, power, Fire TV keys and the keyboard keep their fixed layout. Under Settings › Activities you set favourites that appear only in one activity (for example the HDMI input of the TV in "Fire TV").
+**Customise (0.28):** the fourth button of the editor, **Customise**, works by selecting. Nothing is marked at first; tap a key of a device page (or of its favourites), an inserted element or a section title. A bar at the bottom then offers: ‹ › move one place left or right inside the section, **insert before / after** (Break, Blank line, Line, Title, Line + title; also before the first key), and **Edit**. Editing a key sets its own **name** and **symbol** (shown on the device page, in the favourites and in the favourites of the activities; the command it sends never changes) and **resets** them; editing an element changes its kind or text or deletes it; editing a section title renames it, hides it (empty name) or resets the whole section. *Reset device* above the keys takes every adaptation of the device back. Stored per device and profile; keys the device learns later come last; elements at the end of a section are not shown on the remote. Cross, volume, numbers, power, Fire TV keys and the keyboard keep their fixed layout.
 
 ## 7. Actions and sequences
 
@@ -230,3 +230,6 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
+
+### 0.28.0
+New mode **Customise** in the favourites editor (replaces Order): select a key, element or section title; move, insert break / blank line / line / title / line + title, rename keys, set symbols, rename or hide section titles, reset. Glass: new settings **Colour** (violet, turquoise, pink, amber) and **Light of pressed keys** (light blue, blue-white, warm white).

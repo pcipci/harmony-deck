@@ -52,8 +52,10 @@ const BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editd
 
 export const SKIN_CSS_020 = `
       /* ---------- Glas: dark acrylic plates, a lamp behind each plate lights it from an uneven spot ---------- */
-      ${G} { --gl-green: #35f08a; --gl-blue: #4aa8ff; --gl-red: #ff6a5a; --gl-amber: #ffb340; --gl-violet: #9b7bff; --gl-rest: #aab6bf; --gl-base: rgba(14,20,26,.78); --gc: var(--gl-blue); --gi: #fff; --k: 0;
+      ${G} { --gl-green: #35f08a; --gl-blue: #4aa8ff; --gl-red: #ff6a5a; --gl-amber: #ffb340; --gl-violet: #9b7bff; --gl-rest: #aab6bf; --gl-base: rgba(14,20,26,.78); --gc: var(--gl-press, var(--gl-blue)); --gi: #fff; --k: 0;
         font-family: "Segoe UI", Roboto, Arial, sans-serif; background-color: #07090c; background-image: radial-gradient(ellipse at 50% 0, #1a2028, #07090c 70%); color: var(--hr-text); }
+      ${G}.ga-cyan { --gl-violet: #2fd8e8; } ${G}.ga-pink { --gl-violet: #ff5fd2; } ${G}.ga-amber { --gl-violet: #ffb340; }
+      ${G}.gp-white { --gl-press: #cfe4ff; } ${G}.gp-warm { --gl-press: #ffe9c4; }
       ${G} * { backdrop-filter: none; }
       /* background (setting): black (default), black with fine carbon weave, aluminium, circuit board */
       ${G}.gb-carbon { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px), repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 2px, transparent 2px 5px), radial-gradient(ellipse at 50% 0, #1a2028, #07090c 70%); --gl-base: rgba(14,20,26,.66); }

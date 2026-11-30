@@ -231,6 +231,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.30.0
+Kiesel: Statuszeilen als eine Sandmulde mit flachen Zeilen, bemalte Fire-TV-Steine im matten Material der Symbole mit eigenen Pinselstrichen, Wassertropfen bei Auswahlen (Sicherheitskarte, Profile, Reiter), Start einer Aktivität ohne farbigen Rahmen.
+
 ### 0.29.0
 Anpassen: Leiste und Bearbeiten-Maske im Stil des gewählten Looks, Bearbeiten-Maske mit Häkchen (übernehmen) und Kreuz (abbrechen), Original in Klammern und Rückwärtspfeil je Feld, vorbelegtes Symbol mit Symbolsuche, eingefügte Titel ohne Rahmen. Glas: die Farbeinstellung färbt jetzt auch Rahmen und Schrift. Geräteliste: gleichnamige Player unterscheidbar durch Raum und Art. Fehler behoben: Umschalten der Aktivität durch Halten konnte die alte oder eine falsche Aktivität starten.
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.30.0
+
+### Changed (Pebble look)
+- **Status lines under the room bar** are one calm sand hollow with flat rows (Harmony activity, Fire TV, network devices); only the keys in a row (pause, power) are small stones. The symbols no longer overlap the text, the running line is set apart by its colour.
+- **Painted Fire TV stones** now use the same matte, chalky material as the painted symbols: colours slightly muted, no gloss, bold lettering with a frayed outline, and a few short broad brush strokes of bare stone showing through. Each stone has its own strokes (different angles and places) and its paint reaches the edge on one side and leaves a grey rim on the other. The setting *Paint flaws* (clean / light / strong) controls the strokes.
+- **Selections now have the water drops**: the chosen mode in the Security card (Off / Always / Schedule), the chosen profile in the profile window, and the other selections that are not drawn as full stones (tabs, small buttons, ticked chips).
+- **Starting an activity:** the frame in the accent colour around the tile is gone in Pebble; the wet stone breathes instead.
+
 ## 0.29.0
 
 ### Changed

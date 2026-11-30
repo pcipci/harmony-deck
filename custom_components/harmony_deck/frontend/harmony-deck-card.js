@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.29.0";
+  var VERSION = "0.30.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -5829,14 +5829,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const busy = seq.state === "running";
       const n = a.steps.length;
       const status = !mine ? "" : seq.state === "running" ? fmtText(t.seqStep, [seq.step, n]) : seq.state === "done" ? t.seqDone : seq.state === "stopped" ? fmtText(t.seqStopped, [seq.step]) : seq.state === "error" ? fmtText(t.seqFailed, [seq.step]) : "";
-      const marks = { done: "mdi:check-circle", current: "mdi:progress-clock", error: "mdi:alert-circle", stopped: "mdi:stop-circle-outline", open: "mdi:circle-outline", skipped: "mdi:skip-next-circle-outline" };
+      const marks2 = { done: "mdi:check-circle", current: "mdi:progress-clock", error: "mdi:alert-circle", stopped: "mdi:stop-circle-outline", open: "mdi:circle-outline", skipped: "mdi:skip-next-circle-outline" };
       const rows = a.steps.map((s, i) => {
         const m = this._stepMark(seq, a, i);
         const err = m === "error" && seq.error ? `<small class="seqerr">${esc(seq.error)}</small>` : "";
         const btn = (attr, icon, title) => `<button type="button" class="ib" ${attr}="${i}" data-hub="${esc(h.id)}" data-actid="${esc(a.id)}" title="${esc(title)}" ${busy ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
         const failed = m === "error" || m === "stopped";
         const tools = running ? "" : failed ? `${btn("data-seqfrom", "mdi:reload", t.seqRetry)}${i < n - 1 ? btn("data-seqfrom", "mdi:skip-next-outline", t.seqSkip).replace(`data-seqfrom="${i}"`, `data-seqfrom="${i + 1}"`) : ""}` : `${btn("data-seqonly", "mdi:play-outline", t.seqOnly)}${i < n - 1 ? btn("data-seqfrom", "mdi:skip-forward-outline", t.seqFrom) : ""}`;
-        return `<div class="seqrow ${m}"><ha-icon class="seqmark" icon="${marks[m]}"></ha-icon><span class="seqlab"><ha-icon icon="${STEP_UI[s.type].icon}"></ha-icon><span>${esc(stepLabel(s, t, this))}</span>${err}</span><span class="seqtools">${tools}</span></div>`;
+        return `<div class="seqrow ${m}"><ha-icon class="seqmark" icon="${marks2[m]}"></ha-icon><span class="seqlab"><ha-icon icon="${STEP_UI[s.type].icon}"></ha-icon><span>${esc(stepLabel(s, t, this))}</span>${err}</span><span class="seqtools">${tools}</span></div>`;
       }).join("");
       const names = this._helpNames();
       const ctx = { hid: /* @__PURE__ */ new Set(), edit: false, names, overrides: { ...this._settings().keyIcons || {}, ...this._config.key_icons || {} }, devs: this._config.compact ? {} : this._devicesOf(h.id) };
@@ -6692,6 +6692,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   <filter id="kiPaintXL" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="1.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".45" numOctaves="3" seed="8" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -.45" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>
   <filter id="kiPaintN"><feOffset dx="0" dy="0"/></filter>
 </defs></svg>`;
+  var MARKS = [
+    [[10, 18, 62, 26, 7], [30, 44, 88, 34, 5], [48, 8, 70, 14, 4]],
+    [[8, 38, 46, 20, 6], [38, 52, 92, 46, 7], [58, 12, 86, 24, 5]],
+    [[16, 12, 80, 22, 5], [6, 30, 40, 48, 6], [56, 40, 94, 28, 7]]
+  ];
+  var marks = (k, op) => `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 62' preserveAspectRatio='none'><g stroke='%23c9cdce' stroke-linecap='round' fill='none' opacity='${op}'>${MARKS[k].map(([x1, y1, x2, y2, w]) => `<path d='M${x1} ${y1} L${x2} ${y2}' stroke-width='${w}'/>`).join("")}</g></svg>")`;
   var NOISE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .30 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")`;
   var NONE = "linear-gradient(transparent, transparent)";
   var STONE = [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill:where(:not(.ghost))", ".chip:where(:not(.status))", ".d:where(:not(.ghost))", ".actbtn:where(:not(.miss))", ".tile:where(:not(.locked))", ".linkbar button", ".pbtn", ".ib", ".hubtabs button", ".seg .th", ".hint-row button"];
@@ -6721,10 +6727,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var ACTCOL = ["#ff7a6b", "#ffd84a", "#4fd1c5", "#ffa94d", "#6ec6ff", "#c9a3ff"];
   var SKIN_CSS_023 = `
       /* ---------- Kiesel: grey river stones, carved hollows, water in the grooves ---------- */
-      ${P} { --hr-fire: #19b6c9; --kv: #1d8a86; --kf: url(#kiPaintX); --kfs: url(#kiPaintXS); --kfl: url(#kiPaintXL); --fk: .5; --sand1: #cdb88a; --sand2: #e6d5a8; --sandtx: #5e4620; color: var(--hr-text); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+      ${P} { --hr-fire: #19b6c9; --kv: #1d8a86; --kf: url(#kiPaintX); --kfs: url(#kiPaintXS); --kfl: url(#kiPaintXL); --fk: .5; --fm0: ${marks(0, 0.5)}; --fm1: ${marks(1, 0.5)}; --fm2: ${marks(2, 0.5)}; --sand1: #cdb88a; --sand2: #e6d5a8; --sandtx: #5e4620; color: var(--hr-text); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
         background-color: #1b9498; background-image: radial-gradient(ellipse at 20% 0%, rgba(210,255,245,.4), transparent 55%), radial-gradient(ellipse at 50% 112%, rgba(240,222,170,.75), transparent 55%), linear-gradient(175deg, #38c6bb, #1b9498 62%, #2a8f8a); }
-      ${P}.pf-strong { --kf: url(#kiPaint); --kfs: url(#kiPaintS); --kfl: url(#kiPaintL); --fk: .85; }
-      ${P}.pf-clean { --kf: url(#kiPaintN); --kfs: url(#kiPaintN); --kfl: url(#kiPaintN); --fk: 0; }
+      ${P}.pf-strong { --kf: url(#kiPaint); --kfs: url(#kiPaintS); --kfl: url(#kiPaintL); --fk: .85; --fm0: ${marks(0, 0.85)}; --fm1: ${marks(1, 0.85)}; --fm2: ${marks(2, 0.85)}; }
+      ${P}.pf-clean { --kf: url(#kiPaintN); --kfs: url(#kiPaintN); --kfl: url(#kiPaintN); --fk: 0; --fm0: ${NONE}; --fm1: ${NONE}; --fm2: ${NONE}; }
       ${P}.pb-a { background-color: #12787d; background-image: radial-gradient(ellipse at 20% 0%, rgba(210,255,245,.35), transparent 55%), linear-gradient(170deg, #2bb5ad, #12787d); }
       ${P}.pb-b { background-color: #0a5a78; background-image: radial-gradient(ellipse at 20% 0%, rgba(200,250,255,.3), transparent 55%), linear-gradient(170deg, #12a9bd, #0a5a78); }
       ${P}.pb-d { background-color: #0d2022; background-image: ${NOISE}, radial-gradient(ellipse at 20% 0, rgba(60,160,150,.28), transparent 55%), linear-gradient(170deg, #183a3c, #0d2022); }
@@ -6748,6 +6754,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${on2(P, [...ACTIVE2, ...SEL2, ".tile.going", ".hubtabs button.sel"])} { --fl: ${DROPS}; color: #17403e !important; text-shadow: 0 0 6px rgba(70,220,205,.35);
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,0,0,.5), 0 0 14px rgba(60,200,190,.4) !important; }
       ${on2(P, [...ACTIVE2, ...SEL2].map((s) => `${s}:not(.tile) :is(span, small, b, i, ha-icon)`))} { color: #17403e !important; }
+      /* starting an activity: no frame in the accent colour around the stone, the wet stone breathes instead (0.30) */
+      ${P} .tile.going { outline: none !important; animation: kibreathe 1.6s ease-in-out infinite !important; }
+      @keyframes kibreathe { 0%, 100% { filter: brightness(1) saturate(1); } 50% { filter: brightness(1.14) saturate(1.25); } }
+      /* selections that are not drawn as full stones (mode, tabs, profile rows, small buttons): the droplets sit on a layer above (0.30) */
+      ${P} :is(.favkind button.sel, .etabs button.sel, .mini.sel, .mini.txt.sel, .pitem.on, .profrow.act, .chk:has(input:checked)) { position: relative; }
+      ${P} :is(.favkind button.sel, .etabs button.sel, .mini.sel, .mini.txt.sel, .pitem.on, .profrow.act, .chk:has(input:checked))::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: ${DROPS}; }
       ${on2(P, [".tile.dev.inuse:not(.sel)"])} { --fl: ${NONE}; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), inset 0 -14px 16px -10px rgba(60,190,180,.6), 0 6px 9px rgba(0,0,0,.5) !important; color: #2b3032 !important; }
       ${on2(P, [".tile.dev.inuse:not(.sel) ha-icon"])} { color: var(--kv) !important; }
       ${P} .tile.dev::after, ${P} .tile.dev.inuse::after, ${P} .tile.dev.sel::after { display: none; }
@@ -6772,6 +6784,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${P} .secstate b { color: var(--sandtx); } ${P} .secstate.s-on ha-icon { color: #b8362b; } ${P} .secstate.s-free ha-icon, ${P} .secstate.s-idle ha-icon { color: #17706d; }
       ${P} .slimbar > ha-icon, ${P} .slimbar .sw { color: #17706d !important; }
+      /* status lines under the room bar (0.30): one sand hollow with flat rows; only keys (pause, power) are stones */
+      ${P} .bar { border: none !important; border-radius: 28px 32px 26px 30px / 30px 26px 32px 28px !important; padding: 4px 12px !important; color: var(--sandtx);
+        background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
+      ${P} .bar .chips { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
+      ${P} .bar .chips > :is(.chip, .status) { display: flex !important; align-items: center; gap: 10px; min-height: 44px; padding: 2px 4px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--sandtx) !important; text-shadow: 0 1px 0 rgba(255,255,255,.5); transform: none !important; width: 100%; }
+      ${P} .bar .chips > :is(.chip, .status) + :is(.chip, .status) { border-top: 1px dashed rgba(90,74,38,.35) !important; }
+      ${P} .bar .chips > :is(.chip, .status) > ha-icon { flex: none; color: #17706d !important; }
+      ${P} .bar .chips > :is(.chip, .status) .ct { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      ${P} .bar .chips > :is(.status.active, .firechip.f-playing, .firechip.f-on) { color: #0b5a63 !important; font-weight: 600; }
       ${P} .key.color { min-height: 16px; --cc: #888; background: var(--fl, ${NONE}), ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.5), transparent 50%), linear-gradient(150deg, color-mix(in srgb, var(--cc) 75%, #fff), var(--cc)) !important; }
       ${P} .key.color.red { --cc: #d9534f; } ${P} .key.color.green { --cc: #3fae68; } ${P} .key.color.yellow { --cc: #e6b830; } ${P} .key.color.blue { --cc: #3f84d9; }
       ${on2(P, [...SURF2, ".block"])} { border: none !important; border-radius: 30px 34px 28px 32px / 32px 28px 34px 30px !important; color: var(--sandtx);
@@ -6826,12 +6847,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* Fire TV app keys: whole stone painted in the brand colour with an organic edge, a droplet when the app runs */
       ${P} :is(.key.svc, .appcell.svc) { border: 0 !important; border-radius: var(--pr) !important; color: #fff !important; text-shadow: 0 1px 2px rgba(0,0,0,.6);
         --gap: color-mix(in srgb, #bfc4c5 calc(var(--fk, .5) * 100%), transparent);
-        background: radial-gradient(ellipse at 28% 18%, rgba(255,255,255,.42), transparent 46%), radial-gradient(ellipse at 80% 100%, rgba(0,0,0,.3), transparent 60%),
-          linear-gradient(177deg, transparent 33%, var(--gap) 34% 36.5%, transparent 38%) 6% 0 / 58% 100% no-repeat, linear-gradient(183deg, transparent 58%, var(--gap) 59% 61%, transparent 63%) 100% 0 / 62% 100% no-repeat, linear-gradient(179deg, transparent 15%, var(--gap) 16% 17.5%, transparent 19%) 50% 0 / 40% 100% no-repeat,
-          radial-gradient(ellipse 96% 90% at 48% 52%, color-mix(in srgb, var(--c) 94%, #fff) 0 84%, transparent 100%),
+        background: radial-gradient(ellipse at 28% 18%, rgba(255,255,255,.14), transparent 46%), radial-gradient(ellipse at 80% 100%, rgba(0,0,0,.3), transparent 60%),
+          var(--fm, var(--fm0)) 0 0 / 100% 100% no-repeat,
+          radial-gradient(ellipse var(--pw, 96%) var(--ph, 90%) at var(--px, 48%) var(--py, 52%), color-mix(in srgb, var(--c) 84%, #cfc9b8) 0 82%, transparent 100%),
           ${NOISE}, linear-gradient(150deg, #cbcfd0, #9ba2a4) !important;
         box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.3), 0 6px 9px rgba(0,40,45,.5) !important; }
-      ${P} :is(.key.svc, .appcell.svc) :is(b, small, span, ha-icon) { color: #fff !important; filter: none; }
+      ${P} :is(.key.svc, .appcell.svc) :is(b, small, span, ha-icon) { color: #fffaf0 !important; filter: none; }
+      ${P} :is(.key.svc, .appcell.svc) { font-weight: 700; }
+      ${P} :is(.key.svc, .appcell.svc) :is(b, span):not(.pwio) { filter: var(--kfs) !important; font-weight: 700; }
+      ${P} :is(.key.svc, .appcell.svc):nth-child(3n+2) { --fm: var(--fm1); --pw: 100%; --ph: 86%; --px: 54%; --py: 48%; } ${P} :is(.key.svc, .appcell.svc):nth-child(3n) { --fm: var(--fm2); --pw: 92%; --ph: 94%; --px: 44%; --py: 55%; }
+      ${P} :is(.key.svc, .appcell.svc):nth-child(4n+1) { --px: 51%; --py: 44%; }
       ${P} .appcell.svc.on { background: ${DROPS}, radial-gradient(ellipse at 28% 18%, rgba(255,255,255,.42), transparent 46%), radial-gradient(ellipse at 80% 100%, rgba(0,0,0,.3), transparent 60%), radial-gradient(ellipse 96% 90% at 48% 52%, color-mix(in srgb, var(--c) 94%, #fff) 0 84%, transparent 100%), ${NOISE}, linear-gradient(150deg, #cbcfd0, #9ba2a4) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 14px 1px rgba(60,200,190,.55) !important; }
 
       /* volume: sand groove with Caribbean water up to the pebble (the pebble hides where the water ends), no waves, no bubbles */

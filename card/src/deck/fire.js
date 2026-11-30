@@ -1,6 +1,7 @@
 // Fire TV (direct, ADB): state, apps, keys, text row, status chip.
 import { FIRE_KEYS, ADB_KEYS, FIRE_ROWS, FIRE_MODELS, FIRE_APPS, appPackage, APP_ALIASES, SYS_APPS, prettyPkg, IR_KEYS, IR_POWER, irCommand } from "../shared/fire.js";
 import { RING_IB, esc } from "../shared/util.js";
+import { paintSvg } from "../shared/paint.js";
 
 export const fireMixin = {
   _adbOf(hubId, device) {
@@ -217,7 +218,7 @@ export const fireMixin = {
     const pkgOf = appPackage;
     const curPkg = st?.attributes?.app_id;
     const key = ([l, ic, code]) => `<button class="key cell ic-row ${keyOn(code) ? "on" : ""}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(code === IR_POWER ? irCommand(code) : `input keyevent ${code}`)}" title="${esc(t.fireKeys?.[l] || l)}"><ha-icon icon="${ic}"></ha-icon><span>${esc(t.fireKeys?.[l] || l)}</span></button>`;
-    const app = (a) => `<button class="key cell appcell svc txt ${curPkg && pkgOf(a.cmd) === curPkg ? "on" : ""}" style="--c:${esc(a.color || "var(--hr-accent)")};--fg:${esc(a.fg || "#fff")}" title="${esc(a.name)}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(a.cmd)}"><b>${esc(a.name)}</b></button>`;
+    const app = (a, i) => `<button class="key cell appcell svc txt ${curPkg && pkgOf(a.cmd) === curPkg ? "on" : ""}" style="--c:${esc(a.color || "var(--hr-accent)")};--fg:${esc(a.fg || "#fff")}" title="${esc(a.name)}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(a.cmd)}">${paintSvg(a.name, i)}<b>${esc(a.name)}</b></button>`;
     const body = `<div class="directbox">
       ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span></div>` : ""}
       ${activity || split || noText ? "" : this._textForm(d.entity)}

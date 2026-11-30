@@ -195,6 +195,15 @@ export const SKIN_CSS_023 = `
       ${P} :is(.key.svc, .appcell.svc):nth-child(4n+1) { --px: 51%; --py: 44%; }
       ${P} .appcell.svc.on { background: ${DROPS}, radial-gradient(ellipse at 28% 18%, rgba(255,255,255,.42), transparent 46%), radial-gradient(ellipse at 80% 100%, rgba(0,0,0,.3), transparent 60%), radial-gradient(ellipse 96% 90% at 48% 52%, color-mix(in srgb, var(--c) 94%, #fff) 0 84%, transparent 100%), ${NOISE}, linear-gradient(150deg, #cbcfd0, #9ba2a4) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 14px 1px rgba(60,200,190,.55) !important; }
 
+      /* painted stones: SVG paint layer (shared/paint.js), matte, grey rim stays where the paint stops */
+      ${P} :is(.key.svc, .appcell.svc):has(> .pnt) { position: relative; overflow: hidden; background: ${NOISE}, linear-gradient(150deg, #cbcfd0, #9ba2a4) !important;
+        box-shadow: inset 0 -3px 6px rgba(0,0,0,.2), 0 6px 9px rgba(0,40,45,.5) !important; }
+      ${P} .pnt { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: color-mix(in srgb, var(--c) 86%, #bfb9a8); }
+      ${P} .pnt .ps, ${P}.pf-strong .pnt .pl { display: none; } ${P}.pf-strong .pnt .ps { display: inline; }
+      ${P} :is(.key.svc, .appcell.svc):has(> .pnt) > :is(b, span) { position: relative; z-index: 2; }
+      ${P} .appcell.svc.on:has(> .pnt) { box-shadow: inset 0 -3px 6px rgba(0,0,0,.2), 0 0 14px 1px rgba(60,200,190,.55) !important; }
+      ${P} .appcell.svc.on:has(> .pnt)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: ${DROPS}; }
+
       /* volume: sand groove with Caribbean water up to the pebble (the pebble hides where the water ends), no waves, no bubbles */
       ${P} .volslider { -webkit-appearance: none; appearance: none; background: transparent; }
       ${P} .volslider.h::-webkit-slider-runnable-track { height: 34px; border-radius: 22px 26px 18px 28px / 24px 20px 28px 22px; background: linear-gradient(180deg, #5fd9cc, #27a6a3) 0 0 / calc(var(--v, 0) * 1% - var(--v, 0) * .42px + 21px) 100% no-repeat, ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45); }

@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.30.0";
+  var VERSION = "0.30.1";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -2937,6 +2937,45 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/shared/paint.js
+  var rnd = (s) => () => (s = s * 16807 % 2147483647) / 2147483647;
+  var f1 = (n) => n.toFixed(1);
+  var BLOB = [[8, 32], [18, 10], [48, 4], [82, 12], [94, 34], [84, 54], [50, 58], [16, 52]];
+  var blob = (r, j) => {
+    const p = BLOB.map((a) => [a[0] + (r() - 0.5) * j, a[1] + (r() - 0.5) * j * 0.75]);
+    return `M${p[0]} ${p.map((a, k) => {
+      const b = p[(k + 1) % p.length];
+      return `Q${a} ${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}`;
+    }).join(" ")}Z`;
+  };
+  var hash = (s) => {
+    let h = 7;
+    for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 2147483e3;
+    return h + 1;
+  };
+  var FLT = (v, S2) => {
+    const id = (n) => `${n}${v}${S2}`;
+    const g = (bf, seed, k, o) => `<feTurbulence type="fractalNoise" baseFrequency="${bf}" numOctaves="2" seed="${seed}" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 ${k} 0 0 0 ${o}" result="a"/>`;
+    return `<filter id="${id("fr")}" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="3" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="${S2 ? 14 : 9}" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="${id("pg")}" x="-5%" y="-5%" width="110%" height="110%">${g(S2 ? ".3" : ".34", 11, 4, S2 ? -1 : -0.62)}<feComposite in="SourceGraphic" in2="a" operator="in"/></filter>`;
+  };
+  function paintSvg(name2, idx) {
+    const r = rnd(101 + idx % 40 * 37 + hash(name2) % 97);
+    const d = blob(r, 12), id = `pn${idx}`;
+    const ox = (r() - 0.5) * 7, oy = (r() - 0.5) * 5, sc = 0.98 + r() * 0.05;
+    const tf = `translate(${f1(50 + ox)} ${f1(31 + oy)}) scale(${sc.toFixed(2)}) translate(-50 -31)`;
+    const strokes = (n) => {
+      let o = "";
+      for (let k = 0; k < n; k++) {
+        const ang = r() * Math.PI, len = 14 + r() * 20, x = 10 + r() * 70, y = 6 + r() * 46, w = 1.4 + r() * 1.6, tone = r() < 0.5 ? "#fff" : "#000";
+        o += `<path d="M${f1(x)} ${f1(y)} l${f1(Math.cos(ang) * len)} ${f1(Math.sin(ang) * len * 0.8)}" stroke="${tone}" stroke-width="${f1(w)}" stroke-linecap="round" fill="none" opacity="${(0.06 + r() * 0.1).toFixed(2)}"/>`;
+      }
+      return o;
+    };
+    const fill = `<path d="${d}" fill="currentColor" transform="${tf}" />`;
+    const layer = (S2) => `<g class="${S2 ? "ps" : "pl"}"><g filter="url(#pg${id}${S2 ? 1 : 0})"><g filter="url(#fr${id}${S2 ? 1 : 0})"><g clip-path="url(#ci${id})">${fill}</g></g></g><g clip-path="url(#ci${id})">${strokes(S2 ? 16 : 20)}</g></g>`;
+    return `<svg class="pnt" viewBox="0 0 100 62" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="ci${id}"><path d="${d}" transform="${tf}"/></clipPath>${FLT(id, 0)}${FLT(id, 1)}</defs>${layer(0)}${layer(1)}</svg>`;
+  }
+
   // src/deck/fire.js
   var fireMixin = {
     _adbOf(hubId, device) {
@@ -3141,7 +3180,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const pkgOf = appPackage;
       const curPkg = st?.attributes?.app_id;
       const key = ([l, ic, code]) => `<button class="key cell ic-row ${keyOn(code) ? "on" : ""}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(code === IR_POWER ? irCommand(code) : `input keyevent ${code}`)}" title="${esc(t.fireKeys?.[l] || l)}"><ha-icon icon="${ic}"></ha-icon><span>${esc(t.fireKeys?.[l] || l)}</span></button>`;
-      const app = (a) => `<button class="key cell appcell svc txt ${curPkg && pkgOf(a.cmd) === curPkg ? "on" : ""}" style="--c:${esc(a.color || "var(--hr-accent)")};--fg:${esc(a.fg || "#fff")}" title="${esc(a.name)}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(a.cmd)}"><b>${esc(a.name)}</b></button>`;
+      const app = (a, i) => `<button class="key cell appcell svc txt ${curPkg && pkgOf(a.cmd) === curPkg ? "on" : ""}" style="--c:${esc(a.color || "var(--hr-accent)")};--fg:${esc(a.fg || "#fff")}" title="${esc(a.name)}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(a.cmd)}">${paintSvg(a.name, i)}<b>${esc(a.name)}</b></button>`;
       const body = `<div class="directbox">
       ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span></div>` : ""}
       ${activity || split || noText ? "" : this._textForm(d.entity)}
@@ -6859,6 +6898,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} :is(.key.svc, .appcell.svc):nth-child(4n+1) { --px: 51%; --py: 44%; }
       ${P} .appcell.svc.on { background: ${DROPS}, radial-gradient(ellipse at 28% 18%, rgba(255,255,255,.42), transparent 46%), radial-gradient(ellipse at 80% 100%, rgba(0,0,0,.3), transparent 60%), radial-gradient(ellipse 96% 90% at 48% 52%, color-mix(in srgb, var(--c) 94%, #fff) 0 84%, transparent 100%), ${NOISE}, linear-gradient(150deg, #cbcfd0, #9ba2a4) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.25), 0 0 14px 1px rgba(60,200,190,.55) !important; }
 
+      /* painted stones: SVG paint layer (shared/paint.js), matte, grey rim stays where the paint stops */
+      ${P} :is(.key.svc, .appcell.svc):has(> .pnt) { position: relative; overflow: hidden; background: ${NOISE}, linear-gradient(150deg, #cbcfd0, #9ba2a4) !important;
+        box-shadow: inset 0 -3px 6px rgba(0,0,0,.2), 0 6px 9px rgba(0,40,45,.5) !important; }
+      ${P} .pnt { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: color-mix(in srgb, var(--c) 86%, #bfb9a8); }
+      ${P} .pnt .ps, ${P}.pf-strong .pnt .pl { display: none; } ${P}.pf-strong .pnt .ps { display: inline; }
+      ${P} :is(.key.svc, .appcell.svc):has(> .pnt) > :is(b, span) { position: relative; z-index: 2; }
+      ${P} .appcell.svc.on:has(> .pnt) { box-shadow: inset 0 -3px 6px rgba(0,0,0,.2), 0 0 14px 1px rgba(60,200,190,.55) !important; }
+      ${P} .appcell.svc.on:has(> .pnt)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: ${DROPS}; }
+
       /* volume: sand groove with Caribbean water up to the pebble (the pebble hides where the water ends), no waves, no bubbles */
       ${P} .volslider { -webkit-appearance: none; appearance: none; background: transparent; }
       ${P} .volslider.h::-webkit-slider-runnable-track { height: 34px; border-radius: 22px 26px 18px 28px / 24px 20px 28px 22px; background: linear-gradient(180deg, #5fd9cc, #27a6a3) 0 0 / calc(var(--v, 0) * 1% - var(--v, 0) * .42px + 21px) 100% no-repeat, ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45); }
@@ -7716,6 +7764,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .infohead > ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--hr-muted); } .infohead b { flex: 1; font-weight: 500; } .infohead span { color: var(--hr-muted); font-size: 0.9em; }
       .directbox { display: flex; flex-direction: column; gap: 8px; } .block.direct summary { cursor: pointer; }
       .dnow { display: flex; align-items: center; gap: 8px; font-size: 0.85em; color: var(--hr-accent); } .dnow ha-icon { --mdc-icon-size: 18px; }
+      .pnt { display: none; }
       .key.svc { background: var(--c); color: var(--fg); }
       .key.svc ha-icon { color: var(--fg); --mdc-icon-size: 26px; } .key.svc small { font-size: 0.72em; opacity: .9; } .appcell.svc { min-height: 46px; } .key.svc b { font-size: 0.92em; font-weight: 700; letter-spacing: -0.01em; text-align: center; line-height: 1.1; }
       .appcell.svc.on { box-shadow: inset 0 0 0 2px #fff, 0 0 12px 1px var(--c); }

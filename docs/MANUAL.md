@@ -231,6 +231,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.30.1
+Pebble: painted Fire TV stones drawn as real matte paint (grain, bristle strokes, frayed edge, grey rim), no gloss; strength follows the Painting flaws setting.
+
 ### 0.30.0
 Pebble: status lines as one sand hollow with flat rows, painted Fire TV stones in the matte material of the symbols with individual brush strokes, water drops on selections (Security card, profiles, tabs), starting an activity without the coloured frame.
 

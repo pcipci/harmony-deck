@@ -99,6 +99,7 @@ export const styleMixin = {
       .infohead > ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--hr-muted); } .infohead b { flex: 1; font-weight: 500; } .infohead span { color: var(--hr-muted); font-size: 0.9em; }
       .directbox { display: flex; flex-direction: column; gap: 8px; } .block.direct summary { cursor: pointer; }
       .dnow { display: flex; align-items: center; gap: 8px; font-size: 0.85em; color: var(--hr-accent); } .dnow ha-icon { --mdc-icon-size: 18px; }
+      .pnt { display: none; }
       .key.svc { background: var(--c); color: var(--fg); }
       .key.svc ha-icon { color: var(--fg); --mdc-icon-size: 26px; } .key.svc small { font-size: 0.72em; opacity: .9; } .appcell.svc { min-height: 46px; } .key.svc b { font-size: 0.92em; font-weight: 700; letter-spacing: -0.01em; text-align: center; line-height: 1.1; }
       .appcell.svc.on { box-shadow: inset 0 0 0 2px #fff, 0 0 12px 1px var(--c); }

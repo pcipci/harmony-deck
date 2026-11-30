@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.30.1
+
+### Changed (Pebble look)
+- **Painted Fire TV stones are now real paint.** Each app stone carries its own small SVG paint layer: matte chalky acrylic with grain, short bristle strokes in different directions, a frayed edge, and the grey stone showing as a rim where the paint stops. No gloss any more. The "Painting flaws" setting (light / strong) controls grain and fraying. The stone shapes are unchanged; other looks do not show the layer.
+
 ## 0.30.0
 
 ### Changed (Pebble look)

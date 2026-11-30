@@ -231,6 +231,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.30.1
+Kiesel: bemalte Fire-TV-Steine jetzt als echte matte Farbe (Körnung, Borstenstriche, ausgefranste Kante, grauer Rand), kein Glanz; Stärke folgt der Einstellung Bemalungsfehler.
+
 ### 0.30.0
 Kiesel: Statuszeilen als eine Sandmulde mit flachen Zeilen, bemalte Fire-TV-Steine im matten Material der Symbole mit eigenen Pinselstrichen, Wassertropfen bei Auswahlen (Sicherheitskarte, Profile, Reiter), Start einer Aktivität ohne farbigen Rahmen.
 

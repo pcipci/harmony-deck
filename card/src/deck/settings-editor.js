@@ -4,7 +4,6 @@ import { VIEW_CHOICES } from "./viewstate.js";
 import { activityIcon, ACTION_ICONS, DEVICE_ICONS } from "../shared/icons.js";
 import { esc } from "../shared/util.js";
 import { fmtText } from "../shared/i18n.js";
-import { volumeCap } from "./steps/ha-values.js";
 
 export const settingsEditorMixin = {
   _etabNow() { const k = this._etab || "look"; return (this._t().tabs || {})[k] ? k : "look"; },

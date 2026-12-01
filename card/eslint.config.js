@@ -6,7 +6,7 @@ export default [{
   languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: Object.fromEntries(browser.map((k) => [k, "readonly"])) },
   rules: {
     "no-undef": "error",
-    "no-unused-vars": ["warn", { args: "after-used", caughtErrors: "none" }],
+    "no-unused-vars": ["warn", { args: "after-used", caughtErrors: "none", ignoreRestSiblings: true }],
     "no-dupe-keys": "error",
     "no-dupe-class-members": "error",
     "no-unreachable": "error",

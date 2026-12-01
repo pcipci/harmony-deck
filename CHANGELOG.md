@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.1
+
+### Maintenance
+- Cleanup release, no visible change. Workflow actions updated (checkout v5, setup-python v6, setup-node v5) so the Node 20 deprecation warnings are gone, an unused import removed from the card sources, and the lint rule now ignores values deliberately left out by destructuring.
+
 ## 0.30.1
 
 ### Changed (Pebble look)

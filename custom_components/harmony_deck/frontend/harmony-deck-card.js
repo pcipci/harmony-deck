@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.30.1";
+  var VERSION = "0.31.1";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";

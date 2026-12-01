@@ -40,7 +40,7 @@ export const callMixin = {
 
   _hubOk(key) {
     if (!this._hubDown?.[key]) return;
-    const { [key]: gone, ...rest } = this._hubDown; // eslint-disable-line no-unused-vars
+    const { [key]: gone, ...rest } = this._hubDown;
     this._hubDown = rest;
     this._rerender?.();
   },

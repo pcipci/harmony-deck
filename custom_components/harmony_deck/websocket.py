@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import glob
-import json
 from typing import Any
 
 import voluptuous as vol
@@ -18,8 +16,12 @@ from .irvolume import clean_config
 from .directdev import clean_config as clean_direct, clean_suggest
 from .const import DOMAIN, HARMONY_DOMAIN, SETTING_KEYS, SIGNAL_ACTIONS
 from . import profiles as prof, traffic
-from .hub import conf_commands, hub_info, match_conf, merge_conf_commands
+from .hub import clean_routing, combine_hub_info, hub_info, merge_conf_commands
 from .lockws import lock_overview
+from .public import cached_commands, conf_key, load_confs, public_info
+from .sources import hub_config_from_sources, registered_sources
+
+__all__ = ["collect_hubs", "load_confs"]
 
 _REGISTERED = "ws_registered"
 
@@ -36,14 +38,6 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     data[_REGISTERED] = True
 
 
-def _hub_config(entry: Any) -> dict[str, Any] | None:
-    """Full hub configuration from the running Harmony integration, if reachable."""
-    data = getattr(entry, "runtime_data", None)
-    client = getattr(data, "_client", None)
-    config = getattr(client, "config", None)
-    return config if isinstance(config, dict) else None
-
-
 def _hub_meta(hass: HomeAssistant, entry: Any) -> dict[str, Any]:
     """Technical details of the hub for the info panel (all optional)."""
     meta: dict[str, Any] = {"host": entry.data.get("host"), "name": entry.title}
@@ -55,23 +49,6 @@ def _hub_meta(hass: HomeAssistant, entry: Any) -> dict[str, Any]:
         meta["manufacturer"] = device.manufacturer
         meta["macs"] = sorted(mac for kind, mac in device.connections if kind == dr.CONNECTION_NETWORK_MAC)
     return meta
-
-
-async def load_confs(hass: HomeAssistant) -> dict[str, dict[str, list[str]]]:
-    """Command names from the ``harmony_*.conf`` files in the HA config folder (read in the executor)."""
-    def read() -> dict[str, dict[str, list[str]]]:
-        found: dict[str, dict[str, list[str]]] = {}
-        for path in glob.glob(hass.config.path("harmony_*.conf")):
-            try:
-                with open(path, encoding="utf-8") as handle:
-                    commands = conf_commands(json.load(handle))
-            except (OSError, ValueError):
-                continue
-            if commands:
-                found[path] = commands
-        return found
-
-    return await hass.async_add_executor_job(read)
 
 
 def _area_info(hass: HomeAssistant, ent: Any) -> dict[str, Any] | None:
@@ -96,32 +73,50 @@ def _area_info(hass: HomeAssistant, ent: Any) -> dict[str, Any] | None:
     return info
 
 
-def collect_hubs(hass: HomeAssistant, confs: dict[str, dict[str, list[str]]] | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Return ({remote entity id: hub info}, diagnostics). ``confs`` = result of load_confs (optional)."""
+def collect_hubs(
+    hass: HomeAssistant, confs: dict[str, dict[str, list[str]]] | None = None, routing: dict[str, Any] | None = None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return ({remote entity id: hub info}, diagnostics).
+
+    ``confs`` = result of load_confs (default: the last one read); ``routing`` = the user's routing (setting
+    ``routing``, default: the stored one). Every hub with a remote appears, also without a registered hub source.
+    """
     registry = er.async_get(hass)
+    if confs is None:
+        confs = cached_commands(hass)
+    if routing is None:
+        routing = (hass.data.get(DOMAIN, {}).get("settings") or {}).get("routing")
+    routing = routing if isinstance(routing, dict) else {}
     hubs: dict[str, Any] = {}
-    diag: dict[str, Any] = {"entries": 0, "readable": 0, "errors": [], "confFiles": len(confs or {})}
+    diag: dict[str, Any] = {"entries": 0, "readable": 0, "core": 0, "errors": [], "confFiles": len(confs or {}), "sources": registered_sources(hass)}
     for entry in hass.config_entries.async_entries(HARMONY_DOMAIN):
         diag["entries"] += 1
+        remotes = [ent for ent in er.async_entries_for_config_entry(registry, entry.entry_id) if ent.domain == "remote"]
+        source = None
         try:
-            config = _hub_config(entry)
-            if config is None:
-                diag["errors"].append(f"{entry.title}: hub configuration not available")
-                continue
-            info = hub_info(config)
-            key = match_conf(set(info["devices"]), confs or {}, entry.unique_id) if confs else None
-            if key:
-                info["devices"] = merge_conf_commands(info["devices"], confs[key])
-            info["commandSource"] = key.rsplit("/", 1)[-1] if key else "live"
-        except Exception as err:  # noqa: BLE001 - diagnostics must not break the card
+            config = hub_config_from_sources(hass, entry)
+            source = hub_info(config) if config is not None else None
+        except Exception as err:  # noqa: BLE001 - a broken source must not hide the hub
             diag["errors"].append(f"{entry.title}: {err!r}")
-            continue
-        diag["readable"] += 1
-        info["meta"] = _hub_meta(hass, entry)
-        for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
-            if ent.domain == "remote":
-                area = _area_info(hass, ent)
-                hubs[ent.entity_id] = {**info, "area": area} if area else info
+            source = None
+        if source is not None:
+            diag["core"] += 1
+        readable = False
+        for ent in remotes:
+            try:
+                key = conf_key(hass, entry, ent.entity_id, confs, set(source["devices"]) if source else None)
+                src = {**source, "devices": merge_conf_commands(source["devices"], confs[key])} if source is not None and key else source
+                info = combine_hub_info(src, public_info(hass, entry, ent.entity_id, confs, key), routing.get(ent.entity_id))
+                info["commandSource"] = key.rsplit("/", 1)[-1] if key else ("live" if source is not None else "none")
+                info["meta"] = _hub_meta(hass, entry)
+            except Exception as err:  # noqa: BLE001 - diagnostics must not break the card
+                diag["errors"].append(f"{entry.title}: {err!r}")
+                continue
+            readable = True
+            area = _area_info(hass, ent)
+            hubs[ent.entity_id] = {**info, "area": area} if area else info
+        if readable:
+            diag["readable"] += 1
     return hubs, diag
 
 
@@ -165,16 +160,19 @@ def _overview(hass: HomeAssistant, user_id: str | None, requested: str | None) -
 @websocket_api.async_response
 async def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Hubs (devices, commands, key routing per activity), the settings of the active profile and the profile list."""
-    hubs, diag = collect_hubs(hass, await load_confs(hass))
     user_id = connection.user.id if connection.user else None
     overview = _overview(hass, user_id, msg.get("profile"))
+    settings = prof.merged(_data(hass), overview["active"])
+    from .providers import HarmonyProvider
+
+    hubs, diag = HarmonyProvider(hass).hubs_with_diagnostics(await load_confs(hass), settings.get("routing"))
     fire_apps = hass.data[DOMAIN].get("fire_apps")
     result = {
         "hubs": hubs,
         # Lock: only what the main card shows (the lock symbol); everything else is in the security card.
         "lock": {remote: {"entities": hub["entities"]} for remote, hub in lock_overview(hass).items()},
         "packages": {entity: item["list"] for entity, item in fire_apps.cached().items()} if fire_apps else {},
-        "settings": prof.merged(_data(hass), overview["active"]),
+        "settings": settings,
         "profile": overview,
         "diagnostics": diag,
         "version": hass.data[DOMAIN].get("version"),
@@ -231,6 +229,8 @@ async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.Active
     for key, allowed in (("glassAccent", ("violet", "cyan", "pink", "amber")), ("glassPress", ("blue", "white", "warm"))):
         if key in settings and settings[key] not in allowed:
             settings.pop(key)
+    if "routing" in settings:
+        settings["routing"] = clean_routing(settings["routing"])
     if "roomSkins" in settings:
         raw = settings["roomSkins"] if isinstance(settings["roomSkins"], dict) else {}
         settings["roomSkins"] = {k[:80]: v[:40] for k, v in raw.items() if isinstance(k, str) and isinstance(v, str) and v}

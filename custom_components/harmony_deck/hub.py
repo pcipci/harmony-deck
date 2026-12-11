@@ -1,9 +1,13 @@
-"""Reads activities, devices and key routing from the Harmony hub configuration.
+"""Activities, devices and key routing of a Harmony hub (pure functions, no Home Assistant imports).
 
-The Harmony integration keeps the complete hub configuration in memory
-(``HarmonyData._client.config``). For every activity it lists control groups
-("Volume", "NavigationBasic", ...) whose functions point to the device that
-receives the key. That routing is what the remote card needs.
+Two inputs are understood:
+
+* the full hub configuration, as an optional hub source provides it (see sources.py). For every activity it lists
+  control groups ("Volume", "NavigationBasic", ...) whose functions point to the device that receives the key;
+* public data: the ``harmony_<unique id>.conf`` file (devices, commands, activities) and the attributes of the remote
+  entity. The key routing is then guessed from the command names (see ``auto_roles``).
+
+User choices from the routing editor of the card are laid over both (``combine_hub_info``).
 """
 
 from __future__ import annotations
@@ -183,3 +187,129 @@ def hub_info(config: Mapping[str, Any]) -> dict[str, Any]:
         "setup": activity_setup(config),
         "fixit": fixit_raw(config),
     }
+
+
+# --- public source -------------------------------------------------------------------------------------------------
+
+ROUTING_ROLES = ("volume", "nav", "channel", "transport")
+
+# Commands a device needs to take a role by itself: each inner tuple must be matched by one of its names.
+# Mute and Stop are welcome but not required (some devices lack them).
+ROLE_COMMANDS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "volume": (("VolumeUp",), ("VolumeDown",)),
+    "nav": (("DirectionUp",), ("DirectionDown",), ("DirectionLeft",), ("DirectionRight",), ("OK", "Select")),
+    "channel": (("ChannelUp",), ("ChannelDown",)),
+    "transport": (("Play",), ("Pause",)),
+}
+
+
+def conf_activities(raw: Any) -> list[str]:
+    """Activity names from a ``harmony_*.conf`` file ("Activities": {name: id}), without PowerOff."""
+    acts = raw.get("Activities") if isinstance(raw, Mapping) else None
+    if not isinstance(acts, Mapping):
+        return []
+    return [str(name) for name in acts if name and str(name) != ACTIVITY_POWER_OFF]
+
+
+def activity_names(activity_list: Any, current_activity: Any = None, fallback: list[str] | None = None) -> list[str]:
+    """Activities of a hub from the remote attributes (``activity_list``, ``current_activity``), else ``fallback``."""
+    names = [str(a) for a in activity_list if isinstance(a, str) and a and a != ACTIVITY_POWER_OFF] if isinstance(activity_list, list) else []
+    if not names:
+        names = [a for a in fallback or [] if a != ACTIVITY_POWER_OFF]
+    if isinstance(current_activity, str) and current_activity and current_activity != ACTIVITY_POWER_OFF and current_activity not in names:
+        names.append(current_activity)
+    return names
+
+
+def _has_role(commands: list[str], needed: tuple[tuple[str, ...], ...]) -> bool:
+    have = {c.casefold() for c in commands if isinstance(c, str)}
+    return all(any(name.casefold() in have for name in choice) for choice in needed)
+
+
+def auto_roles(devices: Mapping[str, list[str]]) -> dict[str, str]:
+    """{role: device} guessed from command names: a role is set only when exactly one device has its commands."""
+    roles: dict[str, str] = {}
+    for role, needed in ROLE_COMMANDS.items():
+        found = [label for label, commands in devices.items() if _has_role(list(commands or []), needed)]
+        if len(found) == 1:
+            roles[role] = found[0]
+    return roles
+
+
+def public_hub_info(devices: Mapping[str, list[str]] | None, activities: list[str]) -> dict[str, Any]:
+    """Hub info from public data only: devices and commands (conf file), activities (remote attributes).
+
+    Without the hub configuration the routing per activity is unknown, so every activity gets the same guess.
+    ``deviceMeta``, ``setup`` and ``fixit`` stay empty; the card falls back to the devices of the routing.
+    """
+    devs = {str(label): [str(c) for c in commands] for label, commands in (devices or {}).items()}
+    roles = auto_roles(devs)
+    return {
+        "devices": devs,
+        "deviceMeta": {},
+        "activities": {name: dict(roles) for name in activities},
+        "setup": {},
+        "fixit": {},
+    }
+
+
+# --- routing chosen by the user -------------------------------------------------------------------------------------
+
+ROUTING_NONE = "-"      # user choice: this role on purpose without a device
+MAX_ROUTING_HUBS = 20
+MAX_ROUTING_ACTIVITIES = 100
+
+
+def clean_routing(raw: Any) -> dict[str, dict[str, dict[str, str]]]:
+    """Stored form of the routing editor: {remote entity id: {activity: {role: device}}}.
+
+    A role holds a device name or ``ROUTING_NONE`` ("-"); no entry means automatic.
+    Unknown roles, non-text values and empty entries are dropped; texts and counts are limited.
+    """
+    out: dict[str, dict[str, dict[str, str]]] = {}
+    if not isinstance(raw, Mapping):
+        return out
+    for remote, acts in raw.items():
+        if len(out) >= MAX_ROUTING_HUBS:
+            break
+        if not isinstance(remote, str) or not remote or not isinstance(acts, Mapping):
+            continue
+        hub: dict[str, dict[str, str]] = {}
+        for act, roles in acts.items():
+            if len(hub) >= MAX_ROUTING_ACTIVITIES:
+                break
+            if not isinstance(act, str) or not act or not isinstance(roles, Mapping):
+                continue
+            kept = {r: d[:80] for r, d in roles.items() if r in ROUTING_ROLES and isinstance(d, str) and d.strip()}
+            if kept:
+                hub[act[:80]] = kept
+        if hub:
+            out[remote[:255]] = hub
+    return out
+
+
+def merge_routing(auto: Mapping[str, Mapping[str, str]], user: Mapping[str, Mapping[str, str]] | None) -> dict[str, dict[str, str]]:
+    """Routing that applies: per activity and role the user's choice, else the automatic one.
+
+    The choice ``ROUTING_NONE`` ("-") removes the role (on purpose no device).
+    """
+    result = {act: dict(roles) for act, roles in auto.items()}
+    for act, roles in (user or {}).items():
+        merged = {**result.get(act, {}), **roles}
+        result[act] = {role: device for role, device in merged.items() if device != ROUTING_NONE}
+    return result
+
+
+def combine_hub_info(source: Mapping[str, Any] | None, public: Mapping[str, Any], user: Mapping[str, Mapping[str, str]] | None = None) -> dict[str, Any]:
+    """One hub info from the three layers, field by field, first hit wins: user routing, hub source, public data.
+
+    ``source`` is ``hub_info`` of a registered hub source (or None). The result adds ``activitiesAuto`` (routing
+    without the user's choices) and ``routingSource`` ("core" when a hub source answered, else "public").
+    """
+    base = source if source is not None else public
+    info = {key: base.get(key) if base.get(key) is not None else public.get(key, {}) for key in ("devices", "deviceMeta", "activities", "setup", "fixit")}
+    auto = {act: dict(roles) for act, roles in (info["activities"] or {}).items()}
+    info["activitiesAuto"] = auto
+    info["activities"] = merge_routing(auto, user)
+    info["routingSource"] = "core" if source is not None else "public"
+    return info

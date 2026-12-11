@@ -28,7 +28,7 @@ def _translation_key(issue_id: str) -> str:
 
 
 class DeckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
-    """Polls the Harmony config entries every two minutes (cheap, in memory)."""
+    """Polls the Harmony config entries every two minutes (cheap: memory and a few small files)."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=timedelta(minutes=2))
@@ -38,6 +38,12 @@ class DeckCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._unwatch = None
 
     async def _async_update_data(self) -> dict[str, Any]:
+        from .public import load_confs
+
+        try:
+            await load_confs(self.hass)     # keeps the conf files at hand for the status and the lock
+        except Exception:  # noqa: BLE001 - optional: the status then uses the remote attributes only
+            _LOGGER.debug("Harmony conf files could not be read", exc_info=True)
         status = collect_status(self.hass)
         self._update_issues(status)
         return status

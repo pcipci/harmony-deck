@@ -1,4 +1,4 @@
-"""Status of the Harmony Deck integration: which hubs were found and whether their configuration is readable."""
+"""Status of the Harmony Deck integration: which hubs were found and whether their data is readable."""
 
 from __future__ import annotations
 
@@ -25,6 +25,22 @@ def summarize_hub(title: str, config: Mapping[str, Any] | None, error: str | Non
         "activity_names": activity_names,
         "device_names": device_names,
         "error": None,
+    }
+
+
+def summarize_names(title: str, activities: list[str], devices: list[str]) -> dict[str, Any]:
+    """Status of one hub from public data (remote attributes, conf file): readable when anything is known."""
+    activity_names = sorted(activities, key=str.casefold)
+    device_names = sorted(devices, key=str.casefold)
+    readable = bool(activity_names or device_names)
+    return {
+        "title": title,
+        "readable": readable,
+        "activities": len(activity_names),
+        "devices": len(device_names),
+        "activity_names": activity_names,
+        "device_names": device_names,
+        "error": None if readable else "hub data not available",
     }
 
 
@@ -58,12 +74,17 @@ def unreachable_fire_tvs(direct: Mapping[str, Any] | None, states: Mapping[str, 
 def collect_status(hass: Any) -> dict[str, Any]:
     """Look at every Harmony config entry of this Home Assistant."""
     from .const import HARMONY_DOMAIN
-    from .websocket import _hub_config
+    from .public import public_names
+    from .sources import hub_config_from_sources
 
     hubs: dict[str, dict[str, Any]] = {}
     for entry in hass.config_entries.async_entries(HARMONY_DOMAIN):
         try:
-            hubs[entry.entry_id] = summarize_hub(entry.title, _hub_config(entry))
+            config = hub_config_from_sources(hass, entry)
+            if config is not None:
+                hubs[entry.entry_id] = summarize_hub(entry.title, config)
+            else:
+                hubs[entry.entry_id] = summarize_names(entry.title, *public_names(hass, entry))
         except Exception as err:  # noqa: BLE001
             hubs[entry.entry_id] = summarize_hub(entry.title, None, repr(err))
     return summarize(hubs, collect_adb(hass))

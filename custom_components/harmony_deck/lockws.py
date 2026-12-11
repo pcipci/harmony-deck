@@ -20,6 +20,8 @@ from .hub import device_commands
 from .lock import LockManager, lock_hubs
 from .lockent import lock_entity_ids
 from .lockrules import MODES
+from .public import cached_commands, conf_key, remote_of
+from .sources import hub_config_from_sources
 
 _HUB = vol.Required("hub")
 
@@ -61,14 +63,19 @@ def _app_names(direct: Any) -> dict[str, str]:
 
 
 def _power_devices(hass: HomeAssistant, hub_id: str) -> list[str]:
-    """Devices of the hub that have their own PowerOff command (read from the running Harmony integration)."""
+    """Devices of the hub that have their own PowerOff command (hub source if registered, else the conf file)."""
     entry = hass.config_entries.async_get_entry(hub_id)
-    client = getattr(getattr(entry, "runtime_data", None), "_client", None)
-    config = getattr(client, "config", None)
-    if not isinstance(config, dict):
+    if entry is None:
         return []
     try:
-        return sorted((d for d, cmds in device_commands(config).items() if "PowerOff" in cmds), key=str.casefold)
+        config = hub_config_from_sources(hass, entry)
+        if config is not None:
+            devices = device_commands(config)
+        else:
+            confs = cached_commands(hass)
+            key = conf_key(hass, entry, remote_of(hass, entry), confs)
+            devices = confs.get(key, {}) if key else {}
+        return sorted((d for d, cmds in devices.items() if "PowerOff" in cmds), key=str.casefold)
     except Exception:  # noqa: BLE001 - unusual configuration: just offer nothing
         return []
 

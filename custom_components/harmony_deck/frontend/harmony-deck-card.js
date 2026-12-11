@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.31.1";
+  var VERSION = "0.32.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -5823,6 +5823,68 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/routing-editor.js
+  var ROUTE_ROLES = ["volume", "nav", "channel", "transport"];
+  var ROUTE_NONE = "-";
+  function routingWith(routing, hub, act, role, value) {
+    const all = JSON.parse(JSON.stringify(routing || {}));
+    const acts = all[hub] ||= {};
+    const roles = acts[act] ||= {};
+    if (value) roles[role] = value;
+    else delete roles[role];
+    if (!Object.keys(roles).length) delete acts[act];
+    if (!Object.keys(acts).length) delete all[hub];
+    return all;
+  }
+  var routingEditorMixin = {
+    // Activities of the hub: those the hub lists (attribute activity_list) and those the integration has a routing for.
+    _rtActs(h, auto) {
+      return [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(auto)])].filter((n) => n && n !== "PowerOff");
+    },
+    _routingEdit(h, t) {
+      const hub = this._info?.hubs?.[h.id] || {};
+      const auto = hub.activitiesAuto || hub.activities || {};
+      const own = this._settings().routing?.[h.id] || {};
+      const devs = Object.keys(this._devicesRaw(h.id));
+      const acts = this._rtActs(h, auto);
+      const admin = this._hass?.user?.is_admin !== false;
+      const open = this._rtOpen || {};
+      const hint = `<div class="ehint">${hub.routingSource === "public" ? t.routingHintPublic : t.routingHintCore}</div>`;
+      const row = (act, role) => {
+        const autoDev = auto[act]?.[role] || "";
+        const cur = own[act]?.[role] || "";
+        const autoName = autoDev || t.routingNone;
+        const list = [.../* @__PURE__ */ new Set([...devs, ...cur && cur !== ROUTE_NONE ? [cur] : []])];
+        const opts = [["", fmtText(t.routingAuto, [autoName])], [ROUTE_NONE, t.routingNoDevice], ...list.map((d) => [d, d])].map(([v, label]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(label)}</option>`).join("");
+        const was = cur ? ` <small>(${esc(fmtText(t.routingAutoWas, [autoName]))})</small>` : "";
+        const rev = cur && admin ? `<button type="button" class="mini ic krev" data-rtrev="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.routingRevert)}" aria-label="${esc(t.routingRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
+        return `<label class="erow"><span>${t.routingRoles[role]}${was}</span><select data-rtrole="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" ${admin ? "" : "disabled"}>${opts}</select>${rev}</label>`;
+      };
+      const body = acts.length ? acts.map((act) => {
+        const n = ROUTE_ROLES.filter((r) => own[act]?.[r]).length;
+        return `<details class="fdev" data-rtact="${esc(`${h.id}/${act}`)}" ${open[`${h.id}/${act}`] ? "open" : ""}><summary>${esc(act)}${n ? ` · ${esc(fmtText(t.routingOwn, [n]))}` : ""}</summary>${this._grp("", ROUTE_ROLES.map((r) => row(act, r)).join(""))}</details>`;
+      }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
+      return `<details class="esec" data-t="misc" data-rtsec="${esc(h.id)}" ${open[h.id] ? "open" : ""}><summary class="etitle">${t.routingTitle}</summary>${hint}${body}</details>`;
+    },
+    // Saves the whole routing object, then reloads the hub knowledge so the keys follow the new choice at once.
+    async _rtSave(hub, act, role, value) {
+      await this._saveSettings({ routing: routingWith(this._settings().routing, hub, act, role, value) });
+      await this._loadInfo();
+    },
+    _bindRouting(root) {
+      const keep = (key, on3) => {
+        this._rtOpen = { ...this._rtOpen || {}, [key]: on3 };
+      };
+      root.querySelectorAll("details[data-rtsec]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.rtsec, d.open)));
+      root.querySelectorAll("details[data-rtact]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.rtact, d.open)));
+      root.querySelectorAll("select[data-rtrole]").forEach((s) => s.addEventListener("change", () => this._rtSave(s.dataset.hub, s.dataset.act, s.dataset.rtrole, s.value)));
+      root.querySelectorAll("[data-rtrev]").forEach((b) => b.addEventListener("click", (e) => {
+        e.preventDefault();
+        this._rtSave(b.dataset.hub, b.dataset.act, b.dataset.rtrev, "");
+      }));
+    }
+  };
+
   // src/deck/sequence-panel.js
   var sequencePanelMixin = {
     // Action whose panel is shown for a hub: the one opened by hand, else the one that just failed.
@@ -6072,6 +6134,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}
         ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
         ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>
+      ${this._routingEdit(h, t)}
       <div class="esec" data-t="look"><div class="etitle">${t.secLook}</div>
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
@@ -6324,6 +6387,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._cancelAsk = false;
         this._actClose();
         const snap = this._snap;
+        const before = this._settings();
         this._editMode = null;
         this._snap = null;
         if (snap) {
@@ -6332,6 +6396,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
             await this._hass.callWS({ type: "harmony_deck/save_settings", settings: snap, profile: this._prof().active });
           } catch (e) {
           }
+          if (JSON.stringify(snap.routing || {}) !== JSON.stringify(before.routing || {})) this._loadInfo();
         }
       } else if (act === "off") {
         if (this._editMode === "actions") await this._actFlush();
@@ -6356,6 +6421,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._applyTips(root);
         this._applyLocks(root);
         this._bindEntPick(root);
+        this._bindRouting(root);
       }
       root.querySelector("input[data-hubname]")?.addEventListener("change", (e) => this._saveSettings({ names: { ...this._settings().names || {}, [e.target.dataset.hub]: e.target.value.trim() } }));
       root.querySelectorAll("input[data-offrel]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ offRelated: { ...this._settings().offRelated || {}, [i.dataset.hub]: i.checked } })));
@@ -7948,7 +8014,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .iconcell { position: relative; display: flex; align-items: center; justify-content: center; height: 44px; border: none; border-radius: 12px; background: var(--hr-tile-bg); color: var(--hr-text); cursor: pointer; --mdc-icon-size: 24px; } .iconcell.sel { box-shadow: inset 0 0 0 2px var(--hr-accent); color: var(--hr-accent); } .iconcell small { position: absolute; right: 4px; bottom: 2px; font-size: 0.6em; opacity: .6; }
       .favhint { display: flex; align-items: center; gap: 8px; padding: 8px 12px; } .favhint ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent); flex: none; }
       .sexpl { min-height: 2.6em; } .sexpl b { color: var(--hr-text); }
-      details.infobox > summary { cursor: pointer; }
+      details.infobox > summary, details.esec > summary { cursor: pointer; }
+      @container (max-width: 519px) { .erow:has(> select + .krev) > select { flex: 1 1 0; min-width: 0; } }
       .infoitem { display: flex; gap: 10px; padding: 6px 0; font-size: 0.85em; } .infoitem ha-icon { flex: none; color: var(--hr-accent); --mdc-icon-size: 20px; } .infoitem b { display: block; } .infoitem div > div { color: var(--hr-muted); }
       .adbrow { display: flex; align-items: center; gap: 8px; padding: 3px 0; } .adbrow small { color: var(--hr-muted); } .adbdot { width: 9px; height: 9px; border-radius: 50%; background: #43a047; flex: none; } .adbdot.bad { background: #e53935; }
       .adbtest { gap: 8px; padding: 8px 14px; margin: 6px 0; display: inline-flex; } .adbres { margin-left: 8px; font-size: 0.85em; color: var(--hr-muted); }
@@ -8533,7 +8600,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, fireEditorMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, fireEditorMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 

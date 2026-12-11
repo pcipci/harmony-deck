@@ -31,6 +31,8 @@ The **gear** (top right, next to the room tabs) opens a small window with the th
 
 **Done** saves, **Cancel** drops every change of this session. Settings are stored in Home Assistant and apply on all devices.
 
+**Key assignment (0.32, Settings > Hub):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice the card fills a role automatically when exactly one device has the matching commands; "automatic" is shown with the value in brackets and a revert arrow. Optional add-on *Harmony Deck Extras* (separate repository, installed through HACS as a custom repository) can provide the full routing and setup data of the hub as an additional source.
+
 ## 3. Activities and remote
 
 - Tapping a tile starts the activity. The running one is highlighted.
@@ -230,6 +232,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
+
+### 0.32.0
+Key assignment editor (Settings > Hub): choose per activity which device gets volume, navigation, channel and playback keys. The integration no longer reads private data of the core Harmony integration; an optional add-on (harmony_deck_extras) can provide it. Hubs also show up without it.
 
 ### 0.31.1
 Maintenance release without visible changes (tooling and code cleanup).

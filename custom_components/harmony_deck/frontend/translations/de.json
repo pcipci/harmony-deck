@@ -509,6 +509,22 @@
   "helpOff": "Die Hilfe gibt es, sobald eine Aktivität läuft",
   "collapseOff": "Erst eine Fernbedienung öffnen",
   "fillView": "Hintergrund füllt die Ansicht",
+  "routingTitle": "Tastenzuordnung",
+  "routingHintCore": "Welches Gerät die Tasten jeder Aktivität bekommt. „Automatisch“ übernimmt die Zuordnung aus der Konfiguration des Hubs (wie in der Harmony-App eingerichtet).",
+  "routingHintPublic": "Welches Gerät die Tasten jeder Aktivität bekommt. „Automatisch“ ist eine Vorbelegung nach den Befehlsnamen der Geräte (z. B. VolumeUp beim Receiver) und gilt nur, wenn genau ein Gerät passt. Sonst bleibt die Rolle leer, bis du ein Gerät wählst.",
+  "routingRoles": {
+    "volume": "Lautstärke",
+    "nav": "Navigation",
+    "channel": "Kanal",
+    "transport": "Wiedergabe"
+  },
+  "routingAuto": "Automatisch ({0})",
+  "routingNone": "keins",
+  "routingNoDevice": "Kein Gerät",
+  "routingAutoWas": "automatisch: {0}",
+  "routingRevert": "Zurück auf automatisch",
+  "routingOwn": "{0} eigene",
+  "routingNoActs": "Dieser Hub meldet keine Aktivitäten.",
   "jumpRunning": "Beim Öffnen zur laufenden Aktivität springen",
   "rememberView": "Ansicht merken",
   "rememberViewOpts": {
@@ -794,7 +810,7 @@
     "behave": "Wie sich die Karte bedienen lässt: Tippen, Halten, Tastatur und was sie von selbst tut. Gilt für alle Räume dieses Profils.",
     "devs": "Eigene Symbole für die Geräte dieses Hubs.",
     "acts": "Symbole der Aktivitäten, welche als Kachel sichtbar sind, Favoriten pro Aktivität und die Verknüpfung mit einer anderen Entität.",
-    "misc": "Name und Sichtbarkeit dieses Hubs, das Verhalten beim Ausschalten und der Schalter zum Mitschreiben der Anfragen im HA-Log (Fehlersuche).",
+    "misc": "Name und Sichtbarkeit dieses Hubs, das Verhalten beim Ausschalten und der Schalter zum Mitschreiben der Anfragen im HA-Log (Fehlersuche). Unter „Tastenzuordnung“ legst du fest, welches Gerät Lautstärke, Navigation, Kanal und Wiedergabe jeder Aktivität bekommt.",
     "info": "Technische Angaben zum Hub und die Erklärung der Symbole.",
     "dd": "Verbindet ein Harmony-Gerät mit einem Mediaplayer in Home Assistant. Die Tasten laufen weiter per Infrarot über den Hub, der Mediaplayer steuert und meldet über das Netzwerk: Zustand, Lautstärke-Wert und Quelle."
   },

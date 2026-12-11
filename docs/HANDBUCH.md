@@ -31,6 +31,8 @@ Das **Zahnrad** (oben rechts neben den Raum-Reitern) öffnet ein kleines Fenster
 
 Mit **Fertig** speicherst du, mit **Abbrechen** verwirfst du alle Änderungen dieser Sitzung. Die Einstellungen liegen in Home Assistant und gelten auf allen Geräten.
 
+**Tastenzuordnung (0.32, Einstellungen > Hub):** Je Aktivität wählst du, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt, oder "Kein Gerät". Ohne Auswahl belegt die Karte eine Rolle automatisch, wenn genau ein Gerät die passenden Befehle hat. "Automatisch" steht mit dem Wert in Klammern und einem Rückwärtspfeil da. Das optionale Zusatzpaket *Harmony Deck Extras* (eigenes Repository, über HACS als benutzerdefiniertes Repository) kann das vollständige Routing und Setup des Hubs als zusätzliche Quelle liefern.
+
 ## 3. Aktivitäten und Fernbedienung
 
 - Antippen einer Kachel startet die Aktivität. Die laufende ist hervorgehoben.
@@ -230,6 +232,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
+
+### 0.32.0
+Tastenzuordnung (Einstellungen > Hub): je Aktivität wählen, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt. Die Integration liest keine privaten Daten der Core-Harmony-Integration mehr; ein optionales Zusatzpaket (harmony_deck_extras) kann sie liefern. Hubs erscheinen auch ohne.
 
 ### 0.31.1
 Wartungsversion ohne sichtbare Änderungen (Werkzeuge und Code aufgeräumt).

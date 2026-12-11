@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.32.0
+
+### Changed
+- **No access to the internals of the core Harmony integration any more.** The integration used to read the hub configuration from the running Harmony integration's private client. It now works from public data only: the remote entity (activity list, current activity), the `harmony_<id>.conf` file the core integration writes, and your own settings.
+- **New: key assignment editor.** Settings > Hub > *Key assignment*: for every activity you choose which device receives volume, navigation, channel and playback keys, or "no device". Without a choice the card assigns a role automatically when exactly one device has the matching commands (for example one device with VolumeUp and VolumeDown). A revert arrow returns a field to automatic.
+- **Hubs always show up**, even when only the `.conf` file and the remote entity are available.
+- **Providers and sources.** The card now talks to a hub provider (`providers.py`; Harmony is the only one). Hub data comes from three layers in a fixed order: your key assignment, optional additional sources, public data. Additional sources register through `harmony_deck.sources.register_source`. See `docs/PROVIDERS.md`.
+- **Optional add-on `harmony_deck_extras`** (separate repository, not part of the HACS default catalog): provides the old automatic routing and setup data as an additional source for people who want it.
+
+### Notes
+- Without the add-on, per-activity key routing is automatic only when it is unambiguous; otherwise set it in the editor.
+- Not tested on a real hub together with the add-on.
+
 ## 0.31.1
 
 ### Maintenance

@@ -509,6 +509,22 @@
   "helpOff": "Help is available once an activity is running",
   "collapseOff": "Open a remote first",
   "fillView": "Background fills the view",
+  "routingTitle": "Key routing",
+  "routingHintCore": "Which device gets the keys of each activity. \"Automatic\" takes the routing from the hub configuration (as set up in the Harmony app).",
+  "routingHintPublic": "Which device gets the keys of each activity. \"Automatic\" is a preset from the command names of the devices (e.g. VolumeUp on the receiver) and only applies when exactly one device matches. Otherwise the role stays empty until you pick a device.",
+  "routingRoles": {
+    "volume": "Volume",
+    "nav": "Navigation",
+    "channel": "Channel",
+    "transport": "Playback"
+  },
+  "routingAuto": "Automatic ({0})",
+  "routingNone": "none",
+  "routingNoDevice": "No device",
+  "routingAutoWas": "automatic: {0}",
+  "routingRevert": "Back to automatic",
+  "routingOwn": "{0} own",
+  "routingNoActs": "This hub reports no activities.",
   "jumpRunning": "Jump to the running activity on open",
   "rememberView": "Remember the view",
   "rememberViewOpts": {
@@ -794,7 +810,7 @@
     "behave": "How the card is operated: tapping, holding, keyboard and what it does by itself. Applies to all rooms of this profile.",
     "devs": "Own symbols for the devices of this hub.",
     "acts": "Symbols of the activities, which are shown as tiles, favourites per activity and the link to another entity.",
-    "misc": "Name and visibility of this hub, what happens when switching off and the switch that writes requests to the HA log (troubleshooting).",
+    "misc": "Name and visibility of this hub, what happens when switching off and the switch that writes requests to the HA log (troubleshooting). Under \"Key routing\" you choose which device gets volume, navigation, channel and playback of each activity.",
     "info": "Technical details of the hub and the meaning of the symbols.",
     "dd": "Links a Harmony device to a media player in Home Assistant. The keys still go over infrared through the hub; the media player controls and reports over the network: state, volume level and source."
   },

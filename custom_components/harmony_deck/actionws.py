@@ -33,9 +33,12 @@ def stored_actions(hass: HomeAssistant) -> dict[str, list[dict[str, Any]]]:
 
 
 async def _devices(hass: HomeAssistant, hub: str) -> dict[str, list[str]] | None:
-    """Commands per device of a hub, to check key steps before anything is sent (None if the hub cannot be read)."""
+    """Commands per device of a hub, to check key steps before anything is sent (None if they are not known).
+
+    A hub without a hub source and without conf file is listed with no devices: that means unknown, not empty.
+    """
     hubs, _ = collect_hubs(hass, await load_confs(hass))
-    return (hubs.get(hub) or {}).get("devices")
+    return (hubs.get(hub) or {}).get("devices") or None
 
 
 async def start(hass: HomeAssistant, hub: str, action: dict[str, Any], **kwargs: Any) -> None:

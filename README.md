@@ -4,7 +4,7 @@
 
 **A complete remote for Logitech Harmony hubs in Home Assistant, with Fire TV direct control and a parental lock. No YAML needed.**
 
-Harmony Deck is a custom integration plus two dashboard cards. It reads the configuration of your Harmony hubs (activities, devices, every command) and turns it into a touch remote that works like a real one: activities as tiles, the right keys for the running activity, a remote per device, and a lock that keeps children out of activities and apps you do not allow.
+Harmony Deck is a custom integration plus two dashboard cards. It reads your Harmony hubs from public data (activities, devices, every command) and lets you assign the keys per activity in an editor and turns it into a touch remote that works like a real one: activities as tiles, the right keys for the running activity, a remote per device, and a lock that keeps children out of activities and apps you do not allow.
 
 <p align="center">
   <img src="docs/images/activities.png" width="32%" alt="Activities and remote">

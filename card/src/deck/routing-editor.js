@@ -38,9 +38,12 @@ export const routingEditorMixin = {
       const autoDev = auto[act]?.[role] || "";
       const cur = own[act]?.[role] || "";
       const autoName = autoDev || t.routingNone;
-      const list = [...new Set([...devs, ...(cur && cur !== ROUTE_NONE ? [cur] : [])])];
-      const opts = [["", fmtText(t.routingAuto, [autoName])], [ROUTE_NONE, t.routingNoDevice], ...list.map((d) => [d, d])]
-        .map(([v, label]) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(label)}</option>`).join("");
+      const all = [...new Set([...devs, ...(cur && cur !== ROUTE_NONE ? [cur] : [])])];
+      const mineDevs = this._actOwnDevs(h.id, act, autoDev ? [autoDev] : []).filter((d) => all.includes(d));
+      const o = (v, label) => `<option value="${esc(v)}" ${v === cur ? "selected" : ""}>${esc(label)}</option>`;
+      const grp = (label, items) => (items.length ? `<optgroup label="${esc(label)}">${items.join("")}</optgroup>` : "");
+      const opts = grp(t.routingGrpAct, [o("", fmtText(t.routingAuto, [autoName])), ...mineDevs.map((d) => o(d, d))])
+        + grp(t.routingGrpMore, all.filter((d) => !mineDevs.includes(d)).map((d) => o(d, d))) + o(ROUTE_NONE, t.routingNoDevice);
       const was = cur ? ` <small>(${esc(fmtText(t.routingAutoWas, [autoName]))})</small>` : "";
       const rev = cur && admin ? `<button type="button" class="mini ic krev" data-rtrev="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.routingRevert)}" aria-label="${esc(t.routingRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
       return `<label class="erow"><span>${t.routingRoles[role]}${was}</span><select data-rtrole="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" ${admin ? "" : "disabled"}>${opts}</select>${rev}</label>`;
@@ -49,7 +52,7 @@ export const routingEditorMixin = {
       const n = ROUTE_ROLES.filter((r) => own[act]?.[r]).length;
       return `<details class="fdev" data-rtact="${esc(`${h.id}/${act}`)}" ${open[`${h.id}/${act}`] ? "open" : ""}><summary>${esc(act)}${n ? ` · ${esc(fmtText(t.routingOwn, [n]))}` : ""}</summary>${this._grp("", ROUTE_ROLES.map((r) => row(act, r)).join(""))}</details>`;
     }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
-    return `<details class="esec" data-t="misc" data-rtsec="${esc(h.id)}" ${open[h.id] ? "open" : ""}><summary class="etitle">${t.routingTitle}</summary>${hint}${body}</details>`;
+    return `<details class="esec" data-t="misc" data-rtsec="${esc(h.id)}" open><summary class="etitle">${t.routingTitle}</summary>${hint}${body}</details>`;
   },
 
   // Saves the whole routing object, then reloads the hub knowledge so the keys follow the new choice at once.

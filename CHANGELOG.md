@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.34.0
+
+### Changed
+- **Settings > Hub is now a list of submenus** (Hub and display, Key assignment, Inputs and power-on, Sources and loaded data). A tap opens the page; "‹ Hub" goes back. The block "Sources and loaded data" moved here from the Info area.
+- **Inputs and power-on** lists only the devices of the activity; "+ Add another device" adds more. **Key assignment** offers the devices of the activity first, then the other devices.
+
+### Notes
+- Not tested on a real hub.
+
 ## 0.33.0
 
 ### Added

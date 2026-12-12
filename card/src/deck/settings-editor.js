@@ -33,6 +33,33 @@ export const settingsEditorMixin = {
   _selRow(label, attrs, items, cur) { return `<label class="erow"><span>${label}</span><select ${attrs}>${Object.entries(items).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`; },
   _grp(title, rows) { return `<div class="egrp">${title ? `<div class="esub">${title}</div>` : ""}${rows}</div>`; },
 
+  // Settings tab "Hub": an overview of rows; a tap opens one subpage (this._hubSub) with a back button.
+  _hubMisc(t, h, shown) {
+    const hub = this._info?.hubs?.[h.id] || {};
+    const sub = this._hubSub;
+    if (!sub) {
+      const acts = [...new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
+      const own = Object.keys(this._settings().setupEdit?.[h.id] || {}).length;
+      const src = hub.routingSource === "core" ? t.srcCore : t.srcPublic;
+      const rows = [
+        ["disp", t.hubDispTitle, t.hubDispInfo],
+        ["keys", t.routingTitle, t.hubKeysInfo],
+        ["setup", t.setupTitle, fmtText(t.hubSetupInfo, [acts.length, own])],
+        ["src", t.srcTitle, fmtText(t.hubSrcInfo, [src, (this._info?.diagnostics?.sources || []).length])],
+      ];
+      return `<div class="esec" data-t="misc"><div class="hubrows">${rows.map(([k, title, info]) => `<button type="button" class="hubrow" data-hubsub="${k}"><span><b>${esc(title)}</b><small>${esc(info)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div></div>`;
+    }
+    const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle };
+    const disp = () => `<div class="esec" data-t="misc">${this._grp("", `
+        <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
+        ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
+        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}
+        ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
+        ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>`;
+    const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t) }[sub]();
+    return `<div class="hubsub" data-t="misc"><div class="hubhead"><button type="button" class="hubback" data-hubsub="">&lsaquo; ${esc(t.secHub)}</button><b>${esc(titles[sub])}</b></div>${body}</div>`;
+  },
+
   _editHtml(t, h) {
     const skin = this._skin();
     const shown = !(this._settings().hiddenHubs || []).includes(h.id);
@@ -43,16 +70,10 @@ export const settingsEditorMixin = {
     const etab = this._etabNow();
     const g = t.groups || {};
     const tabsBar = `<div class="etabs">${Object.entries(t.tabs).map(([k, v]) => `<button class="${k === etab ? "sel" : ""}" data-etab="${k}">${esc(v)}</button>`).join("")}</div>`;
-    const tabHint = t.tabHints?.[etab] ? `<div class="ehint tabhint">${esc(t.tabHints[etab])}</div>` : "";
+    if (etab !== "misc" || this._hubSubFor !== h.id) { this._hubSub = null; this._hubSubFor = h.id; }
+    const tabHint = t.tabHints?.[etab] && !(etab === "misc" && this._hubSub) ? `<div class="ehint tabhint">${esc(t.tabHints[etab])}</div>` : "";
     return `<div class="editbox">${tabsBar}${tabHint}
-      <div class="esec" data-t="misc"><div class="etitle">${t.secHub}</div>${this._grp("", `
-        <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
-        ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
-        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}
-        ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
-        ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>
-      ${this._routingEdit(h, t)}
-      ${this._setupEdit(h, t)}
+      ${this._hubMisc(t, h, shown)}
       <div class="esec" data-t="look"><div class="etitle">${t.secLook}</div>
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
@@ -251,7 +272,7 @@ export const settingsEditorMixin = {
     } else if (act === "off") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snap = null; this._cancelAsk = false; }
     else { if (!this._edit) this._snap = JSON.parse(JSON.stringify(this._settings())); this._editMode = act; this._winSet(this._hubSel, null); }
     // Leaving or entering settings: no device page of the network tab stays open (the tab starts at its overview).
-    if (act !== "cancel" && act !== "cancelno") { this._ddPage = null; this._iconOpen = null; }
+    if (act !== "cancel" && act !== "cancelno") { this._ddPage = null; this._iconOpen = null; this._hubSub = null; }
     this._key = "";
     this.hass = this._hass;
   },
@@ -283,7 +304,8 @@ export const settingsEditorMixin = {
       this._saveSettings({ [field]: all });
     }));
     root.querySelector("select[data-labels]")?.addEventListener("change", (e) => this._saveSettings({ labels: e.target.value }));
-    root.querySelectorAll("[data-etab]").forEach((b) => b.addEventListener("click", () => { this._etab = b.dataset.etab; this._rerender(); }));
+    root.querySelectorAll("[data-etab]").forEach((b) => b.addEventListener("click", () => { this._etab = b.dataset.etab; this._hubSub = null; this._rerender(); }));
+    root.querySelectorAll("[data-hubsub]").forEach((b) => b.addEventListener("click", () => { this._hubSub = b.dataset.hubsub || null; this._rerender(); }));
     root.querySelector("select[data-layout]")?.addEventListener("change", (e) => this._saveSettings({ layout: e.target.value }));
     root.querySelector("select[data-activestyle]")?.addEventListener("change", (e) => this._saveSettings({ activeStyle: e.target.value }));
     root.querySelector("select[data-keystyle]")?.addEventListener("change", (e) => this._saveSettings({ keyStyle: e.target.value }));

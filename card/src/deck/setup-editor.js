@@ -5,6 +5,7 @@
 import { esc } from "../shared/util.js";
 import { fmtText } from "../shared/i18n.js";
 import { prettyCommand } from "../shared/commands.js";
+import { ROUTE_NONE } from "./routing-editor.js";
 
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -46,6 +47,15 @@ export const setupEditorMixin = {
       .map((it) => ({ device: it.device, input: matchInput(devs[it.device], it.input) || it.input || "" }));
   },
 
+  // Devices that belong to an activity: the given ones (current / automatic setup list), then the per-activity device list of the hub
+  // (activityDevices / deviceIds, if the hub data has one), the routing roles and the effective setup list.
+  _actOwnDevs(hubId, act, extra = []) {
+    const hub = this._info?.hubs?.[hubId] || {};
+    const per = (hub.activityDevices || hub.deviceIds || {})[act];
+    const all = [...extra, ...(Array.isArray(per) ? per : []), ...Object.values(this._roles(hubId, act) || {}), ...((hub.setup || {})[act] || []).map((i) => i && i.device)];
+    return [...new Set(all.filter((d) => d && typeof d === "string" && d !== ROUTE_NONE))];
+  },
+
   _seText(list, t) {
     return list.length ? list.map((it) => (it.input ? `${it.device} ${inputLabel(it.input)}` : it.device)).join(", ") : t.setupNothing;
   },
@@ -62,7 +72,11 @@ export const setupEditorMixin = {
       const auto = this._seAuto(h, act);
       const mine = Array.isArray(own[act]) ? own[act] : null;
       const cur = new Map((mine || auto).map((it) => [it.device, it.input || ""]));
-      const devs = [...new Set([...Object.keys(devMap), ...cur.keys()])];
+      const key = `${h.id}/${act}`;
+      const mine_ = this._actOwnDevs(h.id, act, [...cur.keys(), ...auto.map((it) => it.device)]).filter((d) => devMap[d] || cur.has(d));
+      const rest = Object.keys(devMap).filter((d) => !mine_.includes(d));
+      const more = !!(this._seMore || {})[key] && rest.length;
+      const devs = more ? [...mine_, ...rest] : mine_;
       const attrs = (dev) => `data-hub="${esc(h.id)}" data-act="${esc(act)}" data-dev="${esc(dev)}" ${dis}`;
       const rows = devs.map((dev) => {
         const on = cur.has(dev);
@@ -74,10 +88,10 @@ export const setupEditorMixin = {
       }).join("");
       const rev = mine && admin ? `<button type="button" class="mini ic krev" data-serev data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.setupRevert)}" aria-label="${esc(t.setupRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
       const was = `<div class="erow sfauto"><span class="ehint">(${esc(fmtText(t.setupAuto, [this._seText(auto, t)]))})</span>${rev}</div>`;
-      const key = `${h.id}/${act}`;
-      return `<details class="fdev" data-seact="${esc(key)}" ${open[key] ? "open" : ""}><summary>${esc(act)}${mine ? ` · ${esc(t.setupOwn)}` : ""}</summary>${was}${this._grp("", rows)}</details>`;
+      const add = rest.length ? `<button type="button" class="hubmore" data-semore="${esc(key)}" aria-expanded="${more ? "true" : "false"}">${more ? "&minus;" : "+"} ${esc(t.setupAddDevice)}</button>` : "";
+      return `<details class="fdev" data-seact="${esc(key)}" ${open[key] ? "open" : ""}><summary>${esc(act)}${mine ? ` · ${esc(t.setupOwn)}` : ""}</summary>${was}${this._grp("", rows)}${add}</details>`;
     }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
-    return `<details class="esec" data-t="misc" data-sesec="${esc(h.id)}" ${open[h.id] ? "open" : ""}><summary class="etitle">${t.setupTitle}</summary><div class="ehint">${t.setupHint}</div>${body}</details>`;
+    return `<details class="esec" data-t="misc" data-sesec="${esc(h.id)}" open><summary class="etitle">${t.setupTitle}</summary><div class="ehint">${t.setupHint}</div>${body}</details>`;
   },
 
   // The list to change: the user's own one, or on the first change the automatic one as the starting point.
@@ -113,6 +127,12 @@ export const setupEditorMixin = {
     root.querySelectorAll("select[data-sein]").forEach((s) => s.addEventListener("change", () => {
       const on = s.closest(".sfrow")?.querySelector("input[data-seon]")?.checked;
       this._seChange(s.dataset.hub, s.dataset.act, s.dataset.dev, !!(on || s.value), s.value);
+    }));
+    root.querySelectorAll("[data-semore]").forEach((b) => b.addEventListener("click", (e) => {
+      e.preventDefault();
+      const k = b.dataset.semore;
+      this._seMore = { ...(this._seMore || {}), [k]: !(this._seMore || {})[k] };
+      this._rerender();
     }));
     root.querySelectorAll("[data-serev]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); this._seSave(b.dataset.hub, b.dataset.act, null); }));
   },

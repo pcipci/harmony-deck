@@ -235,6 +235,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.34.0
+Settings > Hub is now a list of submenus (Hub and display, Key assignment, Inputs and power-on, Sources and loaded data). The editors show the devices of the activity first; other devices via "Add another device".
+
 ### 0.33.0
 Editor "Inputs and power-on" (Settings > Hub): per activity choose which devices are switched on and which input each gets, with revert to automatic. Info area: new block "Sources and loaded data". Add-on Harmony Deck Extras 0.2.0 fills the inputs automatically on Harmony NG hubs.
 

@@ -233,6 +233,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.34.0
+Einstellungen > Hub ist jetzt eine Liste von Untermenüs (Hub und Anzeige, Tastenzuordnung, Eingänge und Einschalten, Quellen und geladene Daten). Die Editoren zeigen zuerst die Geräte der Aktivität, weitere über "Weiteres Gerät hinzufügen".
+
 ### 0.33.0
 Editor "Eingänge und Einschalten" (Einstellungen > Hub): je Aktivität wählen, welche Geräte eingeschaltet werden und welchen Eingang sie bekommen, mit Rückwärtspfeil auf automatisch. Info-Bereich: neuer Block "Quellen und geladene Daten". Das Zusatzpaket Harmony Deck Extras 0.2.0 füllt die Eingänge bei Harmony-NG-Hubs automatisch.
 

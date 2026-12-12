@@ -18,8 +18,9 @@ MAX_NAME = 40
 
 # Not part of a profile: describe the installation, not a person's taste.
 # Actions belong here too: they send keys to the devices of a room, whoever looks at the card.
-# So does the key routing of the hubs (which device gets volume, navigation, ... in an activity).
-GLOBAL_KEYS = ("names", "devices", "links", "direct", "actions", "irVolume", "volumeCap", "directDevices", "directSuggest", "trafficLog", "activityPlayers", "routing")
+# So does the key routing of the hubs (which device gets volume, navigation, ... in an activity) and the setup lists
+# (which devices an activity switches on, with which input).
+GLOBAL_KEYS = ("names", "devices", "links", "direct", "actions", "irVolume", "volumeCap", "directDevices", "directSuggest", "trafficLog", "activityPlayers", "routing", "setupEdit")
 
 
 def _clean(settings: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:

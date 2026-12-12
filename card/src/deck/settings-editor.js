@@ -52,6 +52,7 @@ export const settingsEditorMixin = {
         ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
         ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>
       ${this._routingEdit(h, t)}
+      ${this._setupEdit(h, t)}
       <div class="esec" data-t="look"><div class="etitle">${t.secLook}</div>
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
@@ -243,8 +244,9 @@ export const settingsEditorMixin = {
       if (snap) {
         this._info = { ...(this._info || { hubs: {} }), settings: snap };
         try { await this._hass.callWS({ type: "harmony_deck/save_settings", settings: snap, profile: this._prof().active }); } catch (e) { /* kept for this session only */ }
-        // The effective key routing comes from the integration: fetch it again when the cancelled edit had changed it.
-        if (JSON.stringify(snap.routing || {}) !== JSON.stringify(before.routing || {})) this._loadInfo();
+        // The effective key routing and setup come from the integration: fetch them again when the cancelled edit had changed them.
+        const differs = (k) => JSON.stringify(snap[k] || {}) !== JSON.stringify(before[k] || {});
+        if (differs("routing") || differs("setupEdit")) this._loadInfo();
       }
     } else if (act === "off") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snap = null; this._cancelAsk = false; }
     else { if (!this._edit) this._snap = JSON.parse(JSON.stringify(this._settings())); this._editMode = act; this._winSet(this._hubSel, null); }
@@ -256,7 +258,7 @@ export const settingsEditorMixin = {
 
   // Events of the settings mode.
   _bindSettings(root) {
-    if (this._edit) { this._applyTips(root); this._applyLocks(root); this._bindEntPick(root); this._bindRouting(root); }
+    if (this._edit) { this._applyTips(root); this._applyLocks(root); this._bindEntPick(root); this._bindRouting(root); this._bindSetup(root); }
     root.querySelector("input[data-hubname]")?.addEventListener("change", (e) => this._saveSettings({ names: { ...(this._settings().names || {}), [e.target.dataset.hub]: e.target.value.trim() } }));
     root.querySelectorAll("input[data-offrel]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ offRelated: { ...(this._settings().offRelated || {}), [i.dataset.hub]: i.checked } })));
     root.querySelector("input[data-hubvis]")?.addEventListener("change", (e) => {

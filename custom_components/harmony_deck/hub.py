@@ -7,7 +7,7 @@ Two inputs are understood:
 * public data: the ``harmony_<unique id>.conf`` file (devices, commands, activities) and the attributes of the remote
   entity. The key routing is then guessed from the command names (see ``auto_roles``).
 
-User choices from the routing editor of the card are laid over both (``combine_hub_info``).
+User choices from the routing and setup editors of the card are laid over both (``combine_hub_info``).
 """
 
 from __future__ import annotations
@@ -300,16 +300,84 @@ def merge_routing(auto: Mapping[str, Mapping[str, str]], user: Mapping[str, Mapp
     return result
 
 
-def combine_hub_info(source: Mapping[str, Any] | None, public: Mapping[str, Any], user: Mapping[str, Mapping[str, str]] | None = None) -> dict[str, Any]:
-    """One hub info from the three layers, field by field, first hit wins: user routing, hub source, public data.
+# --- setup chosen by the user (what an activity switches on, with which input) ---------------------------------------
+
+MAX_SETUP_DEVICES = 30
+
+
+def clean_setup_edit(raw: Any) -> dict[str, dict[str, list[dict[str, str]]]]:
+    """Stored form of the setup editor: {remote entity id: {activity: [{"device": name, "input": command or ""}]}}.
+
+    An activity with an entry replaces the automatic setup of that activity completely; an empty list means
+    "switches nothing on" (on purpose) and is kept. No entry means automatic. A device appears at most once;
+    entries without a device name are dropped; texts and counts are limited.
+    """
+    out: dict[str, dict[str, list[dict[str, str]]]] = {}
+    if not isinstance(raw, Mapping):
+        return out
+    for remote, acts in raw.items():
+        if len(out) >= MAX_ROUTING_HUBS:
+            break
+        if not isinstance(remote, str) or not remote or not isinstance(acts, Mapping):
+            continue
+        hub: dict[str, list[dict[str, str]]] = {}
+        for act, items in acts.items():
+            if len(hub) >= MAX_ROUTING_ACTIVITIES:
+                break
+            if not isinstance(act, str) or not act or not isinstance(items, list):
+                continue
+            kept: list[dict[str, str]] = []
+            seen: set[str] = set()
+            for item in items:
+                if len(kept) >= MAX_SETUP_DEVICES:
+                    break
+                if not isinstance(item, Mapping):
+                    continue
+                device = item.get("device")
+                if not isinstance(device, str) or not device.strip():
+                    continue
+                device = device[:80]
+                if device in seen:
+                    continue
+                seen.add(device)
+                command = item.get("input")
+                kept.append({"device": device, "input": command.strip()[:80] if isinstance(command, str) else ""})
+            hub[act[:80]] = kept
+        if hub:
+            out[remote[:255]] = hub
+    return out
+
+
+def merge_setup(auto: Mapping[str, list[Mapping[str, Any]]] | None, user: Mapping[str, list[Mapping[str, str]]] | None) -> dict[str, list[dict[str, Any]]]:
+    """Setup that applies: per activity the user's list if there is one (it replaces the automatic list), else the automatic one.
+
+    User entries take the shape of ``activity_setup``: ``{"device", "power": True, "input": command or None, "manual": False}``.
+    """
+    result = {act: [dict(item) for item in items] for act, items in (auto or {}).items()}
+    for act, items in (user or {}).items():
+        result[act] = [{"device": it["device"], "power": True, "input": it.get("input") or None, "manual": False} for it in items]
+    return result
+
+
+def combine_hub_info(
+    source: Mapping[str, Any] | None,
+    public: Mapping[str, Any],
+    user: Mapping[str, Mapping[str, str]] | None = None,
+    user_setup: Mapping[str, list[Mapping[str, str]]] | None = None,
+) -> dict[str, Any]:
+    """One hub info from the three layers, field by field, first hit wins: user choices, hub source, public data.
 
     ``source`` is ``hub_info`` of a registered hub source (or None). The result adds ``activitiesAuto`` (routing
-    without the user's choices) and ``routingSource`` ("core" when a hub source answered, else "public").
+    without the user's choices), ``setupAuto`` (setup without the user's lists) and ``routingSource`` ("core" when
+    a hub source answered, else "public").
     """
     base = source if source is not None else public
     info = {key: base.get(key) if base.get(key) is not None else public.get(key, {}) for key in ("devices", "deviceMeta", "activities", "setup", "fixit")}
     auto = {act: dict(roles) for act, roles in (info["activities"] or {}).items()}
     info["activitiesAuto"] = auto
     info["activities"] = merge_routing(auto, user)
+    auto_setup = {act: [dict(item) for item in items] for act, items in (info["setup"] or {}).items()}
+    info["setupAuto"] = auto_setup
+    info["setup"] = merge_setup(auto_setup, user_setup)
     info["routingSource"] = "core" if source is not None else "public"
     return info

@@ -23,7 +23,9 @@ class HubInfo(TypedDict, total=False):
     activities: dict[str, dict[str, str]]           # activity -> role -> device (routing that applies)
     activitiesAuto: dict[str, dict[str, str]]       # the same without the user's choices
     routingSource: str                              # "core" (hub source) or "public"
-    setup: dict[str, list[dict[str, Any]]]          # activity -> [{device, power, input}] (optional)
+    setup: dict[str, list[dict[str, Any]]]          # activity -> [{device, power, input}] that applies (optional)
+    setupAuto: dict[str, list[dict[str, Any]]]      # the same without the user's lists (optional)
+    sourceName: str | None                          # name of the hub source that answered, or None
     fixit: dict[str, Any]                           # raw target states per activity (optional)
     commandSource: str                              # conf file name, "live" or "none"
     meta: dict[str, Any]                            # host, firmware, model, ... (optional)
@@ -69,12 +71,15 @@ class HarmonyProvider:
         self.context = context
 
     def hubs_with_diagnostics(
-        self, confs: dict[str, dict[str, list[str]]] | None = None, routing: dict[str, Any] | None = None
+        self,
+        confs: dict[str, dict[str, list[str]]] | None = None,
+        routing: dict[str, Any] | None = None,
+        setup_edit: dict[str, Any] | None = None,
     ) -> tuple[dict[str, HubInfo], dict[str, Any]]:
-        """Hubs plus diagnostics; ``confs`` from load_confs and the user ``routing`` (defaults: cached and stored)."""
+        """Hubs plus diagnostics; ``confs`` from load_confs, the user ``routing`` and ``setup_edit`` (defaults: cached and stored)."""
         from .websocket import collect_hubs
 
-        hubs, diag = collect_hubs(self.hass, confs, routing)
+        hubs, diag = collect_hubs(self.hass, confs, routing, setup_edit)
         diag["provider"] = self.id
         return hubs, diag
 

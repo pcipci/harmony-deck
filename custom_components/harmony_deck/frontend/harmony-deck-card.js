@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.32.0";
+  var VERSION = "0.33.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -3238,12 +3238,116 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/setup-editor.js
+  var norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
+  function matchInput(cmds, raw) {
+    const want = raw ? norm(raw) : "";
+    if (!want) return null;
+    return (cmds || []).find((c) => norm(c) === "input" + want || norm(c) === want || norm(c).endsWith(want) && norm(c).startsWith("input")) || null;
+  }
+  function inputCommands(cmds) {
+    return (cmds || []).filter((c) => /^input/i.test(String(c)));
+  }
+  function inputLabel(cmd) {
+    return prettyCommand(cmd).replace(/^Input\s*/i, "") || String(cmd);
+  }
+  function setupWith(setupEdit, hub, act, list) {
+    const all = JSON.parse(JSON.stringify(setupEdit || {}));
+    const acts = all[hub] ||= {};
+    if (Array.isArray(list)) acts[act] = list.map((it) => ({ device: it.device, input: it.input || "" }));
+    else delete acts[act];
+    if (!Object.keys(acts).length) delete all[hub];
+    return all;
+  }
+  var setupEditorMixin = {
+    // The automatic list of an activity as [{device, input command or raw name or ""}]: from the hub data, else the devices of the routing.
+    _seAuto(h, act) {
+      const hub = this._info?.hubs?.[h.id] || {};
+      const items = (hub.setupAuto || hub.setup || {})[act];
+      const devs = hub.devices || {};
+      if (!Array.isArray(items)) {
+        const r = this._roles(h.id, act);
+        return [...new Set([r.volume, r.nav, r.channel].filter(Boolean))].map((device) => ({ device, input: "" }));
+      }
+      const seen = /* @__PURE__ */ new Set();
+      return items.filter((it) => it && it.device && it.power !== false && !seen.has(it.device) && seen.add(it.device)).map((it) => ({ device: it.device, input: matchInput(devs[it.device], it.input) || it.input || "" }));
+    },
+    _seText(list, t) {
+      return list.length ? list.map((it) => it.input ? `${it.device} ${inputLabel(it.input)}` : it.device).join(", ") : t.setupNothing;
+    },
+    _setupEdit(h, t) {
+      const hub = this._info?.hubs?.[h.id] || {};
+      const own = this._settings().setupEdit?.[h.id] || {};
+      const devMap = this._devicesRaw(h.id);
+      const acts = [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
+      const admin = this._hass?.user?.is_admin !== false;
+      const open = this._seOpen || {};
+      const dis = admin ? "" : "disabled";
+      const body = acts.length ? acts.map((act) => {
+        const auto = this._seAuto(h, act);
+        const mine = Array.isArray(own[act]) ? own[act] : null;
+        const cur = new Map((mine || auto).map((it) => [it.device, it.input || ""]));
+        const devs = [.../* @__PURE__ */ new Set([...Object.keys(devMap), ...cur.keys()])];
+        const attrs = (dev) => `data-hub="${esc(h.id)}" data-act="${esc(act)}" data-dev="${esc(dev)}" ${dis}`;
+        const rows = devs.map((dev) => {
+          const on3 = cur.has(dev);
+          const inp = cur.get(dev) || "";
+          const list = [.../* @__PURE__ */ new Set([...inputCommands(devMap[dev]), ...inp ? [inp] : []])];
+          const opts = [["", t.setupNoInput], ...list.map((c) => [c, inputLabel(c)])].map(([v, label]) => `<option value="${esc(v)}" ${v === inp ? "selected" : ""}>${esc(label)}</option>`).join("");
+          return `<div class="erow sfrow"><span>${esc(dev)}</span><span class="sw" title="${esc(t.setupOn)}"><input type="checkbox" data-seon ${attrs(dev)} aria-label="${esc(`${dev}: ${t.setupOn}`)}" ${on3 ? "checked" : ""}><i></i></span><select data-sein ${attrs(dev)} title="${esc(t.setupInput)}" aria-label="${esc(`${dev}: ${t.setupInput}`)}">${opts}</select></div>`;
+        }).join("");
+        const rev = mine && admin ? `<button type="button" class="mini ic krev" data-serev data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.setupRevert)}" aria-label="${esc(t.setupRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
+        const was = `<div class="erow sfauto"><span class="ehint">(${esc(fmtText(t.setupAuto, [this._seText(auto, t)]))})</span>${rev}</div>`;
+        const key = `${h.id}/${act}`;
+        return `<details class="fdev" data-seact="${esc(key)}" ${open[key] ? "open" : ""}><summary>${esc(act)}${mine ? ` · ${esc(t.setupOwn)}` : ""}</summary>${was}${this._grp("", rows)}</details>`;
+      }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
+      return `<details class="esec" data-t="misc" data-sesec="${esc(h.id)}" ${open[h.id] ? "open" : ""}><summary class="etitle">${t.setupTitle}</summary><div class="ehint">${t.setupHint}</div>${body}</details>`;
+    },
+    // The list to change: the user's own one, or on the first change the automatic one as the starting point.
+    _seBase(h, hub, act) {
+      const own = this._settings().setupEdit?.[hub]?.[act];
+      return Array.isArray(own) ? own.map((it) => ({ ...it })) : this._seAuto(h, act);
+    },
+    // Saves the whole setupEdit object, then reloads the hub knowledge so the help list follows at once.
+    async _seSave(hub, act, list) {
+      await this._saveSettings({ setupEdit: setupWith(this._settings().setupEdit, hub, act, list) });
+      await this._loadInfo();
+    },
+    _seChange(hub, act, dev, on3, input) {
+      const h = this._hubs().find((x) => x.id === hub);
+      if (!h) return;
+      const list = this._seBase(h, hub, act);
+      const at = list.findIndex((it) => it.device === dev);
+      if (!on3) {
+        if (at >= 0) list.splice(at, 1);
+      } else if (at >= 0) list[at].input = input;
+      else list.push({ device: dev, input });
+      this._seSave(hub, act, list);
+    },
+    _bindSetup(root) {
+      const keep = (key, on3) => {
+        this._seOpen = { ...this._seOpen || {}, [key]: on3 };
+      };
+      root.querySelectorAll("details[data-sesec]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.sesec, d.open)));
+      root.querySelectorAll("details[data-seact]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.seact, d.open)));
+      const sel = (el) => el.closest(".sfrow")?.querySelector("select[data-sein]");
+      root.querySelectorAll("input[data-seon]").forEach((i) => i.addEventListener("change", () => this._seChange(i.dataset.hub, i.dataset.act, i.dataset.dev, i.checked, sel(i)?.value || "")));
+      root.querySelectorAll("select[data-sein]").forEach((s) => s.addEventListener("change", () => {
+        const on3 = s.closest(".sfrow")?.querySelector("input[data-seon]")?.checked;
+        this._seChange(s.dataset.hub, s.dataset.act, s.dataset.dev, !!(on3 || s.value), s.value);
+      }));
+      root.querySelectorAll("[data-serev]").forEach((b) => b.addEventListener("click", (e) => {
+        e.preventDefault();
+        this._seSave(b.dataset.hub, b.dataset.act, null);
+      }));
+    }
+  };
+
   // src/deck/help.js
   var helpMixin = {
     // What an activity needs: [{device, input command or null, power command or null}].
     _setupOf(h, act) {
       const info = this._info?.hubs?.[h.id];
-      const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
       let items = info?.setup?.[act];
       if (!Array.isArray(items)) {
         const r = this._roles(h.id, act);
@@ -3257,8 +3361,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       });
       return [...merged.values()].map((it) => {
         const cmds = info?.devices?.[it.device] || [];
-        const want = it.input ? norm(it.input) : "";
-        const input = want ? cmds.find((c) => norm(c) === "input" + want || norm(c) === want || norm(c).endsWith(want) && norm(c).startsWith("input")) : null;
+        const input = matchInput(cmds, it.input);
         const known = !!info?.devices?.[it.device];
         const power = ["PowerOn", "PowerToggle"].find((c) => !known && !cmds.length || cmds.includes(c)) || null;
         return { device: it.device, input: input || null, inputRaw: it.input, power, manual: !!it.manual };
@@ -3621,8 +3724,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const devices = this._devicesOf(h.id);
       const rows = this._setupOf(h, act).map((it) => {
         const cmds = devices[it.device] || [];
-        const norm = (x) => String(x).toLowerCase();
-        const direct = probe.filter((c) => cmds.some((x) => norm(x) === norm(c)) && this._directRoute(h.id, it.device, cmds.find((x) => norm(x) === norm(c))));
+        const norm2 = (x) => String(x).toLowerCase();
+        const direct = probe.filter((c) => cmds.some((x) => norm2(x) === norm2(c)) && this._directRoute(h.id, it.device, cmds.find((x) => norm2(x) === norm2(c))));
         const fire = this._linkedFire(h.id, it.device);
         const link = this._settings().directDevices?.[h.id]?.[it.device];
         const reach = this._reach(h.id, it.device);
@@ -3634,11 +3737,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const head = [t.kbDev, t.kbDirect, t.kbHarmony].map((x) => `<th>${esc(x)}</th>`).join("");
       return `<div class="esec infobox"><div class="etitle">${t.kbTitle}: ${esc(act)}</div>${rows.length ? `<table class="nettab"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>` : `<div class="ehint">${t.kbNone}</div>`}<div class="ehint">${t.kbOn}</div></div>`;
     },
-    // The Info area (own view of the gear menu): hubs, network devices, status symbols, explanations, raw data.
+    // The Info area (own view of the gear menu): hubs, network devices, status symbols, explanations, sources, raw data.
     _infoArea(h, t) {
       const raw = `<details class="esec raw infobox"><summary class="etitle">${t.raw}</summary><button class="hlink copyraw" data-copyraw><ha-icon icon="mdi:content-copy"></ha-icon><span>${t.copy}</span></button><pre>${esc(JSON.stringify({ commandSource: this._info?.hubs?.[h.id]?.commandSource || "live", setup: this._info?.hubs?.[h.id]?.setup || {}, fixit: this._info?.hubs?.[h.id]?.fixit || {}, roles: this._info?.hubs?.[h.id]?.activities || {} }, null, 1))}</pre></details>
       <div class="ehint">${this._diagText(t)}</div>`;
-      return `${this._legendHtml(t)}${this._keyMapHtml(h, t)}${this._netInfoHtml(t)}${raw}`;
+      return `${this._legendHtml(t)}${this._keyMapHtml(h, t)}${this._netInfoHtml(t)}${this._sourcesInfoHtml(t)}${raw}`;
     },
     // Events of the info panel and the legend.
     _bindInfo(root) {
@@ -5885,6 +5988,42 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/sources-info.js
+  var sourcesInfoMixin = {
+    _sourcesHubHtml(h, t) {
+      const hub = this._info?.hubs?.[h.id] || {};
+      const own = this._settings().setupEdit?.[h.id] || {};
+      const devs = hub.devices || {};
+      const setup = hub.setup || {};
+      const acts = [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(hub.activities || {})])].filter((n) => n && n !== "PowerOff");
+      const cmdSrc = hub.commandSource === "live" ? t.srcLive : !hub.commandSource || hub.commandSource === "none" ? t.srcNone : hub.commandSource;
+      const routing = hub.routingSource === "core" ? `${t.srcCore}${hub.sourceName ? ` · ${hub.sourceName}` : ""}` : t.srcPublic;
+      const withSetup = acts.filter((a) => Array.isArray(setup[a]) && setup[a].length).length;
+      const rows = [
+        [t.srcCommands, cmdSrc],
+        [t.srcRouting, routing],
+        [t.srcCounts, `${Object.keys(devs).length} / ${acts.length} / ${withSetup}`]
+      ];
+      const item = (it) => {
+        if (!it.input) return esc(it.device);
+        const cmd = matchInput(devs[it.device], it.input);
+        return `${esc(it.device)} (${esc(cmd ? inputLabel(cmd) : it.input)})`;
+      };
+      const lines = acts.filter((a) => Array.isArray(setup[a])).map((a) => {
+        const list = setup[a].filter((it) => it && it.device && it.power !== false);
+        const mark = Array.isArray(own[a]) ? ` <small>· ${esc(t.setupOwn)}</small>` : "";
+        return `<div class="irow"><span>${esc(a)}${mark}</span><b>${list.length ? list.map(item).join(", ") : esc(t.setupNothing)}</b></div>`;
+      }).join("");
+      const head = `<summary class="infohead"><b>${esc(h.name)}</b><span></span></summary>`;
+      return `<details class="infopanel hubinfo srcinfo">${head}${rows.map(([k, v]) => `<div class="irow"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}${lines ? `<div class="esub">${esc(t.srcSetup)}</div>${lines}` : ""}</details>`;
+    },
+    _sourcesInfoHtml(t) {
+      const names = this._info?.diagnostics?.sources || [];
+      const reg = `<div class="ehint">${esc(t.srcRegistered)}: ${esc(names.length ? names.join(", ") : t.srcNone)}</div>`;
+      return `<details class="esec infobox srcbox"><summary class="etitle">${t.srcTitle}</summary>${reg}${this._hubs().map((h) => this._sourcesHubHtml(h, t)).join("")}</details>`;
+    }
+  };
+
   // src/deck/sequence-panel.js
   var sequencePanelMixin = {
     // Action whose panel is shown for a hub: the one opened by hand, else the one that just failed.
@@ -6135,6 +6274,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
         ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>
       ${this._routingEdit(h, t)}
+      ${this._setupEdit(h, t)}
       <div class="esec" data-t="look"><div class="etitle">${t.secLook}</div>
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
@@ -6396,7 +6536,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
             await this._hass.callWS({ type: "harmony_deck/save_settings", settings: snap, profile: this._prof().active });
           } catch (e) {
           }
-          if (JSON.stringify(snap.routing || {}) !== JSON.stringify(before.routing || {})) this._loadInfo();
+          const differs = (k) => JSON.stringify(snap[k] || {}) !== JSON.stringify(before[k] || {});
+          if (differs("routing") || differs("setupEdit")) this._loadInfo();
         }
       } else if (act === "off") {
         if (this._editMode === "actions") await this._actFlush();
@@ -6422,6 +6563,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._applyLocks(root);
         this._bindEntPick(root);
         this._bindRouting(root);
+        this._bindSetup(root);
       }
       root.querySelector("input[data-hubname]")?.addEventListener("change", (e) => this._saveSettings({ names: { ...this._settings().names || {}, [e.target.dataset.hub]: e.target.value.trim() } }));
       root.querySelectorAll("input[data-offrel]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ offRelated: { ...this._settings().offRelated || {}, [i.dataset.hub]: i.checked } })));
@@ -8016,6 +8158,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .sexpl { min-height: 2.6em; } .sexpl b { color: var(--hr-text); }
       details.infobox > summary, details.esec > summary { cursor: pointer; }
       @container (max-width: 519px) { .erow:has(> select + .krev) > select { flex: 1 1 0; min-width: 0; } }
+      .erow.sfrow > select { flex: 1 1 0; min-width: 0; } @container (min-width: 520px) { .erow.sfrow > select { flex: 0 0 240px; } } .erow.sfauto { min-height: 0; } .erow.sfauto > .krev { flex: none; }
       .infoitem { display: flex; gap: 10px; padding: 6px 0; font-size: 0.85em; } .infoitem ha-icon { flex: none; color: var(--hr-accent); --mdc-icon-size: 20px; } .infoitem b { display: block; } .infoitem div > div { color: var(--hr-muted); }
       .adbrow { display: flex; align-items: center; gap: 8px; padding: 3px 0; } .adbrow small { color: var(--hr-muted); } .adbdot { width: 9px; height: 9px; border-radius: 50%; background: #43a047; flex: none; } .adbdot.bad { background: #e53935; }
       .adbtest { gap: 8px; padding: 8px 14px; margin: 6px 0; display: inline-flex; } .adbres { margin-left: 8px; font-size: 0.85em; color: var(--hr-muted); }
@@ -8600,7 +8743,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, fireEditorMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 

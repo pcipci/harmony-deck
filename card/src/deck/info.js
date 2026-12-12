@@ -176,11 +176,11 @@ export const infoMixin = {
     return `<div class="esec infobox"><div class="etitle">${t.kbTitle}: ${esc(act)}</div>${rows.length ? `<table class="nettab"><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table>` : `<div class="ehint">${t.kbNone}</div>`}<div class="ehint">${t.kbOn}</div></div>`;
   },
 
-  // The Info area (own view of the gear menu): hubs, network devices, status symbols, explanations, raw data.
+  // The Info area (own view of the gear menu): hubs, network devices, status symbols, explanations, sources, raw data.
   _infoArea(h, t) {
     const raw = `<details class="esec raw infobox"><summary class="etitle">${t.raw}</summary><button class="hlink copyraw" data-copyraw><ha-icon icon="mdi:content-copy"></ha-icon><span>${t.copy}</span></button><pre>${esc(JSON.stringify({ commandSource: this._info?.hubs?.[h.id]?.commandSource || "live", setup: this._info?.hubs?.[h.id]?.setup || {}, fixit: this._info?.hubs?.[h.id]?.fixit || {}, roles: this._info?.hubs?.[h.id]?.activities || {} }, null, 1))}</pre></details>
       <div class="ehint">${this._diagText(t)}</div>`;
-    return `${this._legendHtml(t)}${this._keyMapHtml(h, t)}${this._netInfoHtml(t)}${raw}`;
+    return `${this._legendHtml(t)}${this._keyMapHtml(h, t)}${this._netInfoHtml(t)}${this._sourcesInfoHtml(t)}${raw}`;
   },
 
   // Events of the info panel and the legend.

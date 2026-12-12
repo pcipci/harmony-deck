@@ -2,12 +2,12 @@
 import { esc, showHint } from "../shared/util.js";
 import { fmtText } from "../shared/i18n.js";
 import { keyIcon, prettyCommand, powerCls } from "../shared/commands.js";
+import { matchInput } from "./setup-editor.js";
 
 export const helpMixin = {
   // What an activity needs: [{device, input command or null, power command or null}].
   _setupOf(h, act) {
     const info = this._info?.hubs?.[h.id];
-    const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]/g, "");
     let items = info?.setup?.[act];
     if (!Array.isArray(items)) {
       const r = this._roles(h.id, act);
@@ -17,8 +17,7 @@ export const helpMixin = {
     items.forEach((it) => { const m = merged.get(it.device); if (!m) merged.set(it.device, { ...it }); else if (!m.input && it.input) m.input = it.input; });
     return [...merged.values()].map((it) => {
       const cmds = info?.devices?.[it.device] || [];
-      const want = it.input ? norm(it.input) : "";
-      const input = want ? cmds.find((c) => norm(c) === "input" + want || norm(c) === want || norm(c).endsWith(want) && norm(c).startsWith("input")) : null;
+      const input = matchInput(cmds, it.input);
       const known = !!info?.devices?.[it.device];
       const power = ["PowerOn", "PowerToggle"].find((c) => (!known && !cmds.length) || cmds.includes(c)) || null;
       return { device: it.device, input: input || null, inputRaw: it.input, power, manual: !!it.manual };

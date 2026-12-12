@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.33.0
+
+### Added
+- **Editor "Inputs and power-on"** (Settings > Hub): per activity you choose which devices are switched on and which input each one gets. A choice replaces the automatic list of that activity; a revert arrow returns it to automatic. The help ring shows the chosen inputs as keys. Use it when the hub reports no inputs (for example Harmony NG in compatibility mode).
+- **Block "Sources and loaded data"** in the Info area: per hub the source of the commands and of the routing, the additional sources that are registered, counts of devices and activities, and the devices and inputs of every activity (own settings marked).
+
+### Notes
+- New setting `setupEdit` (global). The optional add-on `harmony_deck_extras` 0.2.0 fills the inputs automatically on Harmony NG hubs.
+- Not tested on a real hub.
+
 ## 0.32.0
 
 ### Changed

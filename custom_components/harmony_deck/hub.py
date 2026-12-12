@@ -5,7 +5,7 @@ Two inputs are understood:
 * the full hub configuration, as an optional hub source provides it (see sources.py). For every activity it lists
   control groups ("Volume", "NavigationBasic", ...) whose functions point to the device that receives the key;
 * public data: the ``harmony_<unique id>.conf`` file (devices, commands, activities) and the attributes of the remote
-  entity. The key routing is then guessed from the command names (see ``auto_roles``).
+  entity. The key routing is then guessed from the command names (see ``suggest_roles``).
 
 User choices from the routing and setup editors of the card are laid over both (``combine_hub_info``).
 """
@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 import json
+import re
 from typing import Any
 
 # control group name (hub config) -> role used by the card
@@ -226,14 +227,90 @@ def _has_role(commands: list[str], needed: tuple[tuple[str, ...], ...]) -> bool:
     return all(any(name.casefold() in have for name in choice) for choice in needed)
 
 
-def auto_roles(devices: Mapping[str, list[str]]) -> dict[str, str]:
-    """{role: device} guessed from command names: a role is set only when exactly one device has its commands."""
+# Name hints for amplifiers, soundbars and the like, compared case-insensitively with the name and the hub's
+# maker/model/type of a device: whole words, and phrases that may appear anywhere.
+AUDIO_WORDS = frozenset({
+    "amp", "amplifier", "verstaerker", "verstärker", "receiver", "avr", "soundbar", "hifi", "stereo", "audio",
+    "yamaha", "denon", "marantz", "onkyo", "pioneer", "sonos", "bose",
+})
+AUDIO_PHRASES = ("sound bar", "mini-system", "mini system", "minisystem", "mini-anlage", "minianlage", "hi-fi", "hifi")
+INPUT_PREFIXES = ("input", "hdmi")
+_DIRECTIONS = (("DirectionUp",), ("DirectionDown",), ("DirectionLeft",), ("DirectionRight",))
+
+
+def _audio_hint(label: str, meta: Mapping[str, Any] | None) -> bool:
+    text = " ".join([label, *(str(v) for v in (meta or {}).values())]).casefold()
+    return bool(AUDIO_WORDS & set(re.findall(r"\w+", text))) or any(phrase in text for phrase in AUDIO_PHRASES)
+
+
+def _has_inputs(commands: list[str]) -> bool:
+    return any(isinstance(c, str) and c.casefold().startswith(INPUT_PREFIXES) for c in commands)
+
+
+def _kind(label: str, commands: list[str], meta: Mapping[str, Any] | None) -> str:
+    """"tv", "audio", "player" or "other" from the commands (and name hints) of one device."""
+    volume = _has_role(commands, ROLE_COMMANDS["volume"])
+    directions = _has_role(commands, _DIRECTIONS)
+    channel = _has_role(commands, ROLE_COMMANDS["channel"])
+    if volume and not channel and _audio_hint(label, meta):
+        return "audio"          # an AV receiver has inputs and a menu, but it is still the amplifier
+    if volume and directions and (channel or _has_inputs(commands)):
+        return "tv"
+    if volume and not directions:
+        return "audio"
+    if directions and _has_role(commands, ROLE_COMMANDS["transport"]):
+        return "player"
+    return "other"
+
+
+# Preferred kinds per role, best first; devices of other kinds come last (in the given order).
+_ROLE_PREFERENCE: dict[str, tuple[str, ...]] = {
+    "volume": ("audio", "tv"),
+    "nav": ("player", "other", "tv"),
+    "channel": ("other", "player", "tv"),
+    "transport": ("player",),
+}
+
+
+def suggest_roles(devices: Mapping[str, list[str]], meta: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, str]:
+    """{role: device} for the devices of one activity (or of a hub whose activities are unknown).
+
+    Every device is classified from its commands: *tv* (volume, direction keys and channel keys or inputs such as
+    ``InputHdmi1``), *audio* (volume without direction keys, or volume without channel keys and a name hint such as
+    "receiver" or "soundbar"),
+    *player* (direction keys and Play/Pause) or *other*. Volume goes to an audio device, else the TV; navigation to a
+    player or another device that is not the TV, else the TV; channels to a device that is not the TV (a SAT or cable
+    box, one with Play/Pause first), else the TV; playback to a player. Ties go to the first device in the given
+    order. A role is left out only when no device has its commands. ``meta`` is ``{device: {manufacturer, model,
+    type}}`` (optional, used for name hints only).
+    """
+    labels = [str(label) for label in devices]
+    commands = {str(label): [c for c in (cmds or []) if isinstance(c, str)] for label, cmds in devices.items()}
+    kinds = {label: _kind(label, commands[label], (meta or {}).get(label)) for label in labels}
     roles: dict[str, str] = {}
     for role, needed in ROLE_COMMANDS.items():
-        found = [label for label, commands in devices.items() if _has_role(list(commands or []), needed)]
-        if len(found) == 1:
-            roles[role] = found[0]
+        able = [label for label in labels if _has_role(commands[label], needed)]
+        if not able:
+            continue
+        order = _ROLE_PREFERENCE[role]
+        rank = {label: order.index(kinds[label]) if kinds[label] in order else len(order) for label in able}
+        if role == "channel":
+            # Within a kind: a box with playback keys (SAT receiver, recorder) first, then one without inputs; a TV
+            # that was not recognised as such comes last.
+            rank = {label: (rank[label], not _has_role(commands[label], ROLE_COMMANDS["transport"]), _has_inputs(commands[label])) for label in able}
+        elif role == "volume":
+            # Two TV-like devices (a SAT box with volume keys and the TV): the one with inputs is the TV.
+            rank = {label: (rank[label], not _has_inputs(commands[label])) for label in able}
+        else:
+            # Two TV-like devices: navigation and playback go to the one without inputs (the box).
+            rank = {label: (rank[label], _has_inputs(commands[label])) for label in able}
+        roles[role] = min(able, key=lambda label: (rank[label], able.index(label)))
     return roles
+
+
+def auto_roles(devices: Mapping[str, list[str]], meta: Mapping[str, Mapping[str, Any]] | None = None) -> dict[str, str]:
+    """{role: device} guessed from command names (see ``suggest_roles``); with several candidates the heuristic decides."""
+    return suggest_roles(devices, meta)
 
 
 def public_hub_info(devices: Mapping[str, list[str]] | None, activities: list[str]) -> dict[str, Any]:

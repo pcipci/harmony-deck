@@ -33,7 +33,7 @@ The **gear** (top right, next to the room tabs) opens a small window with the th
 
 **Key assignment and inputs (0.32 / 0.33, Settings > Hub):** the section "Inputs and power-on" does the same for switching devices on and choosing their inputs.
 
-**Key assignment (0.32, Settings > Hub):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice the card fills a role automatically when exactly one device has the matching commands; "automatic" is shown with the value in brackets and a revert arrow. Optional add-on *Harmony Deck Extras* (separate repository, installed through HACS as a custom repository) can provide the full routing and setup data of the hub as an additional source.
+**Key assignment (0.32, Settings > Hub):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice a role is filled automatically from the keys of the devices (volume: amplifier or soundbar before the TV; navigation: player or console before the TV); "automatic" is shown with the value in brackets and a revert arrow. Optional add-on *Harmony Deck Extras* (separate repository, installed through HACS as a custom repository) can provide the full routing and setup data of the hub as an additional source.
 
 ## 3. Activities and remote
 
@@ -234,6 +234,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
+
+### 0.35.0
+Automatic key roles are smarter: volume prefers an amplifier or soundbar, navigation a player or console, channel a box with channel keys, before the TV. Your own choice still wins.
 
 ### 0.34.0
 Settings > Hub is now a list of submenus (Hub and display, Key assignment, Inputs and power-on, Sources and loaded data). The editors show the devices of the activity first; other devices via "Add another device".

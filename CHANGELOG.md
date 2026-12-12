@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.35.0
+
+### Changed
+- **Smarter automatic key roles.** When several devices could take a role, the automatic choice now uses the keys of each device: volume goes to an amplifier or soundbar before the TV, navigation to a player, streamer or console before the TV, channel to a box with channel keys, playback to a player. Your own choice in the key assignment editor still wins.
+
+### Notes
+- With Harmony Deck Extras 0.2.4 on Harmony NG hubs the roles are chosen per activity from the devices of that activity.
+- Not tested on a real hub.
+
 ## 0.34.0
 
 ### Changed

@@ -38,12 +38,14 @@ Each field is taken from the first layer that has it:
 2. **Hub source** (optional, `sources.py`): the full hub configuration from a registered source, for example the
    *Harmony Deck Extras* integration. Gives the exact routing per activity plus `setup`, `fixit`, `deviceMeta`.
 3. **Public data** (always): activities from the remote attributes `activity_list` / `current_activity`, devices and
-   commands from `harmony_<unique id>.conf`. A role is pre-set when exactly one device has its commands
-   (`VolumeUp`+`VolumeDown`; the four `Direction*` + `OK`/`Select`; `ChannelUp`+`ChannelDown`; `Play`+`Pause`);
-   with several candidates it stays empty. The guess is the same for every activity.
+   commands from `harmony_<unique id>.conf`. A role goes to a device that has its commands (`VolumeUp`+`VolumeDown`;
+   the four `Direction*` + `OK`/`Select`; `ChannelUp`+`ChannelDown`; `Play`+`Pause`); with several candidates a
+   heuristic decides (`suggest_roles`): volume to an amplifier/soundbar, else the TV; navigation and playback to a
+   player; channels to a SAT/cable box, else the TV. A role stays empty only when no device has its commands. The
+   guess is the same for every activity.
 
 The card works completely with layers 1 and 3. The pure functions are in `hub.py` (`public_hub_info`,
-`auto_roles`, `clean_routing`, `merge_routing`, `combine_hub_info`).
+`suggest_roles`, `auto_roles`, `clean_routing`, `merge_routing`, `combine_hub_info`).
 
 ## Registering a hub source
 

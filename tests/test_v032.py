@@ -78,8 +78,8 @@ def test_registry_order_errors_and_removal():
 
 def test_auto_roles_unique_and_ambiguous():
     devices = hub.conf_commands(CONF)
-    # volume: only the receiver; nav: only the TV; channel: TV and SAT box (left open); transport: SAT box
-    assert hub.auto_roles(devices) == {"volume": "Receiver", "nav": "TV", "transport": "SAT box"}
+    # volume: only the receiver; nav: only the TV; channel: TV and SAT box (the box, since 0.35); transport: SAT box
+    assert hub.auto_roles(devices) == {"volume": "Receiver", "nav": "TV", "channel": "SAT box", "transport": "SAT box"}
     assert hub.auto_roles({"A": ["VolumeUp"], "B": ["VolumeDown"]}) == {}            # nobody has both
     assert hub.auto_roles({"TV": ["volumeup", "volumedown"]}) == {"volume": "TV"}     # case does not matter
     assert hub.auto_roles({"Box": ["DirectionUp", "DirectionDown", "DirectionLeft", "DirectionRight", "Select"]}) == {"nav": "Box"}
@@ -89,7 +89,8 @@ def test_public_hub_info():
     acts = hub.activity_names(["PowerOff", "SAT", "XBOX"], "PowerOff")
     info = hub.public_hub_info(hub.conf_commands(CONF), acts)
     assert info["devices"]["TV"][0] == "PowerOn" and info["deviceMeta"] == {} and info["setup"] == {} and info["fixit"] == {}
-    assert info["activities"] == {"SAT": {"volume": "Receiver", "nav": "TV", "transport": "SAT box"}, "XBOX": {"volume": "Receiver", "nav": "TV", "transport": "SAT box"}}
+    guess = {"volume": "Receiver", "nav": "TV", "channel": "SAT box", "transport": "SAT box"}
+    assert info["activities"] == {"SAT": guess, "XBOX": guess}
     # no conf file: activities without routing, no devices
     assert hub.public_hub_info(None, ["SAT"]) == {"devices": {}, "deviceMeta": {}, "activities": {"SAT": {}}, "setup": {}, "fixit": {}}
     # empty activity list: the conf file's activities, the running one is never lost
@@ -130,8 +131,8 @@ def test_merge_order_user_then_source_then_public():
     # without: the public guess, overridden by the user
     alone = hub.combine_hub_info(None, public, user)
     assert alone["routingSource"] == "public" and alone["activitiesAuto"]["SAT"]["volume"] == "Receiver"
-    assert alone["activities"]["SAT"] == {"volume": "TV", "nav": "TV"}
-    assert alone["activities"]["XBOX"] == {"volume": "Receiver", "nav": "TV", "transport": "SAT box"}
+    assert alone["activities"]["SAT"] == {"volume": "TV", "nav": "TV", "channel": "SAT box"}
+    assert alone["activities"]["XBOX"] == {"volume": "Receiver", "nav": "TV", "channel": "SAT box", "transport": "SAT box"}
     assert alone["setup"] == {} and alone["deviceMeta"] == {}
 
 
@@ -167,7 +168,7 @@ async def test_hub_shown_without_any_source(hass: HomeAssistant, hass_ws_client,
     assert res["success"], res
     info = res["result"]["hubs"][REMOTE]
     assert info["commandSource"] == "harmony_hub1.conf" and info["routingSource"] == "public"
-    assert info["activities"]["SAT"] == {"volume": "Receiver", "nav": "TV", "transport": "SAT box"}
+    assert info["activities"]["SAT"] == {"volume": "Receiver", "nav": "TV", "channel": "SAT box", "transport": "SAT box"}
     assert info["activitiesAuto"] == info["activities"] and info["setup"] == {} and info["fixit"] == {}
     assert res["result"]["diagnostics"]["provider"] == "harmony"
 
@@ -178,7 +179,7 @@ async def test_hub_shown_without_any_source(hass: HomeAssistant, hass_ws_client,
     res = await call(type="harmony_deck/info")
     info = res["result"]["hubs"][REMOTE]
     assert info["activities"]["SAT"] == {"nav": "TV", "transport": "SAT box", "channel": "TV"}
-    assert info["activitiesAuto"]["SAT"] == {"volume": "Receiver", "nav": "TV", "transport": "SAT box"}
+    assert info["activitiesAuto"]["SAT"] == {"volume": "Receiver", "nav": "TV", "channel": "SAT box", "transport": "SAT box"}
     # the lock offers the devices with their own PowerOff from the conf file
     res = await call(type="harmony_deck/lock/get")
     assert res["result"]["hubs"][REMOTE]["power_devices"] == ["Receiver", "TV"]

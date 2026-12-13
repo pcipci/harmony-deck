@@ -1,0 +1,91 @@
+// Compact status bar (0.37) and fullscreen: while an activity runs, one slim row replaces the status block and the tile list.
+// The buttons are the existing ones (off, help, gear), so their handlers are the same; the arrow and the name fold the
+// status line / the tile list open (state per hub, per browser).
+import { RING_IB, esc } from "../shared/util.js";
+import { fmtText } from "../shared/i18n.js";
+import { parseOpen, withOpen, worstSev } from "../shared/cbar.js";
+import { lsGet, lsSet } from "./fit.js";
+
+const KEYS = { info: "harmony_deck_compact_info", list: "harmony_deck_compact_list" };
+
+export const cbarMixin = {
+  _cbOpen(kind, hub) {
+    this._cbMem = this._cbMem || {};
+    if (!this._cbMem[kind]) this._cbMem[kind] = parseOpen(lsGet(KEYS[kind]));
+    return !!this._cbMem[kind][hub];
+  },
+
+  _cbSet(kind, hub, on) {
+    this._cbOpen(kind, hub);
+    this._cbMem[kind] = withOpen(this._cbMem[kind], hub, on);
+    lsSet(KEYS[kind], JSON.stringify(this._cbMem[kind]));
+  },
+
+  // Severity of the dot on the arrow: the hints of the gear, a Fire TV that cannot be reached, activities locked by links or by the security lock.
+  _cbSev(h, t) {
+    const sevs = this._hintsOf(h, t).map((x) => x.sev);
+    const f = this._fireInfo(h.id);
+    if (f && f.mode === "unknown") sevs.push("o");
+    const lk = this._locks(h);
+    if (lk.acts.size || lk.keys.size || this._secLocked(h.id).size) sevs.push("b");
+    return worstSev(sevs);
+  },
+
+  // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
+  _cbarSection(h, t, c) {
+    const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index } = c;
+    const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id);
+    const f = this._fireInfo(h.id);
+    const name = busy ? h.starting : cur || helpAct || f?.name || "";
+    const act = busy ? h.starting : cur || helpAct;
+    const nDev = act ? this._setupOf(h, act).length : 0;
+    const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(t.cbarDevices, [nDev]) : "";
+    const sev = this._cbSev(h, t);
+    const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
+    const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${infoOpen ? "sel" : ""}" data-cbtoggle="info" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${infoOpen}"><ha-icon icon="${infoOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
+    const main = `<button class="cmain ${listOpen ? "sel" : ""}" data-cbtoggle="list" data-hub="${esc(h.id)}" title="${esc(name)}" aria-expanded="${listOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name))}"></ha-icon><span class="ctx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+    const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
+    const tabRow = tabs ? `<div class="toprow${this._roomsOpen ? " ro" : ""}">${tabs}</div>` : "";
+    const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
+    const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
+    return `<section class="cbs"><div class="hdr">${tabRow}${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+  },
+
+  _bindCbar(root) {
+    root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
+      const kind = b.dataset.cbtoggle, hub = b.dataset.hub;
+      this._cbSet(kind, hub, !this._cbOpen(kind, hub));
+      this._rerender();
+    }));
+    root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => this._fsToggle()));
+  },
+
+  // Fullscreen of the card: only where the browser can do it (not on the iPhone).
+  _fsOk() {
+    try { return !!document.fullscreenEnabled && typeof this.requestFullscreen === "function"; } catch (e) { return false; }
+  },
+  _fsActive() {
+    try { return (this.getRootNode?.().fullscreenElement || document.fullscreenElement) === this; } catch (e) { return false; }
+  },
+  _fsBtn(t) {
+    if (!this._fsOk()) return "";
+    const on = this._fsActive();
+    const tip = on ? t.fsExit : t.fsEnter;
+    return `<button class="ib cfs ${on ? "sel" : ""}" data-fs title="${esc(tip)}" aria-label="${esc(tip)}"><ha-icon icon="${on ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon></button>`;
+  },
+  _fsToggle() {
+    try {
+      if (this._fsActive()) document.exitFullscreen?.();
+      else Promise.resolve(this.requestFullscreen()).catch(() => { /* refused by the browser */ });
+    } catch (e) { /* not possible here */ }
+  },
+  // After fullscreenchange: the symbol follows without drawing the card again.
+  _fsSync() {
+    const on = this._fsActive(), t = this._t();
+    this.shadowRoot?.querySelectorAll("[data-fs]").forEach((b) => {
+      b.classList.toggle("sel", on);
+      b.title = on ? t.fsExit : t.fsEnter;
+      b.querySelector("ha-icon")?.setAttribute("icon", on ? "mdi:fullscreen-exit" : "mdi:fullscreen");
+    });
+  },
+};

@@ -4,6 +4,7 @@ import { FIT_MINS } from "../shared/fit.js";
 import { VIEW_CHOICES } from "./viewstate.js";
 import { activityIcon, ACTION_ICONS, DEVICE_ICONS } from "../shared/icons.js";
 import { esc } from "../shared/util.js";
+import { pageHead } from "../shared/head.js";
 import { fmtText } from "../shared/i18n.js";
 
 export const settingsEditorMixin = {
@@ -58,7 +59,7 @@ export const settingsEditorMixin = {
         ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
         ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>`;
     const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t) }[sub]();
-    return `<div class="hubsub" data-t="misc"><div class="hubhead"><button type="button" class="hubback" data-hubsub="">&lsaquo; ${esc(t.secHub)}</button><b>${esc(titles[sub])}</b></div>${body}</div>`;
+    return `<div class="hubsub" data-t="misc">${pageHead(esc(titles[sub]), { back: { attr: 'data-hubsub=""', label: t.secHub }, close: { attr: 'data-edit="off"', label: t.winClose } })}${body}</div>`;
   },
 
   _editHtml(t, h) {
@@ -106,6 +107,7 @@ export const settingsEditorMixin = {
         ${this._grp(g.device, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
           ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
           ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
+          ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
           <div class="ehint">${t.fitLocalNote}</div>`)}
         ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>
       <div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>
@@ -296,6 +298,7 @@ export const settingsEditorMixin = {
     root.querySelector("select[data-remview]")?.addEventListener("change", (e) => { const m = Number(e.target.value); if (!m) this._viewForget(); this._saveSettings({ rememberView: m }); });
     root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("mode", e.target.value));
     root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("min", e.target.value));
+    root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compact", e.target.checked ? "1" : "0"));
     root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
     root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
     root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));

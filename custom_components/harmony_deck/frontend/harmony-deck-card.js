@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.36.0";
+  var VERSION = "0.37.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1012,6 +1012,12 @@
     return { id: a.id, name: a.name || "", icon: a.icon || "mdi:flash", scope: a.scope || "", tile: !!a.tile, favs: Array.isArray(a.favs) ? a.favs.filter((f) => f && f.d && f.c) : [], steps: steps.filter((s) => STEP_UI[s?.type]) };
   }
 
+  // src/shared/head.js
+  function pageHead(title, { back, close } = {}) {
+    const btn = (cls, o, icon) => o ? `<button type="button" class="phbtn ${cls}" ${o.attr || ""} title="${esc(o.label || "")}" aria-label="${esc(o.label || "")}"><ha-icon icon="${icon}"></ha-icon></button>` : '<span class="phgap"></span>';
+    return `<div class="phead">${btn("phback", back, "mdi:chevron-left")}<div class="phtitle">${title}</div>${btn("phclose", close, "mdi:close")}</div>`;
+  }
+
   // src/deck/action-editor.js
   var MAX_STEPS = 50;
   var actionEditorMixin = {
@@ -1048,7 +1054,7 @@
       const add = this._stepAdd ? `<div class="steptypes">${Object.values(STEP_UI).map((u) => `<button type="button" class="steptype" data-stepnew="${u.type}"><ha-icon icon="${u.icon}"></ha-icon><b>${t.stepTypes[u.type]}</b><small>${t.stepTypeHints[u.type]}</small></button>`).join("")}</div><button type="button" class="mini txt" data-stepaddno>${t.cancelBack}</button>` : d.steps.length < MAX_STEPS ? `<button type="button" class="key addstep" data-stepadd><ha-icon icon="mdi:plus"></ha-icon><span>${t.stepAdd}</span></button>` : "";
       const msg = this._actMsg ? `<div class="ehint actmsg ${this._actMsg.bad ? "err" : ""}">${esc(this._actMsg.text)}</div>` : "";
       return `<div class="esec actedit actform" data-hub="${esc(h.id)}">
-      <div class="actformhead"><button type="button" class="mini txt" data-actback><ha-icon icon="mdi:arrow-left"></ha-icon>${t.actBack}</button><div class="etitle">${esc(d.name || t.actAdd)}</div></div>
+      ${pageHead(esc(d.name || t.actAdd), { back: { attr: "data-actback", label: t.actBack }, close: { attr: 'data-edit="off"', label: t.winClose } })}
       <div class="egrp">
         <label class="erow"><span>${t.actName}</span><input type="text" data-actname placeholder="${esc(t.actNamePh)}" value="${esc(d.name || "")}"></label>
         <div class="erow"><span>${t.actIcon}</span><button type="button" class="iconbtn" data-acticonopen aria-expanded="${open}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(cur ? t.iconNames?.[cur[0]] || cur[1] : "")}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button></div>${grid}
@@ -1550,6 +1556,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     // Starts an activity and folds the header away (option collapse_header).
     _startActivity(hub, activity) {
       const h = this._hubs().find((x) => x.id === hub);
+      const cb = this._compactOn();
+      if (cb) this._cbSet("list", hub, false);
       const fire = h ? this._setupOf(h, activity).map((it) => this._linkedFire(hub, it.device)).find(Boolean) : null;
       const go = () => this._call("remote", "turn_on", { entity_id: hub, activity });
       if (fire && this._fireAsleep(fire.entity)) {
@@ -1557,14 +1565,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         setTimeout(go, 600);
       } else go();
       const apply = () => {
-        if (this._collapseOn()) {
+        if (this._collapseOn() && !cb) {
           this._hdrCollapsed = { ...this._hdrCollapsed || {}, [hub]: true };
           this._scrollRemote = true;
           this._scrollAt = Date.now();
         }
         this._rerender();
       };
-      if (this._collapseOn()) this._animSection(hub, "collapse", apply);
+      if (this._collapseOn() && !cb) this._animSection(hub, "collapse", apply);
       else apply();
     }
   };
@@ -1597,6 +1605,299 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._bindKeys(root);
       this._bindLockMark(root);
       this._bindSwipe(root);
+      this._bindCbar(root);
+    }
+  };
+
+  // src/shared/cbar.js
+  function parseOpen(raw) {
+    try {
+      const o = JSON.parse(raw);
+      if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+      return Object.fromEntries(Object.entries(o).filter(([, v]) => v === true));
+    } catch (e) {
+      return {};
+    }
+  }
+  function withOpen(map, hub, on3) {
+    const out = { ...map || {} };
+    if (on3) out[hub] = true;
+    else delete out[hub];
+    return out;
+  }
+  function worstSev(list) {
+    const l = (list || []).filter((s) => s && s !== "q");
+    return l.includes("r") ? "r" : l.includes("o") ? "o" : l.length ? "b" : "";
+  }
+
+  // src/shared/fit.js
+  var FIT_MODES = ["auto", "100", "90", "80", "70"];
+  var FIT_MINS = [60, 70, 80];
+  function fitScale(natural, avail, min, mode) {
+    const lo = (() => {
+      const m = Number(min);
+      return m > 1 ? Math.min(1, m / 100) : m > 0 ? m : 0.7;
+    })();
+    if (mode !== "auto") {
+      const f = Number(mode) / 100;
+      return f > 0 && f <= 1 ? f : 1;
+    }
+    if (!(natural > 0) || !(avail > 0)) return 1;
+    const s = Math.floor(avail / natural * 100) / 100;
+    return Math.max(lo, Math.min(1, s));
+  }
+  var fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
+  var fitAvail = (innerHeight, header, fullscreen) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28);
+
+  // src/deck/fit.js
+  var K_FIT = "harmony_deck_fit";
+  var K_MIN = "harmony_deck_fit_min";
+  var K_SWIPE = "harmony_deck_swipe";
+  var K_COMPACT = "harmony_deck_compact";
+  var lsGet = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  var lsSet = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {
+    }
+  };
+  var fitMixin = {
+    _fitMode() {
+      const v = this._fitTmp?.mode ?? lsGet(K_FIT);
+      return FIT_MODES.includes(v) ? v : "100";
+    },
+    _fitMin() {
+      const v = Number(this._fitTmp?.min ?? lsGet(K_MIN));
+      return FIT_MINS.includes(v) ? v : 70;
+    },
+    _swipeOn() {
+      return (this._fitTmp?.swipe ?? lsGet(K_SWIPE)) === "1";
+    },
+    // Compact status bar (0.37): one slim row instead of the status block and the tile list while an activity runs. Default off.
+    _compactOn() {
+      return (this._fitTmp?.compact ?? lsGet(K_COMPACT)) === "1";
+    },
+    // Settings rows write here (and keep the value in memory when storage is blocked), then the card is drawn again.
+    _fitSave(key, value) {
+      const k = { mode: K_FIT, min: K_MIN, swipe: K_SWIPE, compact: K_COMPACT }[key];
+      this._fitTmp = { ...this._fitTmp || {}, [key]: String(value) };
+      lsSet(k, String(value));
+      this._rerender();
+    },
+    // Called after every draw: scale the remote, show the hint, watch for size changes.
+    _fitApply() {
+      const root = this.shadowRoot;
+      if (!root) return;
+      const below = this._edit ? null : root.querySelector("section > .below, section > .fitbox");
+      this._fitRO?.disconnect();
+      if (!below) return;
+      this._fitMeasure(below);
+      if (typeof ResizeObserver === "function") {
+        this._fitRO = this._fitRO || new ResizeObserver(() => this._fitSchedule());
+        this._fitRO.observe(below);
+      }
+    },
+    _fitSchedule() {
+      clearTimeout(this._fitT);
+      this._fitT = setTimeout(() => {
+        const below = this._edit ? null : this.shadowRoot?.querySelector("section > .below, section > .fitbox");
+        if (below) this._fitMeasure(below);
+      }, 150);
+    },
+    _fitSet(below, s, natural) {
+      const st = below.style;
+      ["zoom", "transform", "transformOrigin", "width", "marginBottom"].forEach((k) => {
+        st[k] = "";
+      });
+      if (s >= 0.995) return;
+      if ("zoom" in document.documentElement.style) {
+        st.zoom = String(s);
+        return;
+      }
+      st.transform = `scale(${s})`;
+      st.transformOrigin = "top left";
+      st.width = `${100 / s}%`;
+      st.marginBottom = `${(natural || 0) * (s - 1)}px`;
+    },
+    _fitMeasure(below) {
+      this._fitSet(below, 1);
+      const natural = below.offsetHeight;
+      const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
+      const avail = fitAvail(window.innerHeight, hdr, this._fsActive());
+      const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
+      this._fitSet(below, scale, natural);
+      this.shadowRoot.querySelector(".fithint")?.remove();
+      if (fitOverflows(below.getBoundingClientRect().height, avail)) {
+        const t = this._t();
+        below.insertAdjacentHTML("afterend", `<div class="fithint">${esc(t.fitHintLead)} <button type="button" class="fitlink" data-fitset>${esc(t.fitHintLink)}</button></div>`);
+        this.shadowRoot.querySelector("[data-fitset]")?.addEventListener("click", () => {
+          this._etab = "behave";
+          this._onEdit("settings");
+        });
+      }
+    },
+    _fitListen(on3) {
+      if (on3) {
+        this._onFitWin = this._onFitWin || (() => this._fitSchedule());
+        window.addEventListener("resize", this._onFitWin);
+        window.addEventListener("orientationchange", this._onFitWin);
+        this._onFs = this._onFs || (() => {
+          this._fsSync();
+          this._fitSchedule();
+        });
+        document.addEventListener("fullscreenchange", this._onFs);
+      } else if (this._onFitWin) {
+        window.removeEventListener("resize", this._onFitWin);
+        window.removeEventListener("orientationchange", this._onFitWin);
+        if (this._onFs) document.removeEventListener("fullscreenchange", this._onFs);
+        clearTimeout(this._fitT);
+        this._fitRO?.disconnect();
+        this._swRO?.disconnect();
+      }
+    },
+    // Rows that swipe sideways (class "hswipe" on the card): edge fades and, for a mouse, drag to scroll without a click afterwards.
+    // A finger scrolls natively; the browser sends no click after a scroll.
+    _bindSwipe(root) {
+      this._swRO?.disconnect();
+      const rows = root.querySelectorAll("ha-card.hswipe .grid, ha-card.hswipe .cells.appcells");
+      if (!rows.length) return;
+      this._swRO = typeof ResizeObserver === "function" ? new ResizeObserver((list) => list.forEach((e) => e.target._swFade?.())) : null;
+      rows.forEach((el) => {
+        el._swFade = () => {
+          const max = el.scrollWidth - el.clientWidth;
+          el.style.setProperty("--fl", el.scrollLeft > 2 ? "28px" : "0px");
+          el.style.setProperty("--fr", el.scrollLeft < max - 2 ? "28px" : "0px");
+        };
+        el.addEventListener("scroll", el._swFade, { passive: true });
+        el._swFade();
+        this._swRO?.observe(el);
+        let sx = 0, sl = 0, down = false, moved = false;
+        el.addEventListener("pointerdown", (e) => {
+          if (e.pointerType !== "mouse" || e.button !== 0) return;
+          down = true;
+          moved = false;
+          sx = e.clientX;
+          sl = el.scrollLeft;
+        });
+        el.addEventListener("pointermove", (e) => {
+          if (!down) return;
+          const dx = e.clientX - sx;
+          if (!moved && Math.abs(dx) > 5) {
+            moved = true;
+            el.classList.add("dragging");
+            el.setPointerCapture?.(e.pointerId);
+          }
+          if (moved) el.scrollLeft = sl - dx;
+        });
+        const up = () => {
+          down = false;
+          el.classList.remove("dragging");
+        };
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+        el.addEventListener("click", (e) => {
+          if (moved) {
+            e.stopPropagation();
+            e.preventDefault();
+            moved = false;
+          }
+        }, true);
+      });
+    }
+  };
+
+  // src/deck/cbar.js
+  var KEYS = { info: "harmony_deck_compact_info", list: "harmony_deck_compact_list" };
+  var cbarMixin = {
+    _cbOpen(kind, hub) {
+      this._cbMem = this._cbMem || {};
+      if (!this._cbMem[kind]) this._cbMem[kind] = parseOpen(lsGet(KEYS[kind]));
+      return !!this._cbMem[kind][hub];
+    },
+    _cbSet(kind, hub, on3) {
+      this._cbOpen(kind, hub);
+      this._cbMem[kind] = withOpen(this._cbMem[kind], hub, on3);
+      lsSet(KEYS[kind], JSON.stringify(this._cbMem[kind]));
+    },
+    // Severity of the dot on the arrow: the hints of the gear, a Fire TV that cannot be reached, activities locked by links or by the security lock.
+    _cbSev(h, t) {
+      const sevs = this._hintsOf(h, t).map((x) => x.sev);
+      const f = this._fireInfo(h.id);
+      if (f && f.mode === "unknown") sevs.push("o");
+      const lk = this._locks(h);
+      if (lk.acts.size || lk.keys.size || this._secLocked(h.id).size) sevs.push("b");
+      return worstSev(sevs);
+    },
+    // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
+    _cbarSection(h, t, c) {
+      const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index } = c;
+      const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id);
+      const f = this._fireInfo(h.id);
+      const name2 = busy ? h.starting : cur || helpAct || f?.name || "";
+      const act = busy ? h.starting : cur || helpAct;
+      const nDev = act ? this._setupOf(h, act).length : 0;
+      const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(t.cbarDevices, [nDev]) : "";
+      const sev = this._cbSev(h, t);
+      const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
+      const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${infoOpen ? "sel" : ""}" data-cbtoggle="info" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${infoOpen}"><ha-icon icon="${infoOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
+      const main = `<button class="cmain ${listOpen ? "sel" : ""}" data-cbtoggle="list" data-hub="${esc(h.id)}" title="${esc(name2)}" aria-expanded="${listOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name2))}"></ha-icon><span class="ctx"><b>${esc(name2)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+      const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
+      const tabRow = tabs ? `<div class="toprow${this._roomsOpen ? " ro" : ""}">${tabs}</div>` : "";
+      const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
+      const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
+      return `<section class="cbs"><div class="hdr">${tabRow}${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+    },
+    _bindCbar(root) {
+      root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
+        const kind = b.dataset.cbtoggle, hub = b.dataset.hub;
+        this._cbSet(kind, hub, !this._cbOpen(kind, hub));
+        this._rerender();
+      }));
+      root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => this._fsToggle()));
+    },
+    // Fullscreen of the card: only where the browser can do it (not on the iPhone).
+    _fsOk() {
+      try {
+        return !!document.fullscreenEnabled && typeof this.requestFullscreen === "function";
+      } catch (e) {
+        return false;
+      }
+    },
+    _fsActive() {
+      try {
+        return (this.getRootNode?.().fullscreenElement || document.fullscreenElement) === this;
+      } catch (e) {
+        return false;
+      }
+    },
+    _fsBtn(t) {
+      if (!this._fsOk()) return "";
+      const on3 = this._fsActive();
+      const tip = on3 ? t.fsExit : t.fsEnter;
+      return `<button class="ib cfs ${on3 ? "sel" : ""}" data-fs title="${esc(tip)}" aria-label="${esc(tip)}"><ha-icon icon="${on3 ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon></button>`;
+    },
+    _fsToggle() {
+      try {
+        if (this._fsActive()) document.exitFullscreen?.();
+        else Promise.resolve(this.requestFullscreen()).catch(() => {
+        });
+      } catch (e) {
+      }
+    },
+    // After fullscreenchange: the symbol follows without drawing the card again.
+    _fsSync() {
+      const on3 = this._fsActive(), t = this._t();
+      this.shadowRoot?.querySelectorAll("[data-fs]").forEach((b) => {
+        b.classList.toggle("sel", on3);
+        b.title = on3 ? t.fsExit : t.fsEnter;
+        b.querySelector("ha-icon")?.setAttribute("icon", on3 ? "mdi:fullscreen-exit" : "mdi:fullscreen");
+      });
     }
   };
 
@@ -2301,14 +2602,17 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           this._rerender();
           return;
         }
+        const hh = this._hubs().find((x) => x.id === hub);
+        const cb = this._compactOn() && !!hh?.current && hh.current !== "PowerOff";
+        if (cb) this._cbSet("list", hub, false);
         const select = () => {
           this._device = { ...this._device || {}, [hub]: b.dataset.dev };
-          if (this._collapseOn()) this._hdrCollapsed = { ...this._hdrCollapsed || {}, [hub]: true };
+          if (this._collapseOn() && !cb) this._hdrCollapsed = { ...this._hdrCollapsed || {}, [hub]: true };
           this._scrollRemote = true;
           this._scrollAt = Date.now();
           this._rerender();
         };
-        if (this._collapseOn()) this._animSection(hub, "collapse", select);
+        if (this._collapseOn() && !cb) this._animSection(hub, "collapse", select);
         else select();
       }));
       root.querySelectorAll("[data-devclose]").forEach((b) => b.addEventListener("click", () => {
@@ -2447,7 +2751,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const d = this._ddPage.device;
       const item = this._dd.hubs?.[h.id]?.[d] || {};
       const link = this._ddLinks()[h.id]?.[d];
-      const head = `<div class="ddpagehead"><button type="button" class="mini txt" data-ddback><ha-icon icon="mdi:arrow-left"></ha-icon><span>${t.ddBack}</span></button><span class="ddpagetitle">${esc(d)}${item.platform ? ` <small>${esc(PLATFORMS[item.platform] || item.platform)}</small>` : ""}</span></div>`;
+      const head = pageHead(`${esc(d)}${item.platform ? ` <small>${esc(PLATFORMS[item.platform] || item.platform)}</small>` : ""}`, { back: { attr: "data-ddback", label: t.ddBack }, close: { attr: 'data-edit="off"', label: t.winClose } });
       if (!link) return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}">${head}<div class="ehint">${t.ddNone}</div></div>`;
       if (item.page === "firetv") {
         return `<div class="ddpage" data-hub="${esc(h.id)}" data-t="dd">${head}${this._ddCapList(item, item.caps || [], t)}${this._directEdit(h, t, true).replace('data-t="fire"', 'data-t="dd"')}${this._ddOffCheckHtml(link, d, t)}</div>`;
@@ -3236,176 +3540,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         await wait(400);
         this._adb(f.dataset.dtext, "input keyevent 66");
       }));
-    }
-  };
-
-  // src/shared/fit.js
-  var FIT_MODES = ["auto", "100", "90", "80", "70"];
-  var FIT_MINS = [60, 70, 80];
-  function fitScale(natural, avail, min, mode) {
-    const lo = (() => {
-      const m = Number(min);
-      return m > 1 ? Math.min(1, m / 100) : m > 0 ? m : 0.7;
-    })();
-    if (mode !== "auto") {
-      const f = Number(mode) / 100;
-      return f > 0 && f <= 1 ? f : 1;
-    }
-    if (!(natural > 0) || !(avail > 0)) return 1;
-    const s = Math.floor(avail / natural * 100) / 100;
-    return Math.max(lo, Math.min(1, s));
-  }
-  var fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
-
-  // src/deck/fit.js
-  var K_FIT = "harmony_deck_fit";
-  var K_MIN = "harmony_deck_fit_min";
-  var K_SWIPE = "harmony_deck_swipe";
-  var lsGet = (k) => {
-    try {
-      return localStorage.getItem(k);
-    } catch (e) {
-      return null;
-    }
-  };
-  var lsSet = (k, v) => {
-    try {
-      localStorage.setItem(k, v);
-    } catch (e) {
-    }
-  };
-  var fitMixin = {
-    _fitMode() {
-      const v = this._fitTmp?.mode ?? lsGet(K_FIT);
-      return FIT_MODES.includes(v) ? v : "100";
-    },
-    _fitMin() {
-      const v = Number(this._fitTmp?.min ?? lsGet(K_MIN));
-      return FIT_MINS.includes(v) ? v : 70;
-    },
-    _swipeOn() {
-      return (this._fitTmp?.swipe ?? lsGet(K_SWIPE)) === "1";
-    },
-    // Settings rows write here (and keep the value in memory when storage is blocked), then the card is drawn again.
-    _fitSave(key, value) {
-      const k = { mode: K_FIT, min: K_MIN, swipe: K_SWIPE }[key];
-      this._fitTmp = { ...this._fitTmp || {}, [key]: String(value) };
-      lsSet(k, String(value));
-      this._rerender();
-    },
-    // Called after every draw: scale the remote, show the hint, watch for size changes.
-    _fitApply() {
-      const root = this.shadowRoot;
-      if (!root) return;
-      const below = this._edit ? null : root.querySelector("section > .below, section > .fitbox");
-      this._fitRO?.disconnect();
-      if (!below) return;
-      this._fitMeasure(below);
-      if (typeof ResizeObserver === "function") {
-        this._fitRO = this._fitRO || new ResizeObserver(() => this._fitSchedule());
-        this._fitRO.observe(below);
-      }
-    },
-    _fitSchedule() {
-      clearTimeout(this._fitT);
-      this._fitT = setTimeout(() => {
-        const below = this._edit ? null : this.shadowRoot?.querySelector("section > .below, section > .fitbox");
-        if (below) this._fitMeasure(below);
-      }, 150);
-    },
-    _fitSet(below, s, natural) {
-      const st = below.style;
-      ["zoom", "transform", "transformOrigin", "width", "marginBottom"].forEach((k) => {
-        st[k] = "";
-      });
-      if (s >= 0.995) return;
-      if ("zoom" in document.documentElement.style) {
-        st.zoom = String(s);
-        return;
-      }
-      st.transform = `scale(${s})`;
-      st.transformOrigin = "top left";
-      st.width = `${100 / s}%`;
-      st.marginBottom = `${(natural || 0) * (s - 1)}px`;
-    },
-    _fitMeasure(below) {
-      this._fitSet(below, 1);
-      const natural = below.offsetHeight;
-      const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
-      const avail = window.innerHeight - hdr - 28;
-      const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
-      this._fitSet(below, scale, natural);
-      this.shadowRoot.querySelector(".fithint")?.remove();
-      if (fitOverflows(below.getBoundingClientRect().height, avail)) {
-        const t = this._t();
-        below.insertAdjacentHTML("afterend", `<div class="fithint">${esc(t.fitHintLead)} <button type="button" class="fitlink" data-fitset>${esc(t.fitHintLink)}</button></div>`);
-        this.shadowRoot.querySelector("[data-fitset]")?.addEventListener("click", () => {
-          this._etab = "behave";
-          this._onEdit("settings");
-        });
-      }
-    },
-    _fitListen(on3) {
-      if (on3) {
-        this._onFitWin = this._onFitWin || (() => this._fitSchedule());
-        window.addEventListener("resize", this._onFitWin);
-        window.addEventListener("orientationchange", this._onFitWin);
-      } else if (this._onFitWin) {
-        window.removeEventListener("resize", this._onFitWin);
-        window.removeEventListener("orientationchange", this._onFitWin);
-        clearTimeout(this._fitT);
-        this._fitRO?.disconnect();
-        this._swRO?.disconnect();
-      }
-    },
-    // Rows that swipe sideways (class "hswipe" on the card): edge fades and, for a mouse, drag to scroll without a click afterwards.
-    // A finger scrolls natively; the browser sends no click after a scroll.
-    _bindSwipe(root) {
-      this._swRO?.disconnect();
-      const rows = root.querySelectorAll("ha-card.hswipe .grid, ha-card.hswipe .cells.appcells");
-      if (!rows.length) return;
-      this._swRO = typeof ResizeObserver === "function" ? new ResizeObserver((list) => list.forEach((e) => e.target._swFade?.())) : null;
-      rows.forEach((el) => {
-        el._swFade = () => {
-          const max = el.scrollWidth - el.clientWidth;
-          el.style.setProperty("--fl", el.scrollLeft > 2 ? "28px" : "0px");
-          el.style.setProperty("--fr", el.scrollLeft < max - 2 ? "28px" : "0px");
-        };
-        el.addEventListener("scroll", el._swFade, { passive: true });
-        el._swFade();
-        this._swRO?.observe(el);
-        let sx = 0, sl = 0, down = false, moved = false;
-        el.addEventListener("pointerdown", (e) => {
-          if (e.pointerType !== "mouse" || e.button !== 0) return;
-          down = true;
-          moved = false;
-          sx = e.clientX;
-          sl = el.scrollLeft;
-        });
-        el.addEventListener("pointermove", (e) => {
-          if (!down) return;
-          const dx = e.clientX - sx;
-          if (!moved && Math.abs(dx) > 5) {
-            moved = true;
-            el.classList.add("dragging");
-            el.setPointerCapture?.(e.pointerId);
-          }
-          if (moved) el.scrollLeft = sl - dx;
-        });
-        const up = () => {
-          down = false;
-          el.classList.remove("dragging");
-        };
-        el.addEventListener("pointerup", up);
-        el.addEventListener("pointercancel", up);
-        el.addEventListener("click", (e) => {
-          if (moved) {
-            e.stopPropagation();
-            e.preventDefault();
-            moved = false;
-          }
-        }, true);
-      });
     }
   };
 
@@ -5900,7 +6034,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (held) this.style.minHeight = `${held}px`;
       this.shadowRoot.innerHTML = `${this._style()}
       <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
-        ${this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
+        ${this._edit && this._editMode === "info" ? `<div class="edittool">${pageHead(this._edModeHtml(t), { close: { attr: 'data-edit="off"', label: t.winClose } })}</div>` : this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
           ${this._cancelAsk ? `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>` : `<div class="editrow">${this._editMode === "profiles" || this._editMode === "info" ? "" : `<button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button>`}<button class="editdone" data-edit="off"><ha-icon icon="${this._editMode === "info" ? "mdi:close" : "mdi:check"}"></ha-icon><span>${this._editMode === "info" ? t.winClose : t.done}</span></button></div>`}</div>` : ""}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
@@ -5923,7 +6057,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._animSection(id, "expand");
       }
       if (this._scrollRemote) {
-        const ready = this.shadowRoot.querySelector("section.collapsed") || this._mode() === "devices" || !this._collapseOn();
+        const ready = this.shadowRoot.querySelector("section.collapsed, section.cbs") || this._mode() === "devices" || !this._collapseOn();
         if (ready) {
           this._scrollRemote = false;
           requestAnimationFrame(() => this._scrollToRemote());
@@ -6014,10 +6148,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const parts = this._statusParts(h, t, cur, busy);
       const collapsedNow = !this._edit && !compact && !!openNow && !!this._hdrCollapsed?.[h.id];
       const toggleBtn = this._edit || compact ? "" : collapsedNow ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>` : collapseBtn;
-      const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}</div>`;
+      const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit || !this._fsActive() ? "" : this._fsBtn(t)}</div>`;
       const top = `<div class="toprow${this._roomsOpen ? " ro" : ""}">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
       const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
       const boxes = "";
+      if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
+        return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index });
+      }
       let body;
       if (this._edit || !hasDevices) {
         body = mode === "devices" ? this._devicesView(h, cur, t) : this._activitiesView(h, cur, busy, t, index);
@@ -6473,7 +6610,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
         ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>`;
       const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t) }[sub]();
-      return `<div class="hubsub" data-t="misc"><div class="hubhead"><button type="button" class="hubback" data-hubsub="">&lsaquo; ${esc(t.secHub)}</button><b>${esc(titles[sub])}</b></div>${body}</div>`;
+      return `<div class="hubsub" data-t="misc">${pageHead(esc(titles[sub]), { back: { attr: 'data-hubsub=""', label: t.secHub }, close: { attr: 'data-edit="off"', label: t.winClose } })}${body}</div>`;
     },
     _editHtml(t, h) {
       const skin = this._skin();
@@ -6523,6 +6660,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ${this._grp(g.device, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
           ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
           ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
+          ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
           <div class="ehint">${t.fitLocalNote}</div>`)}
         ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>
       <div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>
@@ -6803,6 +6941,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       });
       root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("mode", e.target.value));
       root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("min", e.target.value));
+      root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compact", e.target.checked ? "1" : "0"));
       root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
       root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
       root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
@@ -8400,7 +8539,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @container (max-width: 560px) { .nettab thead { display: none; } .nettab, .nettab tbody, .nettab tr, .nettab td { display: block; } .nettab tr { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--hr-muted) 30%, transparent); } .nettab td { border: 0; padding: 2px 4px; } .nettab td[data-l]::before { content: attr(data-l) ": "; color: var(--hr-muted); } .nettab td.ndev::before { content: none; } }
       .et-look [data-t]:not([data-t="look"]), .et-behave [data-t]:not([data-t="behave"]), .et-acts [data-t]:not([data-t="acts"]), .et-devs [data-t]:not([data-t="devs"]), .et-fire [data-t]:not([data-t="fire"]), .et-dd [data-t]:not([data-t="dd"]), .et-misc [data-t]:not([data-t="misc"]), .et-info [data-t]:not([data-t="info"]) { display: none; }
       .hubrows { display: flex; flex-direction: column; gap: 8px; } .hubrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; border: none; border-radius: 12px; padding: 10px 14px; min-height: 52px; background: var(--hr-tile-bg); color: var(--hr-text); cursor: pointer; } .hubrow > span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .hubrow b { font-weight: 600; } .hubrow small { color: var(--hr-muted); font-size: 0.8em; overflow-wrap: anywhere; } .hubrow i { font-style: normal; font-size: 1.4em; color: var(--hr-muted); }
-      .hubhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .hubhead b { font-weight: 600; color: var(--hr-text); min-width: 0; overflow-wrap: anywhere; } .hubback { flex: none; border: none; font: inherit; padding: 8px 12px; min-height: 40px; border-radius: 10px; background: var(--hr-tile-bg); color: var(--hr-text); cursor: pointer; }
       .hubsub details.esec > summary.etitle { display: none; } .hubmore { display: block; width: 100%; box-sizing: border-box; min-height: 40px; margin: 6px 0; padding: 8px 12px; font: inherit; border-radius: 12px; border: 1px dashed var(--divider-color, #666); background: none; color: var(--hr-muted); cursor: pointer; }
       ha-card:not(.ed).hl-auto .block.dkeys > .dname, ha-card:not(.ed).hl-auto .block.favs > .dname, ha-card:not(.ed).hl-auto .block.actions > .dname { display: none; }
       ha-card:not(.ed).hl-never .block > .dname { display: none; }
@@ -8411,11 +8549,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .actrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .actrow span { flex: 1; min-width: 0; } .actrow b { display: block; font-weight: 600; } .actrow small { display: block; color: var(--hr-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .actrow .key { width: 38px; height: 38px; flex: none; } .actrow.ask .key { width: auto; padding: 0 12px; }
       .actrow > .actopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; color: inherit; font: inherit; text-align: left; padding: 4px 0; cursor: pointer; } .actrow .chev { color: var(--hr-muted); }
       .actrow.ask { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--hr-danger, #e55) 14%, transparent); } .key.warn { background: var(--hr-danger, #e55); color: #fff; }
-      .actformhead { display: flex; align-items: center; gap: 8px; } .actformhead .etitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      
       .ddline { display: flex; align-items: center; gap: 8px; } .ddname { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 44%; min-width: 0; font-size: 0.8em; font-weight: 600; color: var(--hr-muted); } .ddname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ddslot { flex: none; width: 9px; } .ddslot.cog { width: 40px; } .ddline select { flex: 1 1 0; min-width: 0; min-height: 40px; }
       .ddsug { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--hr-muted); font-size: 0.85em; } .ddsugtx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .mini.ic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 999px; background: var(--hr-tile-bg); color: var(--hr-text); --mdc-icon-size: 20px; }
-      .ddpagehead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .ddpagetitle { font-weight: 600; } .ddpagetitle small { color: var(--hr-muted); font-weight: 400; }
+      
       .ddcaps { margin-bottom: 8px; } .ddcaps summary { cursor: pointer; font-weight: 600; } .ddcapgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 10px; padding: 6px 0; } .ddcap { display: flex; align-items: center; gap: 6px; font-size: 13px; } .ddcap.no { opacity: .5; } .ddcap.yes ha-icon { color: var(--hr-accent); } .ddcap.seen { opacity: .7; font-style: italic; } .ddrescan { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; } .ddcap ha-icon { --mdc-icon-size: 18px; }
       .mini.seen { opacity: .6; font-style: italic; } .ddctl { align-items: center; flex-wrap: wrap; } .ddctls { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; flex: 1; min-width: 0; } .ddctls input[type=range] { flex: 1; min-width: 90px; } .ddnow { color: var(--hr-muted); }
       .mini.txt.sel { background: var(--hr-accent); color: var(--hr-on-accent, #fff); }
@@ -8584,6 +8722,19 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* gear: menu and hints in one place; colour = most serious hint, pulse while unseen, count at the corner */
       .toprow { position: relative; }
       .ib.gear { position: relative; } .ib.gear .gbadge { position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; font: 700 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; color: #fff; background: var(--gc, var(--hr-accent)); }
+      .phead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
+      .phtitle { text-align: center; font-weight: 600; color: var(--hr-text); min-width: 0; overflow-wrap: anywhere; } .phtitle small { color: var(--hr-muted); font-weight: 400; } .phtitle ha-icon { --mdc-icon-size: 18px; vertical-align: middle; }
+      .phbtn { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: none; border-radius: calc(var(--hr-seg-radius, 14px) - 3px); background: var(--hr-tile-bg); color: var(--hr-text); cursor: pointer; --mdc-icon-size: 22px; } .phgap { width: 40px; }
+      .edittool > .phead { margin: 0; padding: 0; border: 0; } .edittool > .phead .phtitle { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8em; text-transform: uppercase; letter-spacing: .06em; color: var(--hr-accent); }
+      .cbarwrap { position: relative; }
+      .cbar { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px 4px 4px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
+      .cmain { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 8px; border: none; border-radius: calc(var(--hr-seg-radius, 14px) - 3px); background: none; color: var(--hr-text); font: inherit; text-align: left; cursor: pointer; --mdc-icon-size: 24px; } .cmain.sel { background: var(--hr-tile-bg); } .cmain ha-icon { flex: none; color: var(--hr-accent); }
+      .cmain .ctx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .cmain .ctx b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cmain .ctx small { color: var(--hr-muted); font-size: 0.78em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cbar .bbtns { display: flex; align-items: center; flex: none; gap: 4px; } .cbar .bbtns .ib { width: 34px; height: 34px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 20px; }
+      @container (max-width: 430px) { .cbar .bbtns { gap: 2px; } .cbar .bbtns .ib { width: 30px; height: 30px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 18px; } .cmain { gap: 6px; padding: 4px; } .cbar { gap: 2px; padding-left: 2px; } }
+      .ib.cinfo { position: relative; } .ib.cinfo .cdot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 5px var(--gc); } .ib.cinfo.sev-r { --gc: #e53935; } .ib.cinfo.sev-o { --gc: #fb8c00; } .ib.cinfo.sev-b { --gc: var(--hr-accent); }
+      section.cbs { display: flex; flex-direction: column; gap: 14px; } section.cbs > .hdr { display: flex; flex-direction: column; gap: 8px; } section.cbs > .hdr > .bar { margin: 0; }
+      :host(:fullscreen) { box-sizing: border-box; overflow: auto; padding: 8px; background: var(--primary-background-color, var(--card-background-color, #111)); }
       .ib.gear.sev-r { --gc: #e53935; } .ib.gear.sev-o { --gc: #fb8c00; } .ib.gear.sev-b { --gc: var(--hr-accent); }
       .ib.gear[class*="sev-"] ha-icon { color: var(--gc); filter: drop-shadow(0 0 5px var(--gc)); }
       .ib.gear.fresh ha-icon { animation: gearpulse 1.6s ease-in-out infinite; } @keyframes gearpulse { 50% { opacity: .45; filter: none; } }
@@ -8989,7 +9140,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 

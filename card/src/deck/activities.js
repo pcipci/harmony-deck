@@ -130,6 +130,8 @@ export const activitiesMixin = {
   _startActivity(hub, activity) {
     // A sleeping Fire TV that belongs to the activity is woken first (the hub's commands would only wake it).
     const h = this._hubs().find((x) => x.id === hub);
+    const cb = this._compactOn();
+    if (cb) this._cbSet("list", hub, false);   // compact bar: the tile list folds shut after the choice
     const fire = h ? this._setupOf(h, activity).map((it) => this._linkedFire(hub, it.device)).find(Boolean) : null;
     const go = () => this._call("remote", "turn_on", { entity_id: hub, activity });
     if (fire && this._fireAsleep(fire.entity)) {
@@ -137,9 +139,9 @@ export const activitiesMixin = {
       setTimeout(go, 600);
     } else go();
     const apply = () => {
-      if (this._collapseOn()) { this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [hub]: true }; this._scrollRemote = true; this._scrollAt = Date.now(); }
+      if (this._collapseOn() && !cb) { this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [hub]: true }; this._scrollRemote = true; this._scrollAt = Date.now(); }
       this._rerender();
     };
-    if (this._collapseOn()) this._animSection(hub, "collapse", apply); else apply();
+    if (this._collapseOn() && !cb) this._animSection(hub, "collapse", apply); else apply();
   },
 };

@@ -13,3 +13,6 @@ export function fitScale(natural, avail, min, mode) {
 
 // True when the remote (its height as shown, after scaling) is still taller than the room (the hint "Page too long?" is shown then).
 export const fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
+
+// Room the remote may use: the window height minus the Home Assistant header (hidden while the card is fullscreen) and a little air.
+export const fitAvail = (innerHeight, header, fullscreen) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28);

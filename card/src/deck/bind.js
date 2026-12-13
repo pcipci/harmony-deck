@@ -27,5 +27,6 @@ export const bindMixin = {
     this._bindKeys(root);
     this._bindLockMark(root);
     this._bindSwipe(root);
+    this._bindCbar(root);
   },
 };

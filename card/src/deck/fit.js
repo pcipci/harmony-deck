@@ -1,20 +1,22 @@
 // Size on this device (0.36): "fit to screen" and "swipe activities and apps sideways". Both are per browser
 // (localStorage), not part of the shared settings, because they depend on the screen in your hand.
-import { FIT_MINS, FIT_MODES, fitOverflows, fitScale } from "../shared/fit.js";
+import { FIT_MINS, FIT_MODES, fitAvail, fitOverflows, fitScale } from "../shared/fit.js";
 import { esc } from "../shared/util.js";
 
-const K_FIT = "harmony_deck_fit", K_MIN = "harmony_deck_fit_min", K_SWIPE = "harmony_deck_swipe";
-const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: the choice lasts until reload */ } };
+const K_FIT = "harmony_deck_fit", K_MIN = "harmony_deck_fit_min", K_SWIPE = "harmony_deck_swipe", K_COMPACT = "harmony_deck_compact";
+export const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+export const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: the choice lasts until reload */ } };
 
 export const fitMixin = {
   _fitMode() { const v = this._fitTmp?.mode ?? lsGet(K_FIT); return FIT_MODES.includes(v) ? v : "100"; },
   _fitMin() { const v = Number(this._fitTmp?.min ?? lsGet(K_MIN)); return FIT_MINS.includes(v) ? v : 70; },
   _swipeOn() { return (this._fitTmp?.swipe ?? lsGet(K_SWIPE)) === "1"; },
+  // Compact status bar (0.37): one slim row instead of the status block and the tile list while an activity runs. Default off.
+  _compactOn() { return (this._fitTmp?.compact ?? lsGet(K_COMPACT)) === "1"; },
 
   // Settings rows write here (and keep the value in memory when storage is blocked), then the card is drawn again.
   _fitSave(key, value) {
-    const k = { mode: K_FIT, min: K_MIN, swipe: K_SWIPE }[key];
+    const k = { mode: K_FIT, min: K_MIN, swipe: K_SWIPE, compact: K_COMPACT }[key];
     this._fitTmp = { ...(this._fitTmp || {}), [key]: String(value) };
     lsSet(k, String(value));
     this._rerender();
@@ -57,7 +59,7 @@ export const fitMixin = {
     const natural = below.offsetHeight;
     const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
     // The remote starts right below the Home Assistant header (the card scrolls it there); keep a little air at the bottom.
-    const avail = window.innerHeight - hdr - 28;
+    const avail = fitAvail(window.innerHeight, hdr, this._fsActive());
     const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
     this._fitSet(below, scale, natural);
     this.shadowRoot.querySelector(".fithint")?.remove();
@@ -74,9 +76,13 @@ export const fitMixin = {
       this._onFitWin = this._onFitWin || (() => this._fitSchedule());
       window.addEventListener("resize", this._onFitWin);
       window.addEventListener("orientationchange", this._onFitWin);
+      // Fullscreen changes the room (no Home Assistant header): update the symbol and measure again.
+      this._onFs = this._onFs || (() => { this._fsSync(); this._fitSchedule(); });
+      document.addEventListener("fullscreenchange", this._onFs);
     } else if (this._onFitWin) {
       window.removeEventListener("resize", this._onFitWin);
       window.removeEventListener("orientationchange", this._onFitWin);
+      if (this._onFs) document.removeEventListener("fullscreenchange", this._onFs);
       clearTimeout(this._fitT);
       this._fitRO?.disconnect();
       this._swRO?.disconnect();

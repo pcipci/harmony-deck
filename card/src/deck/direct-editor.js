@@ -3,6 +3,7 @@
 // only shows that and stores the link ({hub: {device: {entity, volumeDirect}}}).
 import { PLATFORMS } from "../shared/platforms.js";
 import { esc } from "../shared/util.js";
+import { pageHead } from "../shared/head.js";
 import { fmtText } from "../shared/i18n.js";
 
 const CAPS = ["state", "power_on", "power_off", "volume_set", "volume_read", "mute", "source_select", "source_read"];
@@ -124,7 +125,7 @@ export const directEditorMixin = {
     const d = this._ddPage.device;
     const item = this._dd.hubs?.[h.id]?.[d] || {};
     const link = this._ddLinks()[h.id]?.[d];
-    const head = `<div class="ddpagehead"><button type="button" class="mini txt" data-ddback><ha-icon icon="mdi:arrow-left"></ha-icon><span>${t.ddBack}</span></button><span class="ddpagetitle">${esc(d)}${item.platform ? ` <small>${esc(PLATFORMS[item.platform] || item.platform)}</small>` : ""}</span></div>`;
+    const head = pageHead(`${esc(d)}${item.platform ? ` <small>${esc(PLATFORMS[item.platform] || item.platform)}</small>` : ""}`, { back: { attr: "data-ddback", label: t.ddBack }, close: { attr: 'data-edit="off"', label: t.winClose } });
     if (!link) return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}">${head}<div class="ehint">${t.ddNone}</div></div>`;
     if (item.page === "firetv") {
       return `<div class="ddpage" data-hub="${esc(h.id)}" data-t="dd">${head}${this._ddCapList(item, item.caps || [], t)}${this._directEdit(h, t, true).replace('data-t="fire"', 'data-t="dd"')}${this._ddOffCheckHtml(link, d, t)}</div>`;

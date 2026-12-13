@@ -3,6 +3,7 @@
 import { ACTION_ICONS } from "../shared/icons.js";
 import { STEP_UI, stepLabel, normalizeAction } from "./steps/index.js";
 import { esc } from "../shared/util.js";
+import { pageHead } from "../shared/head.js";
 import { fmtText } from "../shared/i18n.js";
 import { keyIcon, chipIcon, prettyCommand } from "../shared/commands.js";
 
@@ -48,7 +49,7 @@ export const actionEditorMixin = {
       : d.steps.length < MAX_STEPS ? `<button type="button" class="key addstep" data-stepadd><ha-icon icon="mdi:plus"></ha-icon><span>${t.stepAdd}</span></button>` : "";
     const msg = this._actMsg ? `<div class="ehint actmsg ${this._actMsg.bad ? "err" : ""}">${esc(this._actMsg.text)}</div>` : "";
     return `<div class="esec actedit actform" data-hub="${esc(h.id)}">
-      <div class="actformhead"><button type="button" class="mini txt" data-actback><ha-icon icon="mdi:arrow-left"></ha-icon>${t.actBack}</button><div class="etitle">${esc(d.name || t.actAdd)}</div></div>
+      ${pageHead(esc(d.name || t.actAdd), { back: { attr: "data-actback", label: t.actBack }, close: { attr: 'data-edit="off"', label: t.winClose } })}
       <div class="egrp">
         <label class="erow"><span>${t.actName}</span><input type="text" data-actname placeholder="${esc(t.actNamePh)}" value="${esc(d.name || "")}"></label>
         <div class="erow"><span>${t.actIcon}</span><button type="button" class="iconbtn" data-acticonopen aria-expanded="${open}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(cur ? t.iconNames?.[cur[0]] || cur[1] : "")}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button></div>${grid}

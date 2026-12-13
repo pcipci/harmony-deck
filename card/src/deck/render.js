@@ -3,6 +3,7 @@ import { RING_IB, esc } from "../shared/util.js";
 import { SKINS } from "../shared/skins.js";
 import { fmtText } from "../shared/i18n.js";
 import { roomIcon } from "../shared/icons.js";
+import { pageHead } from "../shared/head.js";
 
 export const renderMixin = {
   _rerender() {
@@ -58,7 +59,7 @@ export const renderMixin = {
     if (held) this.style.minHeight = `${held}px`;
     this.shadowRoot.innerHTML = `${this._style()}
       <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
-        ${this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
+        ${this._edit && this._editMode === "info" ? `<div class="edittool">${pageHead(this._edModeHtml(t), { close: { attr: 'data-edit="off"', label: t.winClose } })}</div>` : this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
           ${this._cancelAsk
             ? `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`
             : `<div class="editrow">${this._editMode === "profiles" || this._editMode === "info" ? "" : `<button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button>`}<button class="editdone" data-edit="off"><ha-icon icon="${this._editMode === "info" ? "mdi:close" : "mdi:check"}"></ha-icon><span>${this._editMode === "info" ? t.winClose : t.done}</span></button></div>`}</div>` : ""}
@@ -77,7 +78,7 @@ export const renderMixin = {
     }
     if (this._scrollRemote) {
       // Only once the layout is final: collapsed header, or a device remote, or collapsing is off.
-      const ready = this.shadowRoot.querySelector("section.collapsed") || this._mode() === "devices" || !this._collapseOn();
+      const ready = this.shadowRoot.querySelector("section.collapsed, section.cbs") || this._mode() === "devices" || !this._collapseOn();
       if (ready) { this._scrollRemote = false; requestAnimationFrame(() => this._scrollToRemote()); }
       else if (Date.now() - (this._scrollAt || 0) > 8000) this._scrollRemote = false;
     }
@@ -144,11 +145,15 @@ export const renderMixin = {
       ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>`
       : collapseBtn;
     // Tools (lock, profile, help, info, collapse) sit right in the row of the room tabs, apart from the device controls.
-    const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}</div>`;
+    const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit || !this._fsActive() ? "" : this._fsBtn(t)}</div>`;
     const top = `<div class="toprow${this._roomsOpen ? " ro" : ""}">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
     // Status chips only for what runs (Harmony activity, Fire TV, linked network devices); nothing runs = no chip line.
     const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
     const boxes = "";
+    // Compact status bar (option of this browser): one slim row while an activity runs.
+    if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
+      return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index });
+    }
     let body;
     if (this._edit || !hasDevices) {
       body = mode === "devices" ? this._devicesView(h, cur, t) : this._activitiesView(h, cur, busy, t, index);

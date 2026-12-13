@@ -1188,6 +1188,12 @@
   "fitSmallest": "Kleinste Größe",
   "swipeRows": "Aktivitäten und Apps seitlich wischen",
   "fitLocalNote": "Gilt nur für diesen Browser.",
+  "compactBar": "Kompakte Statuszeile, solange eine Aktivität läuft",
+  "cbarInfo": "Status und Geräte",
+  "cbarStarting": "startet …",
+  "cbarDevices": "{0} Geräte",
+  "fsEnter": "Vollbild",
+  "fsExit": "Vollbild beenden",
   "fitHintLead": "Seite zu lang?",
   "fitHintLink": "Tasten ausblenden oder kleiner stellen."
 }

@@ -180,13 +180,16 @@ export const devicesMixin = {
         this._rerender();
         return;
       }
+      const hh = this._hubs().find((x) => x.id === hub);
+      const cb = this._compactOn() && !!hh?.current && hh.current !== "PowerOff";
+      if (cb) this._cbSet("list", hub, false);
       const select = () => {
         this._device = { ...(this._device || {}), [hub]: b.dataset.dev };
-        if (this._collapseOn()) this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [hub]: true };
+        if (this._collapseOn() && !cb) this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [hub]: true };
         this._scrollRemote = true; this._scrollAt = Date.now();
         this._rerender();
       };
-      if (this._collapseOn()) this._animSection(hub, "collapse", select); else select();
+      if (this._collapseOn() && !cb) this._animSection(hub, "collapse", select); else select();
     }));
     root.querySelectorAll("[data-devclose]").forEach((b) => b.addEventListener("click", () => {
       const hub = b.dataset.devclose;

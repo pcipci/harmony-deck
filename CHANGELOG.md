@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.37.0
+
+### Added
+- **Compact bar** (Settings > Behaviour > This browser, off by default): while an activity runs, one slim row replaces the big status block. It shows the activity, a second line (running app, "starting", device count) and the buttons for status, off, help, settings and fullscreen. The arrow opens the status line, a tap on the name opens the activity list. A dot on the arrow marks hints and warnings.
+- **Fullscreen button** where the browser supports it (not on iPhone).
+- **One page header** (back, title, close) on the hub sub pages, the action editor and the device page of network control.
+
+### Notes
+- Favorites and profiles keep their old cancel buttons. Not tested on real devices.
+
 ## 0.36.0
 
 ### Added

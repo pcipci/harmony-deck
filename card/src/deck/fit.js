@@ -1,6 +1,6 @@
 // Size on this device (0.36): "fit to screen" and "swipe activities and apps sideways". Both are per browser
 // (localStorage), not part of the shared settings, because they depend on the screen in your hand.
-import { FIT_MINS, FIT_MODES, fitAvail, fitOverflows, fitScale } from "../shared/fit.js";
+import { FIT_MINS, FIT_MODES, fitAvail, fitKeep, fitNatural, fitOverflows, fitScale } from "../shared/fit.js";
 import { esc } from "../shared/util.js";
 
 const K_FIT = "harmony_deck_fit", K_MIN = "harmony_deck_fit_min", K_SWIPE = "harmony_deck_swipe", K_COMPACT = "harmony_deck_compact";
@@ -29,9 +29,12 @@ export const fitMixin = {
     const below = this._edit ? null : root.querySelector("section > .below, section > .fitbox");
     this._fitRO?.disconnect();
     if (!below) return;
+    // The markup is new: put the last scale on it at once, before measuring, so the card never shows at full size in between.
+    const keep = fitKeep(this._fitLast);
+    if (keep < 1) this._fitSet(below, keep, this._fitNat);
     this._fitMeasure(below);
     if (typeof ResizeObserver === "function") {
-      // Measuring always starts at full size, so the result depends only on width and content: the observer cannot loop.
+      // The full-size height is measured on a hidden copy, so the result depends only on width and content: the observer cannot loop.
       this._fitRO = this._fitRO || new ResizeObserver(() => this._fitSchedule());
       this._fitRO.observe(below);
     }
@@ -48,20 +51,37 @@ export const fitMixin = {
   _fitSet(below, s, natural) {
     const st = below.style;
     ["zoom", "transform", "transformOrigin", "width", "marginBottom"].forEach((k) => { st[k] = ""; });
+    below._fitS = s;
     if (s >= 0.995) return;
     if ("zoom" in document.documentElement.style) { st.zoom = String(s); return; }
     // Browsers without CSS zoom: scale and give back the room (height) and the width.
     st.transform = `scale(${s})`; st.transformOrigin = "top left"; st.width = `${100 / s}%`; st.marginBottom = `${(natural || 0) * (s - 1)}px`;
   },
 
+  // Height of the remote at full size, taken from a hidden copy: the visible one keeps its scale all the time.
+  _fitNatural(below) {
+    const cur = below._fitS || 1;
+    const rect = below.getBoundingClientRect();
+    let natural = 0;
+    try {
+      const copy = below.cloneNode(true);
+      copy.removeAttribute("style");
+      copy.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:${rect.width}px;`;
+      below.insertAdjacentElement("afterend", copy);
+      natural = copy.offsetHeight;
+      copy.remove();
+    } catch (e) { natural = 0; }
+    return natural > 0 ? natural : fitNatural(rect.height, cur);
+  },
+
   _fitMeasure(below) {
-    this._fitSet(below, 1);
-    const natural = below.offsetHeight;
+    const natural = this._fitNatural(below);
     const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
     // The remote starts right below the Home Assistant header (the card scrolls it there); keep a little air at the bottom.
     const avail = fitAvail(window.innerHeight, hdr, this._fsActive());
     const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
-    this._fitSet(below, scale, natural);
+    this._fitLast = scale; this._fitNat = natural;
+    if (below._fitS !== scale) this._fitSet(below, scale, natural);
     this.shadowRoot.querySelector(".fithint")?.remove();
     // The height as shown: wider columns after scaling often need fewer rows than natural * scale.
     if (fitOverflows(below.getBoundingClientRect().height, avail)) {

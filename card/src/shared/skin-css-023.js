@@ -155,6 +155,16 @@ export const SKIN_CSS_023 = `
       ${on(P, PBTN)} { border: none !important; border-radius: var(--pr, 52% 48% 54% 46% / 56% 50% 50% 44%) !important; color: #2b3032; text-shadow: 0 1px 0 rgba(255,255,255,.45);
         background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4) !important;
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 4px 7px rgba(0,0,0,.5) !important; }
+      /* settings > hub overview: wide pebbles, each one a little different, no hollow around them */
+      ${P} .hubrow { --pr: 44px 70px 38px 62px / 30px 34px 28px 36px; padding: 10px 26px 10px 22px; min-height: 58px; }
+      ${P} .hubrow:nth-child(4n+2) { --pr: 66px 40px 72px 36px / 32px 28px 36px 30px; }
+      ${P} .hubrow:nth-child(4n+3) { --pr: 38px 64px 52px 74px / 36px 30px 32px 34px; }
+      ${P} .hubrow:nth-child(4n+4) { --pr: 72px 48px 40px 60px / 28px 34px 30px 36px; }
+      ${P} .edittool > .phead .phtitle { color: #12302f; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+      ${P} .hlink.hsel { --pr: 30px 44px 26px 40px / 22px 24px 20px 24px; min-width: 190px; padding: 6px 22px 6px 18px; justify-content: center; }
+      ${P} .hlink.hsel i { opacity: 1; font-size: 1.1em; margin-left: 2px; }
+      ${P} .hlink.hsel :is(select, i) { color: #2b3032 !important; text-shadow: 0 1px 0 rgba(255,255,255,.45); }
+      ${P} .hubrow small { opacity: .8; } ${P} .hubrow i { color: #2b3032 !important; opacity: .75; text-shadow: none; }
       ${on(P, PBTN.map((s) => `${s} :is(span, small, b, ha-icon)`))} { color: #2b3032 !important; }
       ${on(P, [...PRIMARY, ".etabs button.sel", ".favkind button.sel", ".pitem.on", ".profrow.act"])} { --s1: #8fa9a8; --s2: #55706f; color: #e4fbf8 !important; text-shadow: 0 0 8px rgba(70,220,205,.6) !important;
         box-shadow: inset 0 2px 3px rgba(255,255,255,.25), inset 0 -4px 8px rgba(0,0,0,.45), 0 3px 5px rgba(0,0,0,.5), 0 0 14px rgba(60,200,190,.35) !important; }

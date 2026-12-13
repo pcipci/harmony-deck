@@ -233,6 +233,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.38.0
+Kompaktzeile ohne Aufblitzen, Tipp auf die Zeile klappt die Aktivitätenliste auf und zu, Vollbildknopf auch in der normalen Zeile, gleiche Kopfzeile für Favoriten, Profile und Info, saubere Hub-Listenzeilen und Auswahlfeld im Hilfefenster in allen Skins.
+
 ### 0.37.0
 Einstellungen > Bedienung > Dieser Browser: Kompaktzeile (eine schmale Zeile statt des großen Status-Blocks, mit Pfeil für die Statuszeile und Punkt für Warnungen), Vollbildknopf, wo unterstützt, und eine einheitliche Kopfzeile (zurück, Titel, schließen) auf Unterseiten.
 

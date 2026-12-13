@@ -235,6 +235,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.38.0
+Compact bar without flashing, tap on the row opens and closes the activity list, fullscreen button also in the normal tool row, same page header for favorites, profiles and info, and cleaner hub list rows and help window selector in all skins.
+
 ### 0.37.0
 Settings > Behaviour > This browser: compact bar (one slim row instead of the big status block, with an arrow for the status line and a dot for warnings), a fullscreen button where supported, and one common page header (back, title, close) on sub pages.
 

@@ -22,7 +22,7 @@ export const SKIN_CSS = `
       ${T} { --hr-fire: #3dff6b; --hr-danger: #3dff6b; }
       ${T} * { text-shadow: -1px 0 rgba(255,60,60,.4), 1px 0 rgba(60,140,255,.4), 0 0 6px rgba(61,255,107,.5); letter-spacing: .02em; }
       ${T} ha-icon { filter: drop-shadow(0 0 4px rgba(61,255,107,.7)); }
-      ${T} .key, ${T} .tile, ${T} .rocker, ${T} .seg, ${T} button { border: 1px solid #1fa63f; background-image: none;
+      ${T} .key, ${T} .tile, ${T} .rocker, ${T} .seg, ${T} button, ${T} .hlink.hsel { border: 1px solid #1fa63f; background-image: none;
         box-shadow: 0 0 8px rgba(61,255,107,.25), inset 0 0 8px rgba(61,255,107,.10); }
       ${T} .key { border-radius: 0; }
       ${T} .key.color { box-shadow: 0 0 10px currentColor; }

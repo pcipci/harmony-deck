@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.37.0";
+  var VERSION = "0.38.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1648,6 +1648,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   }
   var fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
   var fitAvail = (innerHeight, header, fullscreen) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28);
+  var fitNatural = (shown, scale) => shown > 0 && scale > 0 && scale <= 1 ? shown / scale : 0;
+  var fitKeep = (last) => last > 0 && last < 0.995 ? Math.min(1, last) : 1;
 
   // src/deck/fit.js
   var K_FIT = "harmony_deck_fit";
@@ -1697,6 +1699,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const below = this._edit ? null : root.querySelector("section > .below, section > .fitbox");
       this._fitRO?.disconnect();
       if (!below) return;
+      const keep = fitKeep(this._fitLast);
+      if (keep < 1) this._fitSet(below, keep, this._fitNat);
       this._fitMeasure(below);
       if (typeof ResizeObserver === "function") {
         this._fitRO = this._fitRO || new ResizeObserver(() => this._fitSchedule());
@@ -1715,6 +1719,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ["zoom", "transform", "transformOrigin", "width", "marginBottom"].forEach((k) => {
         st[k] = "";
       });
+      below._fitS = s;
       if (s >= 0.995) return;
       if ("zoom" in document.documentElement.style) {
         st.zoom = String(s);
@@ -1725,13 +1730,31 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       st.width = `${100 / s}%`;
       st.marginBottom = `${(natural || 0) * (s - 1)}px`;
     },
+    // Height of the remote at full size, taken from a hidden copy: the visible one keeps its scale all the time.
+    _fitNatural(below) {
+      const cur = below._fitS || 1;
+      const rect = below.getBoundingClientRect();
+      let natural = 0;
+      try {
+        const copy = below.cloneNode(true);
+        copy.removeAttribute("style");
+        copy.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;width:${rect.width}px;`;
+        below.insertAdjacentElement("afterend", copy);
+        natural = copy.offsetHeight;
+        copy.remove();
+      } catch (e) {
+        natural = 0;
+      }
+      return natural > 0 ? natural : fitNatural(rect.height, cur);
+    },
     _fitMeasure(below) {
-      this._fitSet(below, 1);
-      const natural = below.offsetHeight;
+      const natural = this._fitNatural(below);
       const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
       const avail = fitAvail(window.innerHeight, hdr, this._fsActive());
       const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
-      this._fitSet(below, scale, natural);
+      this._fitLast = scale;
+      this._fitNat = natural;
+      if (below._fitS !== scale) this._fitSet(below, scale, natural);
       this.shadowRoot.querySelector(".fithint")?.remove();
       if (fitOverflows(below.getBoundingClientRect().height, avail)) {
         const t = this._t();
@@ -1857,6 +1880,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
         const kind = b.dataset.cbtoggle, hub = b.dataset.hub;
         this._cbSet(kind, hub, !this._cbOpen(kind, hub));
+        this._rerender();
+      }));
+      root.querySelectorAll(".cbar").forEach((bar) => bar.addEventListener("click", (e) => {
+        if (e.target.closest("button, a, input, select, .lockmark")) return;
+        const hub = bar.querySelector("[data-cbtoggle=list]")?.dataset.hub;
+        if (!hub) return;
+        this._cbSet("list", hub, !this._cbOpen("list", hub));
         this._rerender();
       }));
       root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => this._fsToggle()));
@@ -3827,7 +3857,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const all = visible.length && !edit ? `<button class="helpall" title="${t.helpAll}" data-helpall="${esc(h.id)}" data-act="${esc(act)}"><ha-icon icon="mdi:power"></ha-icon><span>${t.helpAll}</span></button>` : "";
       const lm = this._layoutMode(h.id, act);
       const foot = this._config.compact ? "" : `<div class="hfoot"><button class="hlink ${edit ? "on" : ""}" data-helpedit="${esc(h.id)}"><ha-icon icon="mdi:tune-variant"></ha-icon><span>${edit ? t.helpDone : t.helpAdjust}</span></button>
-      ${act === h.current ? `<label class="hlink"><span>${t.layoutMode}</span><select data-layoutmode data-hub="${esc(h.id)}" data-act="${esc(act)}">${[["auto", t.layoutAuto], ["remote", t.layoutRemote], ["keypad", t.layoutKeypad]].map(([k, v]) => `<option value="${k}" ${k === lm ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>` : ""}</div>`;
+      ${act === h.current ? `<label class="hlink hsel"><span>${t.layoutMode}</span><select data-layoutmode data-hub="${esc(h.id)}" data-act="${esc(act)}">${[["auto", t.layoutAuto], ["remote", t.layoutRemote], ["keypad", t.layoutKeypad]].map(([k, v]) => `<option value="${k}" ${k === lm ? "selected" : ""}>${esc(v)}</option>`).join("")}</select><i aria-hidden="true">&#9662;</i></label>` : ""}</div>`;
       const none = manual.length && !edit && this._settings().helpManual ? `<div class="hint nocl">${fmtText(t.helpManual, [manual.join(", ")])}</div>` : "";
       return `<div class="helpbox"><div class="htitle">${t.helpTitle}</div>${cards ? `<div class="hlist">${cards}</div>${cards.includes("viadirect") ? `<div class="hint nocl dleg"><ha-icon icon="mdi:lan-connect"></ha-icon><span>${esc(t.helpDirectLegend)}</span></div>` : ""}${all}` : `<div class="hint">${t.helpNone}</div>`}${none}${foot}</div>`;
     },
@@ -6034,8 +6064,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (held) this.style.minHeight = `${held}px`;
       this.shadowRoot.innerHTML = `${this._style()}
       <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
-        ${this._edit && this._editMode === "info" ? `<div class="edittool">${pageHead(this._edModeHtml(t), { close: { attr: 'data-edit="off"', label: t.winClose } })}</div>` : this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
-          ${this._cancelAsk ? `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>` : `<div class="editrow">${this._editMode === "profiles" || this._editMode === "info" ? "" : `<button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button>`}<button class="editdone" data-edit="off"><ha-icon icon="${this._editMode === "info" ? "mdi:close" : "mdi:check"}"></ha-icon><span>${this._editMode === "info" ? t.winClose : t.done}</span></button></div>`}</div>` : ""}
+        ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
       this._bind();
@@ -6063,6 +6092,20 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           requestAnimationFrame(() => this._scrollToRemote());
         } else if (Date.now() - (this._scrollAt || 0) > 8e3) this._scrollRemote = false;
       }
+    },
+    // Header of the edit pages. Info, favorites and profiles use the shared page header (back = discard where the mode has it, close = done);
+    // the other edit modes keep the cancel / done row.
+    _editTool(t) {
+      if (!this._edit) return "";
+      const m = this._editMode;
+      const askRow = `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`;
+      if (m === "info" || m === "favs" || m === "profiles") {
+        const back = m === "favs" ? { attr: 'data-edit="cancel"', label: t.cancelTip } : void 0;
+        const close = { attr: 'data-edit="off"', label: m === "favs" ? t.done : t.winClose };
+        return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
+      }
+      return `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
+          ${this._cancelAsk ? askRow : `<div class="editrow"><button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button><button class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${t.done}</span></button></div>`}</div>`;
     },
     // To the very start of the remote (below the Home Assistant header, see scroll-margin-top in the style).
     _scrollToRemote() {
@@ -6148,7 +6191,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const parts = this._statusParts(h, t, cur, busy);
       const collapsedNow = !this._edit && !compact && !!openNow && !!this._hdrCollapsed?.[h.id];
       const toggleBtn = this._edit || compact ? "" : collapsedNow ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>` : collapseBtn;
-      const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit || !this._fsActive() ? "" : this._fsBtn(t)}</div>`;
+      const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
       const top = `<div class="toprow${this._roomsOpen ? " ro" : ""}">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
       const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
       const boxes = "";
@@ -6600,7 +6643,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ["setup", t.setupTitle, fmtText(t.hubSetupInfo, [acts.length, own])],
           ["src", t.srcTitle, fmtText(t.hubSrcInfo, [src, (this._info?.diagnostics?.sources || []).length])]
         ];
-        return `<div class="esec" data-t="misc"><div class="hubrows">${rows.map(([k, title, info]) => `<button type="button" class="hubrow" data-hubsub="${k}"><span><b>${esc(title)}</b><small>${esc(info)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div></div>`;
+        return `<div class="hubsec" data-t="misc"><div class="hubrows">${rows.map(([k, title, info]) => `<button type="button" class="hubrow" data-hubsub="${k}"><span><b>${esc(title)}</b><small>${esc(info)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div></div>`;
       }
       const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle };
       const disp = () => `<div class="esec" data-t="misc">${this._grp("", `
@@ -7045,7 +7088,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var LAMPS_V = lamps(true);
   var SURF = [".panel", ".infopanel", ".infoitem", ".infohead", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
   var FIELD = ["select", "input[type=text]", "input[type=number]", "input:not([type])", ".psearch", ".entpick", ".picker", ".inp"];
-  var BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editdone", ".editcancel", ".profchip", ".infobtn", ".golink", ".nettab", ".hlink", ".fchip", ".kbchip", ".pchk", ".helpall", ".addact", ".chk", ".mini.txt", ".mentry", ".profrow"];
+  var BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editdone", ".editcancel", ".profchip", ".infobtn", ".golink", ".nettab", ".hlink", ".fchip", ".kbchip", ".pchk", ".helpall", ".addact", ".chk", ".mini.txt", ".mentry", ".profrow", ".hubrow"];
   var SKIN_CSS_020 = `
       /* ---------- Glas: dark acrylic plates, a lamp behind each plate lights it from an uneven spot ---------- */
       ${G} { --gl-green: #35f08a; --gl-blue: #4aa8ff; --gl-red: #ff6a5a; --gl-amber: #ffb340; --gl-violet: #9b7bff; --gl-rest: #aab6bf; --gl-base: rgba(14,20,26,.78); --gc: var(--gl-press, var(--gl-blue)); --gi: #fff; --k: 0;
@@ -7435,6 +7478,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${on2(P, PBTN)} { border: none !important; border-radius: var(--pr, 52% 48% 54% 46% / 56% 50% 50% 44%) !important; color: #2b3032; text-shadow: 0 1px 0 rgba(255,255,255,.45);
         background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4) !important;
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 4px 7px rgba(0,0,0,.5) !important; }
+      /* settings > hub overview: wide pebbles, each one a little different, no hollow around them */
+      ${P} .hubrow { --pr: 44px 70px 38px 62px / 30px 34px 28px 36px; padding: 10px 26px 10px 22px; min-height: 58px; }
+      ${P} .hubrow:nth-child(4n+2) { --pr: 66px 40px 72px 36px / 32px 28px 36px 30px; }
+      ${P} .hubrow:nth-child(4n+3) { --pr: 38px 64px 52px 74px / 36px 30px 32px 34px; }
+      ${P} .hubrow:nth-child(4n+4) { --pr: 72px 48px 40px 60px / 28px 34px 30px 36px; }
+      ${P} .edittool > .phead .phtitle { color: #12302f; text-shadow: 0 1px 0 rgba(255,255,255,.4); }
+      ${P} .hlink.hsel { --pr: 30px 44px 26px 40px / 22px 24px 20px 24px; min-width: 190px; padding: 6px 22px 6px 18px; justify-content: center; }
+      ${P} .hlink.hsel i { opacity: 1; font-size: 1.1em; margin-left: 2px; }
+      ${P} .hlink.hsel :is(select, i) { color: #2b3032 !important; text-shadow: 0 1px 0 rgba(255,255,255,.45); }
+      ${P} .hubrow small { opacity: .8; } ${P} .hubrow i { color: #2b3032 !important; opacity: .75; text-shadow: none; }
       ${on2(P, PBTN.map((s) => `${s} :is(span, small, b, ha-icon)`))} { color: #2b3032 !important; }
       ${on2(P, [...PRIMARY2, ".etabs button.sel", ".favkind button.sel", ".pitem.on", ".profrow.act"])} { --s1: #8fa9a8; --s2: #55706f; color: #e4fbf8 !important; text-shadow: 0 0 8px rgba(70,220,205,.6) !important;
         box-shadow: inset 0 2px 3px rgba(255,255,255,.25), inset 0 -4px 8px rgba(0,0,0,.45), 0 3px 5px rgba(0,0,0,.5), 0 0 14px rgba(60,200,190,.35) !important; }
@@ -7784,7 +7837,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${T} { --hr-fire: #3dff6b; --hr-danger: #3dff6b; }
       ${T} * { text-shadow: -1px 0 rgba(255,60,60,.4), 1px 0 rgba(60,140,255,.4), 0 0 6px rgba(61,255,107,.5); letter-spacing: .02em; }
       ${T} ha-icon { filter: drop-shadow(0 0 4px rgba(61,255,107,.7)); }
-      ${T} .key, ${T} .tile, ${T} .rocker, ${T} .seg, ${T} button { border: 1px solid #1fa63f; background-image: none;
+      ${T} .key, ${T} .tile, ${T} .rocker, ${T} .seg, ${T} button, ${T} .hlink.hsel { border: 1px solid #1fa63f; background-image: none;
         box-shadow: 0 0 8px rgba(61,255,107,.25), inset 0 0 8px rgba(61,255,107,.10); }
       ${T} .key { border-radius: 0; }
       ${T} .key.color { box-shadow: 0 0 10px currentColor; }
@@ -8038,7 +8091,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         background-color: #0a0724; background-image: radial-gradient(ellipse 70% 45% at 20% 22%, rgba(255,40,20,.85), rgba(255,210,20,.75) 30%, rgba(25,210,110,.6) 55%, rgba(25,90,255,.45) 78%, transparent 100%), radial-gradient(ellipse 60% 40% at 85% 62%, rgba(255,150,20,.7), rgba(40,220,120,.55) 50%, rgba(30,70,230,.45) 80%, transparent 100%), radial-gradient(ellipse 60% 30% at 30% 92%, rgba(255,60,40,.55), rgba(255,200,30,.4) 45%, transparent 100%); --hr-fire: #ff3a2a; --hr-danger: #ff3a2a; }
       ${W2} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
       ${W2} .esub, ${W2} .etitle, ${W2} .sub, ${W2} .blabel, ${W2} .dname, ${W2} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
-      ${W2} .tile, ${W2} .key, ${W2} .rocker, ${W2} .seg, ${W2} button { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
+      ${W2} .tile, ${W2} .key, ${W2} .rocker, ${W2} .seg, ${W2} button, ${W2} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
       ${W2} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
       ${W2} .tile ha-icon, ${W2} .tile.dev ha-icon { color: #6fd0c0 !important; }
       ${W2} .tile:not(.off) ha-icon { display: none; }
@@ -8202,7 +8255,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${N}::after { content: ""; position: absolute; left: 0; right: 0; top: -20%; height: 24px; pointer-events: none; z-index: 6; background: linear-gradient(180deg, transparent, rgba(255,176,0,.035), transparent); animation: nxrefresh 9s linear infinite; }
       ${N} * { text-shadow: 0 0 5px rgba(255,176,0,.45); }
       ${N} ha-icon { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); }
-      ${N} .tile, ${N} .key, ${N} .rocker, ${N} button { border: 1px solid #7a5200; border-radius: 0; background-image: none; color: #ffb000; }
+      ${N} .tile, ${N} .key, ${N} .rocker, ${N} button, ${N} .hlink.hsel { border: 1px solid #7a5200; border-radius: 0; background-image: none; color: #ffb000; }
       ${N} .key { background: linear-gradient(#2a1b00, #120a00); box-shadow: 0 2px 0 #3a2600, 0 3px 4px #000; transition: transform .1s, box-shadow .1s; }
       ${N} .key.sel:not(.mute), ${N} .key.on:not(.mute), ${N} .key.muted, ${N} .ic-row.on, ${N} .appcell.svc.on, ${N} .key.lit, ${N} .key:active { background: #0d0700 !important; border-color: #ffb000; color: #ffc840; transform: translateY(2px); box-shadow: inset 0 2px 6px #000, 0 0 8px rgba(255,176,0,.5); }
       ${N} .appcell.svc { --c: #120a00 !important; --fg: #ffb000 !important; border: 1px solid #7a5200; }
@@ -8538,7 +8591,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .kbchip { display: inline-flex; align-items: center; gap: 3px; margin: 0 6px 4px 0; padding: 2px 8px; border-radius: 999px; background: var(--hr-tile-bg); } .kbchip ha-icon { --mdc-icon-size: 14px; color: var(--hr-accent); } .kbnone { color: var(--hr-muted); }
       @container (max-width: 560px) { .nettab thead { display: none; } .nettab, .nettab tbody, .nettab tr, .nettab td { display: block; } .nettab tr { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--hr-muted) 30%, transparent); } .nettab td { border: 0; padding: 2px 4px; } .nettab td[data-l]::before { content: attr(data-l) ": "; color: var(--hr-muted); } .nettab td.ndev::before { content: none; } }
       .et-look [data-t]:not([data-t="look"]), .et-behave [data-t]:not([data-t="behave"]), .et-acts [data-t]:not([data-t="acts"]), .et-devs [data-t]:not([data-t="devs"]), .et-fire [data-t]:not([data-t="fire"]), .et-dd [data-t]:not([data-t="dd"]), .et-misc [data-t]:not([data-t="misc"]), .et-info [data-t]:not([data-t="info"]) { display: none; }
-      .hubrows { display: flex; flex-direction: column; gap: 8px; } .hubrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; border: none; border-radius: 12px; padding: 10px 14px; min-height: 52px; background: var(--hr-tile-bg); color: var(--hr-text); cursor: pointer; } .hubrow > span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .hubrow b { font-weight: 600; } .hubrow small { color: var(--hr-muted); font-size: 0.8em; overflow-wrap: anywhere; } .hubrow i { font-style: normal; font-size: 1.4em; color: var(--hr-muted); }
+      .hubrows { display: flex; flex-direction: column; gap: 8px; } .hubrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; border: 1px solid color-mix(in srgb, var(--hr-text) 12%, transparent); border-radius: 12px; padding: 10px 14px; min-height: 52px; background: color-mix(in srgb, var(--hr-text) 7%, var(--hr-tile-bg)); color: var(--hr-text); cursor: pointer; } .hubrow > span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .hubrow b { font-weight: 600; } .hubrow small { color: var(--hr-muted); font-size: 0.8em; overflow-wrap: anywhere; } .hubrow i { font-style: normal; font-size: 1.4em; color: var(--hr-muted); }
       .hubsub details.esec > summary.etitle { display: none; } .hubmore { display: block; width: 100%; box-sizing: border-box; min-height: 40px; margin: 6px 0; padding: 8px 12px; font: inherit; border-radius: 12px; border: 1px dashed var(--divider-color, #666); background: none; color: var(--hr-muted); cursor: pointer; }
       ha-card:not(.ed).hl-auto .block.dkeys > .dname, ha-card:not(.ed).hl-auto .block.favs > .dname, ha-card:not(.ed).hl-auto .block.actions > .dname { display: none; }
       ha-card:not(.ed).hl-never .block > .dname { display: none; }
@@ -8733,6 +8786,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .cbar .bbtns { display: flex; align-items: center; flex: none; gap: 4px; } .cbar .bbtns .ib { width: 34px; height: 34px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 20px; }
       @container (max-width: 430px) { .cbar .bbtns { gap: 2px; } .cbar .bbtns .ib { width: 30px; height: 30px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 18px; } .cmain { gap: 6px; padding: 4px; } .cbar { gap: 2px; padding-left: 2px; } }
       .ib.cinfo { position: relative; } .ib.cinfo .cdot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 5px var(--gc); } .ib.cinfo.sev-r { --gc: #e53935; } .ib.cinfo.sev-o { --gc: #fb8c00; } .ib.cinfo.sev-b { --gc: var(--hr-accent); }
+      section.cbs .grid > .tile.off { display: none; }
       section.cbs { display: flex; flex-direction: column; gap: 14px; } section.cbs > .hdr { display: flex; flex-direction: column; gap: 8px; } section.cbs > .hdr > .bar { margin: 0; }
       :host(:fullscreen) { box-sizing: border-box; overflow: auto; padding: 8px; background: var(--primary-background-color, var(--card-background-color, #111)); }
       .ib.gear.sev-r { --gc: #e53935; } .ib.gear.sev-o { --gc: #fb8c00; } .ib.gear.sev-b { --gc: var(--hr-accent); }
@@ -8768,6 +8822,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .hfoot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
       .hlink { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; color: var(--hr-muted); font: inherit; font-size: 0.82em; cursor: pointer; padding: 4px 2px; } .hlink ha-icon { --mdc-icon-size: 18px; } .hlink.on { color: var(--hr-accent); }
       .hlink select { font: inherit; font-size: 1em; padding: 3px 6px; border-radius: 8px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); }
+      .hlink.hsel { position: relative; gap: 6px; padding-right: 10px; } .hlink.hsel > span { color: var(--hr-muted); } .hlink.hsel select { appearance: none; -webkit-appearance: none; font: inherit; font-weight: 600; background: transparent !important; border: none !important; border-radius: 0 !important; box-shadow: none !important; color: inherit !important; padding: 0 2px 0 0; margin: 0; cursor: pointer; outline-offset: 4px; } .hlink.hsel select option { color: initial; background: initial; } .hlink.hsel i { font-style: normal; font-size: 0.9em; line-height: 1; opacity: .7; pointer-events: none; }
       .hrow.dim { opacity: 0.55; } .hsw { display: inline-flex; flex: none; }
       .hsw input { position: absolute; opacity: 0; width: 0; height: 0; } .hsw i { width: 38px; height: 22px; border-radius: 11px; background: var(--hr-key-bg); position: relative; transition: background .15s; }
       .hsw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--hr-muted); transition: transform .15s, background .15s; }

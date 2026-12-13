@@ -57,6 +57,14 @@ export const cbarMixin = {
       this._cbSet(kind, hub, !this._cbOpen(kind, hub));
       this._rerender();
     }));
+    // A tap on the free area of the row (not on one of its buttons) folds the activity list open / closed.
+    root.querySelectorAll(".cbar").forEach((bar) => bar.addEventListener("click", (e) => {
+      if (e.target.closest("button, a, input, select, .lockmark")) return;
+      const hub = bar.querySelector("[data-cbtoggle=list]")?.dataset.hub;
+      if (!hub) return;
+      this._cbSet("list", hub, !this._cbOpen("list", hub));
+      this._rerender();
+    }));
     root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => this._fsToggle()));
   },
 

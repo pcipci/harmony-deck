@@ -23,7 +23,7 @@ export const SKIN_CSS_NEW = `
         background-color: #0a0724; background-image: radial-gradient(ellipse 70% 45% at 20% 22%, rgba(255,40,20,.85), rgba(255,210,20,.75) 30%, rgba(25,210,110,.6) 55%, rgba(25,90,255,.45) 78%, transparent 100%), radial-gradient(ellipse 60% 40% at 85% 62%, rgba(255,150,20,.7), rgba(40,220,120,.55) 50%, rgba(30,70,230,.45) 80%, transparent 100%), radial-gradient(ellipse 60% 30% at 30% 92%, rgba(255,60,40,.55), rgba(255,200,30,.4) 45%, transparent 100%); --hr-fire: #ff3a2a; --hr-danger: #ff3a2a; }
       ${W} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
       ${W} .esub, ${W} .etitle, ${W} .sub, ${W} .blabel, ${W} .dname, ${W} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
-      ${W} .tile, ${W} .key, ${W} .rocker, ${W} .seg, ${W} button { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
+      ${W} .tile, ${W} .key, ${W} .rocker, ${W} .seg, ${W} button, ${W} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
       ${W} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
       ${W} .tile ha-icon, ${W} .tile.dev ha-icon { color: #6fd0c0 !important; }
       ${W} .tile:not(.off) ha-icon { display: none; }
@@ -187,7 +187,7 @@ export const SKIN_CSS_NEW = `
       ${N}::after { content: ""; position: absolute; left: 0; right: 0; top: -20%; height: 24px; pointer-events: none; z-index: 6; background: linear-gradient(180deg, transparent, rgba(255,176,0,.035), transparent); animation: nxrefresh 9s linear infinite; }
       ${N} * { text-shadow: 0 0 5px rgba(255,176,0,.45); }
       ${N} ha-icon { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); }
-      ${N} .tile, ${N} .key, ${N} .rocker, ${N} button { border: 1px solid #7a5200; border-radius: 0; background-image: none; color: #ffb000; }
+      ${N} .tile, ${N} .key, ${N} .rocker, ${N} button, ${N} .hlink.hsel { border: 1px solid #7a5200; border-radius: 0; background-image: none; color: #ffb000; }
       ${N} .key { background: linear-gradient(#2a1b00, #120a00); box-shadow: 0 2px 0 #3a2600, 0 3px 4px #000; transition: transform .1s, box-shadow .1s; }
       ${N} .key.sel:not(.mute), ${N} .key.on:not(.mute), ${N} .key.muted, ${N} .ic-row.on, ${N} .appcell.svc.on, ${N} .key.lit, ${N} .key:active { background: #0d0700 !important; border-color: #ffb000; color: #ffc840; transform: translateY(2px); box-shadow: inset 0 2px 6px #000, 0 0 8px rgba(255,176,0,.5); }
       ${N} .appcell.svc { --c: #120a00 !important; --fg: #ffb000 !important; border: 1px solid #7a5200; }

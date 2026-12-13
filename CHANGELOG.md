@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.38.0
+
+### Changed
+- **Compact bar:** the remote no longer flashes at full size when the list opens or closes; a tap on the free area of the row opens and closes the activity list; the "all off" row is hidden while the compact bar is shown.
+- **Fullscreen button** is now also in the normal tool row where the browser supports it.
+- **Favorites, profiles and info** use the same page header (back, title, close) as the other sub pages.
+- **Skins:** the Settings > Hub list rows follow each skin's button style (stones in Pebble, no extra frame); the "Display" selector in the help window is one clean control in all skins.
+
+### Notes
+- Not tested on real devices.
+
 ## 0.37.0
 
 ### Added

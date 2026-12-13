@@ -59,10 +59,7 @@ export const renderMixin = {
     if (held) this.style.minHeight = `${held}px`;
     this.shadowRoot.innerHTML = `${this._style()}
       <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
-        ${this._edit && this._editMode === "info" ? `<div class="edittool">${pageHead(this._edModeHtml(t), { close: { attr: 'data-edit="off"', label: t.winClose } })}</div>` : this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
-          ${this._cancelAsk
-            ? `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`
-            : `<div class="editrow">${this._editMode === "profiles" || this._editMode === "info" ? "" : `<button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button>`}<button class="editdone" data-edit="off"><ha-icon icon="${this._editMode === "info" ? "mdi:close" : "mdi:check"}"></ha-icon><span>${this._editMode === "info" ? t.winClose : t.done}</span></button></div>`}</div>` : ""}
+        ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
     this._bind();
@@ -82,6 +79,22 @@ export const renderMixin = {
       if (ready) { this._scrollRemote = false; requestAnimationFrame(() => this._scrollToRemote()); }
       else if (Date.now() - (this._scrollAt || 0) > 8000) this._scrollRemote = false;
     }
+  },
+
+  // Header of the edit pages. Info, favorites and profiles use the shared page header (back = discard where the mode has it, close = done);
+  // the other edit modes keep the cancel / done row.
+  _editTool(t) {
+    if (!this._edit) return "";
+    const m = this._editMode;
+    const askRow = `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`;
+    if (m === "info" || m === "favs" || m === "profiles") {
+      const back = m === "favs" ? { attr: 'data-edit="cancel"', label: t.cancelTip } : undefined;
+      const close = { attr: 'data-edit="off"', label: m === "favs" ? t.done : t.winClose };
+      return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
+    }
+    return `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
+          ${this._cancelAsk ? askRow
+            : `<div class="editrow"><button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button><button class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${t.done}</span></button></div>`}</div>`;
   },
 
   // To the very start of the remote (below the Home Assistant header, see scroll-margin-top in the style).
@@ -145,7 +158,7 @@ export const renderMixin = {
       ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>`
       : collapseBtn;
     // Tools (lock, profile, help, info, collapse) sit right in the row of the room tabs, apart from the device controls.
-    const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit || !this._fsActive() ? "" : this._fsBtn(t)}</div>`;
+    const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
     const top = `<div class="toprow${this._roomsOpen ? " ro" : ""}">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
     // Status chips only for what runs (Harmony activity, Fire TV, linked network devices); nothing runs = no chip line.
     const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";

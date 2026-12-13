@@ -851,7 +851,8 @@
     "conn": "Connection",
     "fireAct": "In activities",
     "colorKeys": "Colour keys",
-    "actions": "Actions"
+    "actions": "Actions",
+    "device": "This browser"
   },
   "hideKeys": "Hide keys",
   "hideEditHint": "Tap keys that should no longer appear for this device (eye). They disappear in the device view and in the remotes of the activities. This is not the lock: tap again to bring them back. Whole groups (cross, volume, playback …) are switched off above the keys.",
@@ -1181,5 +1182,12 @@
   "kSecName": "Name of the section",
   "kHideTitle": "Hide title",
   "kResetSec": "Reset section",
-  "kResetDev": "Reset device"
+  "kResetDev": "Reset device",
+  "fitSize": "Size on this device",
+  "fitAuto": "Fit automatically",
+  "fitSmallest": "Smallest size",
+  "swipeRows": "Swipe activities and apps sideways",
+  "fitLocalNote": "Applies to this browser only.",
+  "fitHintLead": "Page too long?",
+  "fitHintLink": "Hide keys or make it smaller."
 }

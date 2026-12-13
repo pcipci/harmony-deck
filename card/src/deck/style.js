@@ -630,6 +630,17 @@ export const styleMixin = {
       @keyframes pulse { 50% { opacity: 0.55; } }
       @media (max-width: 420px) { .tile { min-height: 74px; } .panel { --c1: 56px; --c3: 56px; gap: 6px; } .panel.mid3 { --c3: 66px; } .panel.wide3 { --c3: 78px; } }
       .hubwarn { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--hr-tile-radius, 12px); font-size: 13px; background: color-mix(in srgb, var(--hr-accent, #ff9800) 16%, transparent); border: 1px solid color-mix(in srgb, var(--hr-accent, #ff9800) 55%, transparent); color: var(--hr-text, inherit); } .hubwarn ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent, #ff9800); flex: none; }
+      .fitbox { display: flex; flex-direction: column; gap: 14px; }
+      .fithint { grid-column: 1 / -1; text-align: center; font-size: 12px; line-height: 1.4; color: var(--hr-muted); padding: 0 8px; }
+      .fithint .fitlink { border: none; background: none; padding: 0; margin: 0; min-height: 0; font: inherit; color: var(--hr-accent); text-decoration: underline; cursor: pointer; }
+      @container (max-width: 899px) {
+        ha-card.hswipe[data-skin] .grid, ha-card.hswipe[data-skin] .cells.appcells { display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; overflow-x: auto; overflow-y: hidden; padding: 6px 2px; margin: -6px -2px; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity; user-select: none; -webkit-user-select: none;
+          -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent 100%); }
+        ha-card.hswipe[data-skin] .grid::-webkit-scrollbar, ha-card.hswipe[data-skin] .cells.appcells::-webkit-scrollbar { display: none; }
+        ha-card.hswipe[data-skin] .grid.dragging, ha-card.hswipe[data-skin] .cells.appcells.dragging { scroll-snap-type: none; cursor: grabbing; }
+        ha-card.hswipe[data-skin] .grid > *, ha-card.hswipe[data-skin] .cells.appcells > * { flex: 0 0 auto !important; grid-column: auto !important; min-width: 84px; scroll-snap-align: start; }
+        ha-card.hswipe[data-skin] .grid .tile { flex-direction: column; min-height: 64px; padding: 8px 14px; } ha-card.hswipe[data-skin] .grid .tile span, ha-card.hswipe[data-skin] .cells.appcells b { white-space: nowrap; }
+      }
       ha-card.fadein { animation: hdfadein .25s ease; }
       @keyframes hdfadein { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { ha-card.fadein { animation: none; } }

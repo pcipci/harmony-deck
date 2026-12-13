@@ -222,7 +222,7 @@ export const fireMixin = {
     const body = `<div class="directbox">
       ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span></div>` : ""}
       ${activity || split || noText ? "" : this._textForm(d.entity)}
-      <div class="dname">${t.directApps}</div><div class="cells">${apps.map(app).join("")}</div>
+      <div class="dname">${t.directApps}</div><div class="cells appcells">${apps.map(app).join("")}</div>
       ${split ? "" : `<div class="dname">${t.directKeys}</div><div class="cells">${extra.map(key).join("")}</div>`}</div>`;
     if (split && !collapsed) {
       const byLabel = new Map(extra.map((k) => [k[0], k]));

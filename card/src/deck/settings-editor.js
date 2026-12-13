@@ -1,5 +1,6 @@
 // Settings mode: tabs, look, icons, links, hints; edit mode start / cancel.
 import { SCHEME_SKINS, skinGroup, skinGroups } from "../shared/skins.js";
+import { FIT_MINS } from "../shared/fit.js";
 import { VIEW_CHOICES } from "./viewstate.js";
 import { activityIcon, ACTION_ICONS, DEVICE_ICONS } from "../shared/icons.js";
 import { esc } from "../shared/util.js";
@@ -102,6 +103,10 @@ export const settingsEditorMixin = {
           ${this._swRow(t.jumpRunning, 'data-setting="jumpRunning"', this._jumpOn())}
           ${this._selRow(t.rememberView, "data-remview", Object.fromEntries(VIEW_CHOICES.map((m) => [String(m), t.rememberViewOpts[m]])), String(this._viewMinutes()))}
           ${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}`)}
+        ${this._grp(g.device, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
+          ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
+          ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
+          <div class="ehint">${t.fitLocalNote}</div>`)}
         ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>
       <div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>
       ${this._mpEditHtml(h, t)}
@@ -289,6 +294,9 @@ export const settingsEditorMixin = {
     });
     root.querySelectorAll(".linkbox").forEach((box) => box.addEventListener("change", () => this._saveLink(box)));
     root.querySelector("select[data-remview]")?.addEventListener("change", (e) => { const m = Number(e.target.value); if (!m) this._viewForget(); this._saveSettings({ rememberView: m }); });
+    root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("mode", e.target.value));
+    root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("min", e.target.value));
+    root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
     root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
     root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
     root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { this._etab = b.dataset.goetab || "look"; this._onEdit(b.dataset.edit); }));

@@ -235,6 +235,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.36.0
+Settings > Behaviour > This browser: fit the remote to the screen (automatic or 90/80/70 %), a smallest size, and an option to swipe activities and apps sideways. A hint appears when the remote is still too long. Stored per browser.
+
 ### 0.35.0
 Automatic key roles are smarter: volume prefers an amplifier or soundbar, navigation a player or console, channel a box with channel keys, before the TV. Your own choice still wins.
 

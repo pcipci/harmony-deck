@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.35.0";
+  var VERSION = "0.36.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1596,6 +1596,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._bindActionEditor(root);
       this._bindKeys(root);
       this._bindLockMark(root);
+      this._bindSwipe(root);
     }
   };
 
@@ -3184,7 +3185,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const body = `<div class="directbox">
       ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span></div>` : ""}
       ${activity || split || noText ? "" : this._textForm(d.entity)}
-      <div class="dname">${t.directApps}</div><div class="cells">${apps.map(app).join("")}</div>
+      <div class="dname">${t.directApps}</div><div class="cells appcells">${apps.map(app).join("")}</div>
       ${split ? "" : `<div class="dname">${t.directKeys}</div><div class="cells">${extra.map(key).join("")}</div>`}</div>`;
       if (split && !collapsed) {
         const byLabel = new Map(extra.map((k) => [k[0], k]));
@@ -3235,6 +3236,176 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         await wait(400);
         this._adb(f.dataset.dtext, "input keyevent 66");
       }));
+    }
+  };
+
+  // src/shared/fit.js
+  var FIT_MODES = ["auto", "100", "90", "80", "70"];
+  var FIT_MINS = [60, 70, 80];
+  function fitScale(natural, avail, min, mode) {
+    const lo = (() => {
+      const m = Number(min);
+      return m > 1 ? Math.min(1, m / 100) : m > 0 ? m : 0.7;
+    })();
+    if (mode !== "auto") {
+      const f = Number(mode) / 100;
+      return f > 0 && f <= 1 ? f : 1;
+    }
+    if (!(natural > 0) || !(avail > 0)) return 1;
+    const s = Math.floor(avail / natural * 100) / 100;
+    return Math.max(lo, Math.min(1, s));
+  }
+  var fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
+
+  // src/deck/fit.js
+  var K_FIT = "harmony_deck_fit";
+  var K_MIN = "harmony_deck_fit_min";
+  var K_SWIPE = "harmony_deck_swipe";
+  var lsGet = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  };
+  var lsSet = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {
+    }
+  };
+  var fitMixin = {
+    _fitMode() {
+      const v = this._fitTmp?.mode ?? lsGet(K_FIT);
+      return FIT_MODES.includes(v) ? v : "100";
+    },
+    _fitMin() {
+      const v = Number(this._fitTmp?.min ?? lsGet(K_MIN));
+      return FIT_MINS.includes(v) ? v : 70;
+    },
+    _swipeOn() {
+      return (this._fitTmp?.swipe ?? lsGet(K_SWIPE)) === "1";
+    },
+    // Settings rows write here (and keep the value in memory when storage is blocked), then the card is drawn again.
+    _fitSave(key, value) {
+      const k = { mode: K_FIT, min: K_MIN, swipe: K_SWIPE }[key];
+      this._fitTmp = { ...this._fitTmp || {}, [key]: String(value) };
+      lsSet(k, String(value));
+      this._rerender();
+    },
+    // Called after every draw: scale the remote, show the hint, watch for size changes.
+    _fitApply() {
+      const root = this.shadowRoot;
+      if (!root) return;
+      const below = this._edit ? null : root.querySelector("section > .below, section > .fitbox");
+      this._fitRO?.disconnect();
+      if (!below) return;
+      this._fitMeasure(below);
+      if (typeof ResizeObserver === "function") {
+        this._fitRO = this._fitRO || new ResizeObserver(() => this._fitSchedule());
+        this._fitRO.observe(below);
+      }
+    },
+    _fitSchedule() {
+      clearTimeout(this._fitT);
+      this._fitT = setTimeout(() => {
+        const below = this._edit ? null : this.shadowRoot?.querySelector("section > .below, section > .fitbox");
+        if (below) this._fitMeasure(below);
+      }, 150);
+    },
+    _fitSet(below, s, natural) {
+      const st = below.style;
+      ["zoom", "transform", "transformOrigin", "width", "marginBottom"].forEach((k) => {
+        st[k] = "";
+      });
+      if (s >= 0.995) return;
+      if ("zoom" in document.documentElement.style) {
+        st.zoom = String(s);
+        return;
+      }
+      st.transform = `scale(${s})`;
+      st.transformOrigin = "top left";
+      st.width = `${100 / s}%`;
+      st.marginBottom = `${(natural || 0) * (s - 1)}px`;
+    },
+    _fitMeasure(below) {
+      this._fitSet(below, 1);
+      const natural = below.offsetHeight;
+      const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
+      const avail = window.innerHeight - hdr - 28;
+      const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
+      this._fitSet(below, scale, natural);
+      this.shadowRoot.querySelector(".fithint")?.remove();
+      if (fitOverflows(below.getBoundingClientRect().height, avail)) {
+        const t = this._t();
+        below.insertAdjacentHTML("afterend", `<div class="fithint">${esc(t.fitHintLead)} <button type="button" class="fitlink" data-fitset>${esc(t.fitHintLink)}</button></div>`);
+        this.shadowRoot.querySelector("[data-fitset]")?.addEventListener("click", () => {
+          this._etab = "behave";
+          this._onEdit("settings");
+        });
+      }
+    },
+    _fitListen(on3) {
+      if (on3) {
+        this._onFitWin = this._onFitWin || (() => this._fitSchedule());
+        window.addEventListener("resize", this._onFitWin);
+        window.addEventListener("orientationchange", this._onFitWin);
+      } else if (this._onFitWin) {
+        window.removeEventListener("resize", this._onFitWin);
+        window.removeEventListener("orientationchange", this._onFitWin);
+        clearTimeout(this._fitT);
+        this._fitRO?.disconnect();
+        this._swRO?.disconnect();
+      }
+    },
+    // Rows that swipe sideways (class "hswipe" on the card): edge fades and, for a mouse, drag to scroll without a click afterwards.
+    // A finger scrolls natively; the browser sends no click after a scroll.
+    _bindSwipe(root) {
+      this._swRO?.disconnect();
+      const rows = root.querySelectorAll("ha-card.hswipe .grid, ha-card.hswipe .cells.appcells");
+      if (!rows.length) return;
+      this._swRO = typeof ResizeObserver === "function" ? new ResizeObserver((list) => list.forEach((e) => e.target._swFade?.())) : null;
+      rows.forEach((el) => {
+        el._swFade = () => {
+          const max = el.scrollWidth - el.clientWidth;
+          el.style.setProperty("--fl", el.scrollLeft > 2 ? "28px" : "0px");
+          el.style.setProperty("--fr", el.scrollLeft < max - 2 ? "28px" : "0px");
+        };
+        el.addEventListener("scroll", el._swFade, { passive: true });
+        el._swFade();
+        this._swRO?.observe(el);
+        let sx = 0, sl = 0, down = false, moved = false;
+        el.addEventListener("pointerdown", (e) => {
+          if (e.pointerType !== "mouse" || e.button !== 0) return;
+          down = true;
+          moved = false;
+          sx = e.clientX;
+          sl = el.scrollLeft;
+        });
+        el.addEventListener("pointermove", (e) => {
+          if (!down) return;
+          const dx = e.clientX - sx;
+          if (!moved && Math.abs(dx) > 5) {
+            moved = true;
+            el.classList.add("dragging");
+            el.setPointerCapture?.(e.pointerId);
+          }
+          if (moved) el.scrollLeft = sl - dx;
+        });
+        const up = () => {
+          down = false;
+          el.classList.remove("dragging");
+        };
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+        el.addEventListener("click", (e) => {
+          if (moved) {
+            e.stopPropagation();
+            e.preventDefault();
+            moved = false;
+          }
+        }, true);
+      });
     }
   };
 
@@ -5728,12 +5899,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const held = this.offsetHeight;
       if (held) this.style.minHeight = `${held}px`;
       this.shadowRoot.innerHTML = `${this._style()}
-      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._edit ? `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
           ${this._cancelAsk ? `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>` : `<div class="editrow">${this._editMode === "profiles" || this._editMode === "info" ? "" : `<button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button>`}<button class="editdone" data-edit="off"><ha-icon icon="${this._editMode === "info" ? "mdi:close" : "mdi:check"}"></ha-icon><span>${this._editMode === "info" ? t.winClose : t.done}</span></button></div>`}</div>` : ""}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
       this._bind();
+      this._fitApply();
       if (held) requestAnimationFrame(() => requestAnimationFrame(() => {
         this.style.minHeight = "";
       }));
@@ -5864,7 +6036,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
         const slim = `<button class="slimbar" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><span class="sw ${pend || parts.length ? "" : "none"}">${esc(what)}</span></button>`;
         const hdr = `${top}<div class="slimrow">${slim}${offB}</div>`;
-        return `<section class="collapsed"><div class="hdr">${hdr}</div>${boxes}${below}${this._actionsBlock(h, cur, t)}</section>`;
+        return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
       }
       return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;
     },
@@ -6348,6 +6520,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ${this._swRow(t.jumpRunning, 'data-setting="jumpRunning"', this._jumpOn())}
           ${this._selRow(t.rememberView, "data-remview", Object.fromEntries(VIEW_CHOICES.map((m) => [String(m), t.rememberViewOpts[m]])), String(this._viewMinutes()))}
           ${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}`)}
+        ${this._grp(g.device, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
+          ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
+          ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
+          <div class="ehint">${t.fitLocalNote}</div>`)}
         ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>
       <div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>
       ${this._mpEditHtml(h, t)}
@@ -6625,6 +6801,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         if (!m) this._viewForget();
         this._saveSettings({ rememberView: m });
       });
+      root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("mode", e.target.value));
+      root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("min", e.target.value));
+      root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
       root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
       root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
       root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => {
@@ -8554,6 +8733,17 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @keyframes pulse { 50% { opacity: 0.55; } }
       @media (max-width: 420px) { .tile { min-height: 74px; } .panel { --c1: 56px; --c3: 56px; gap: 6px; } .panel.mid3 { --c3: 66px; } .panel.wide3 { --c3: 78px; } }
       .hubwarn { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--hr-tile-radius, 12px); font-size: 13px; background: color-mix(in srgb, var(--hr-accent, #ff9800) 16%, transparent); border: 1px solid color-mix(in srgb, var(--hr-accent, #ff9800) 55%, transparent); color: var(--hr-text, inherit); } .hubwarn ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent, #ff9800); flex: none; }
+      .fitbox { display: flex; flex-direction: column; gap: 14px; }
+      .fithint { grid-column: 1 / -1; text-align: center; font-size: 12px; line-height: 1.4; color: var(--hr-muted); padding: 0 8px; }
+      .fithint .fitlink { border: none; background: none; padding: 0; margin: 0; min-height: 0; font: inherit; color: var(--hr-accent); text-decoration: underline; cursor: pointer; }
+      @container (max-width: 899px) {
+        ha-card.hswipe[data-skin] .grid, ha-card.hswipe[data-skin] .cells.appcells { display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; overflow-x: auto; overflow-y: hidden; padding: 6px 2px; margin: -6px -2px; scrollbar-width: none; overscroll-behavior-x: contain; scroll-snap-type: x proximity; user-select: none; -webkit-user-select: none;
+          -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent 100%); }
+        ha-card.hswipe[data-skin] .grid::-webkit-scrollbar, ha-card.hswipe[data-skin] .cells.appcells::-webkit-scrollbar { display: none; }
+        ha-card.hswipe[data-skin] .grid.dragging, ha-card.hswipe[data-skin] .cells.appcells.dragging { scroll-snap-type: none; cursor: grabbing; }
+        ha-card.hswipe[data-skin] .grid > *, ha-card.hswipe[data-skin] .cells.appcells > * { flex: 0 0 auto !important; grid-column: auto !important; min-width: 84px; scroll-snap-align: start; }
+        ha-card.hswipe[data-skin] .grid .tile { flex-direction: column; min-height: 64px; padding: 8px 14px; } ha-card.hswipe[data-skin] .grid .tile span, ha-card.hswipe[data-skin] .cells.appcells b { white-space: nowrap; }
+      }
       ha-card.fadein { animation: hdfadein .25s ease; }
       @keyframes hdfadein { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { ha-card.fadein { animation: none; } }
@@ -8774,6 +8964,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       });
       ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onHoldEnd, true));
       document.addEventListener("visibilitychange", this._onHoldEnd);
+      this._fitListen(true);
     }
     disconnectedCallback() {
       document.removeEventListener("keydown", this._onKey, true);
@@ -8788,6 +8979,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._holdingTile?.();
       ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onHoldEnd, true));
       document.removeEventListener("visibilitychange", this._onHoldEnd);
+      this._fitListen(false);
       if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);
     }
     getCardSize() {
@@ -8797,7 +8989,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 

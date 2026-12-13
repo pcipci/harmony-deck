@@ -851,7 +851,8 @@
     "conn": "Verbindung",
     "fireAct": "In Aktivitäten",
     "colorKeys": "Farbtasten",
-    "actions": "Aktionen"
+    "actions": "Aktionen",
+    "device": "Dieser Browser"
   },
   "hideKeys": "Tasten ausblenden",
   "hideEditHint": "Tippe Tasten an, die für dieses Gerät nicht mehr erscheinen sollen (Auge). Sie verschwinden in der Geräteansicht und in den Fernbedienungen der Aktivitäten. Das ist keine Sperre: Mit erneutem Antippen kommen sie zurück. Ganze Gruppen (Steuerkreuz, Lautstärke, Wiedergabe …) schaltest du oberhalb der Tasten aus.",
@@ -1181,5 +1182,12 @@
   "kSecName": "Name des Abschnitts",
   "kHideTitle": "Titel ausblenden",
   "kResetSec": "Abschnitt zurücksetzen",
-  "kResetDev": "Gerät zurücksetzen"
+  "kResetDev": "Gerät zurücksetzen",
+  "fitSize": "Größe auf diesem Gerät",
+  "fitAuto": "Automatisch anpassen",
+  "fitSmallest": "Kleinste Größe",
+  "swipeRows": "Aktivitäten und Apps seitlich wischen",
+  "fitLocalNote": "Gilt nur für diesen Browser.",
+  "fitHintLead": "Seite zu lang?",
+  "fitHintLink": "Tasten ausblenden oder kleiner stellen."
 }

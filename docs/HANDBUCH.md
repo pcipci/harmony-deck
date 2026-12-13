@@ -233,6 +233,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.36.0
+Einstellungen > Bedienung > Dieser Browser: Fernbedienung an den Bildschirm anpassen (automatisch oder 90/80/70 %), eine kleinste Größe und die Option, Aktivitäten und Apps seitlich zu wischen. Ein Hinweis erscheint, wenn die Fernbedienung noch zu lang ist. Wird je Browser gespeichert.
+
 ### 0.35.0
 Die automatische Tastenzuordnung ist klüger: Lautstärke bevorzugt Verstärker oder Soundbar, Navigation einen Player oder eine Konsole, Kanal eine Box mit Kanaltasten, jeweils vor dem Fernseher. Deine eigene Auswahl hat weiter Vorrang.
 

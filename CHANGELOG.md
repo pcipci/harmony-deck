@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.36.0
+
+### Added
+- **Fit to screen** (Settings > Behaviour > This browser): the remote can shrink automatically to fit the screen height, or to a fixed 90, 80 or 70 %. A smallest size (60, 70 or 80 %) keeps the keys usable. The choice is stored per browser.
+- **Hint when the remote is still too long**, with a link to the setting. Hiding keys is the other way to shorten it.
+- **Swipe activities and apps sideways** (option, per browser): the activity tiles and the Fire TV apps become one row that you swipe, instead of several rows.
+
+### Notes
+- Fit uses the CSS property zoom (Chromium 128+, Safari). Not tested on real devices.
+
 ## 0.35.0
 
 ### Changed

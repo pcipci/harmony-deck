@@ -36,6 +36,7 @@ import { directEditorMixin } from "./direct-editor.js";
 import { favoritesMixin } from "./favorites.js";
 import { fireEditorMixin } from "./fire-editor.js";
 import { fireMixin } from "./fire.js";
+import { fitMixin } from "./fit.js";
 import { helpMixin } from "./help.js";
 import { infoMixin } from "./info.js";
 import { keyEditMixin } from "./keyedit.js";
@@ -115,6 +116,7 @@ export class HarmonyDeckCard extends HTMLElement {
     this._onHoldEnd = this._onHoldEnd || (() => { this._keyHold?.(); this._holdingTile?.(); });
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onHoldEnd, true));
     document.addEventListener("visibilitychange", this._onHoldEnd);
+    this._fitListen(true);
   }
 
   disconnectedCallback() {
@@ -129,6 +131,7 @@ export class HarmonyDeckCard extends HTMLElement {
     this._holdingTile?.();
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onHoldEnd, true));
     document.removeEventListener("visibilitychange", this._onHoldEnd);
+    this._fitListen(false);
     if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);
   }
 
@@ -138,6 +141,6 @@ export class HarmonyDeckCard extends HTMLElement {
 }
 
 // The functions of the card live in one module per area; here they are attached to the class.
-for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, bindMixin, styleMixin]) {
+for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, bindMixin, styleMixin]) {
   Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
 }

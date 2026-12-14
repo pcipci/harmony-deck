@@ -133,6 +133,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         log.stop()
     if screen := domain_data.pop("screen", None):
         screen.stop()
+    from . import ngwire
+
+    ngwire.stop(hass)
     if getattr(entry, "runtime_data", None):
         unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
         entry.runtime_data.clear_issues()

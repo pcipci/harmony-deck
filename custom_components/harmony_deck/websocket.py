@@ -20,6 +20,8 @@ from .hub import clean_routing, clean_setup_edit, combine_hub_info, hub_info, me
 from .lockws import lock_overview
 from .public import cached_commands, conf_key, load_confs, public_info
 from .sources import hub_config_with_source, registered_sources
+from . import ngwire
+from .ng_layer import ng_layer
 
 __all__ = ["collect_hubs", "load_confs"]
 
@@ -35,6 +37,9 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_info)
     websocket_api.async_register_command(hass, ws_save_settings)
     websocket_api.async_register_command(hass, ws_profiles)
+    from .ngws import async_register_ng_websocket
+
+    async_register_ng_websocket(hass)
     data[_REGISTERED] = True
 
 
@@ -84,6 +89,10 @@ def collect_hubs(
     ``confs`` = result of load_confs (default: the last one read); ``routing`` = the user's routing (setting
     ``routing``, default: the stored one); ``setup_edit`` = the user's setup lists (setting ``setupEdit``, default:
     the stored one). Every hub with a remote appears, also without a registered hub source.
+
+    Layers, first hit wins per field: user ``routing`` / ``setupEdit`` > registered hub source (sources.py) >
+    built-in NG layer (ng_layer.py, only when no registered source answered and the NG data of the hub matched; it
+    is read from memory, see ngwire.py) > public data.
     """
     registry = er.async_get(hass)
     if confs is None:
@@ -96,7 +105,7 @@ def collect_hubs(
         setup_edit = stored.get("setupEdit")
     setup_edit = setup_edit if isinstance(setup_edit, dict) else {}
     hubs: dict[str, Any] = {}
-    diag: dict[str, Any] = {"entries": 0, "readable": 0, "core": 0, "errors": [], "confFiles": len(confs or {}), "sources": registered_sources(hass)}
+    diag: dict[str, Any] = {"entries": 0, "readable": 0, "core": 0, "errors": [], "confFiles": len(confs or {}), "sources": registered_sources(hass), "ng": 0}
     for entry in hass.config_entries.async_entries(HARMONY_DOMAIN):
         diag["entries"] += 1
         remotes = [ent for ent in er.async_entries_for_config_entry(registry, entry.entry_id) if ent.domain == "remote"]
@@ -112,13 +121,20 @@ def collect_hubs(
             source_name = None
         if source is not None:
             diag["core"] += 1
+        ng_data = ngwire.layer_data(hass, entry.entry_id) if source is None else None
         readable = False
         for ent in remotes:
             try:
                 key = conf_key(hass, entry, ent.entity_id, confs, set(source["devices"]) if source else None)
                 src = {**source, "devices": merge_conf_commands(source["devices"], confs[key])} if source is not None and key else source
-                info = combine_hub_info(src, public_info(hass, entry, ent.entity_id, confs, key), routing.get(ent.entity_id), setup_edit.get(ent.entity_id))
-                info["commandSource"] = key.rsplit("/", 1)[-1] if key else ("live" if source is not None else "none")
+                public = public_info(hass, entry, ent.entity_id, confs, key)
+                layer = _ng_layer(public, ng_data, diag, entry.title) if ng_data is not None else None
+                if layer is not None:
+                    info = combine_hub_info(layer, public, routing.get(ent.entity_id), setup_edit.get(ent.entity_id), source_kind="ng")
+                else:
+                    info = combine_hub_info(src, public, routing.get(ent.entity_id), setup_edit.get(ent.entity_id))
+                live = source is not None or (layer is not None and not public["devices"] and bool(layer["devices"]))
+                info["commandSource"] = key.rsplit("/", 1)[-1] if key else ("live" if live else "none")
                 info["sourceName"] = source_name
                 info["meta"] = _hub_meta(hass, entry)
             except Exception as err:  # noqa: BLE001 - diagnostics must not break the card
@@ -130,6 +146,17 @@ def collect_hubs(
         if readable:
             diag["readable"] += 1
     return hubs, diag
+
+
+def _ng_layer(public: dict[str, Any], data: Any, diag: dict[str, Any], title: str) -> dict[str, Any] | None:
+    """The NG layer of one hub, or None when it cannot be built (the public data then applies)."""
+    try:
+        layer = ng_layer(public, data)
+    except Exception as err:  # noqa: BLE001 - the NG layer must never hide the hub
+        diag["errors"].append(f"{title}: NG layer {type(err).__name__}")
+        return None
+    diag["ng"] += 1
+    return layer
 
 
 def _data(hass: HomeAssistant) -> dict[str, Any]:
@@ -177,7 +204,12 @@ async def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     settings = prof.merged(_data(hass), overview["active"])
     from .providers import HarmonyProvider
 
-    hubs, diag = HarmonyProvider(hass).hubs_with_diagnostics(await load_confs(hass), settings.get("routing"), settings.get("setupEdit"))
+    confs = await load_confs(hass)
+    try:
+        await ngwire.async_ensure_fresh(hass)       # bounded by the NG client timeout; the info call never waits longer
+    except Exception:  # noqa: BLE001 - NG must never break the info call
+        pass
+    hubs, diag = HarmonyProvider(hass).hubs_with_diagnostics(confs, settings.get("routing"), settings.get("setupEdit"))
     fire_apps = hass.data[DOMAIN].get("fire_apps")
     result = {
         "hubs": hubs,

@@ -1,7 +1,7 @@
 """Enrichment data from a Harmony NG hub: devices and inputs per activity, maker and model per device.
 
-Prepared for the source rework, **not used by the card yet**: nothing in the existing flow calls
-``async_ng_enrichment``. The result never contains the token or the address of the hub.
+Used by the built-in NG layer (``ngwire.py``) through ``ng_provider``; ``async_ng_enrichment`` is the one-call form.
+The result never contains the token or the address of the hub.
 """
 
 from __future__ import annotations
@@ -124,9 +124,20 @@ async def async_ng_enrichment(
     The provider and its cache are kept per hub and address in ``hass.data``; a changed token replaces the provider
     and drops its cached data.
     """
+    provider = ng_provider(hass, hub_id, host, token, session=session)
+    if provider is None:
+        return _empty("invalid_host")
+    return await provider.async_enrichment(hub_activities, hub_devices, force=force)
+
+
+def ng_provider(hass: Any, hub_id: str, host: str, token: Secret | str | None, *, session: Any = None) -> NgProvider | None:
+    """The provider of one hub and address, kept in ``hass.data`` (None for an invalid address).
+
+    A changed token replaces the provider and drops its cached data.
+    """
     norm = normalize_host(host)
     if norm is None:
-        return _empty("invalid_host")
+        return None
     store = _store(hass)
     key = f"{hub_id}@{norm}"
     provider: NgProvider | None = store["providers"].get(key)
@@ -137,4 +148,4 @@ async def async_ng_enrichment(
             session = async_get_clientsession(hass)
         store["cache"].invalidate(key)
         provider = store["providers"][key] = NgProvider(NgClient(session, norm, token), cache=store["cache"], key=key)
-    return await provider.async_enrichment(hub_activities, hub_devices, force=force)
+    return provider

@@ -520,10 +520,11 @@ def test_providers_package_keeps_the_old_imports():
     assert not (PACKAGE / "providers.py").exists() and (PACKAGE / "providers" / "__init__.py").exists()
 
 
-def test_ng_provider_is_not_wired_yet():
+def test_ng_provider_is_wired_only_through_the_ng_modules():
+    # step 2 wired the NG layer: only these modules use NG directly (was: detect.py and providers/ng.py only)
     users = [p.relative_to(PACKAGE).as_posix() for p in PACKAGE.rglob("*.py") if "__pycache__" not in p.parts
              and re.search(r"async_ng_enrichment|NgProvider|async_detect|from \.ng\b|from \.\.ng\b|from \.detect\b", p.read_text(encoding="utf-8"))]
-    assert sorted(users) == ["detect.py", "providers/ng.py"]
+    assert sorted(users) == ["detect.py", "diagnostics.py", "hubsettings.py", "ng_layer.py", "ngwire.py", "ngws.py", "providers/ng.py"]
 
 
 async def test_ng_provider_enrichment_and_cache():

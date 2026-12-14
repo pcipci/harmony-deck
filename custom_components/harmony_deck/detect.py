@@ -10,8 +10,8 @@ Each candidate is asked ``GET http://<host>:8089/health`` with a short timeout, 
 parallel). ``service == "hub_daemon"`` means Harmony NG; then ``GET /api/activities`` without a token tells whether the
 hub asks for sign-in. A closed port on an address of the ``harmony`` integration means an original Logitech hub.
 
-The functions that decide are pure; only ``entries_of`` and ``async_detect`` touch Home Assistant. Nothing in Harmony
-Deck calls this module yet.
+The functions that decide are pure; only ``entries_of`` and ``async_detect`` touch Home Assistant. Harmony
+Deck uses ``probe`` from ``ngwire.py`` (one hub at a time, rarely).
 """
 
 from __future__ import annotations

@@ -441,12 +441,15 @@ def combine_hub_info(
     public: Mapping[str, Any],
     user: Mapping[str, Mapping[str, str]] | None = None,
     user_setup: Mapping[str, list[Mapping[str, str]]] | None = None,
+    *,
+    source_kind: str = "core",
 ) -> dict[str, Any]:
-    """One hub info from the three layers, field by field, first hit wins: user choices, hub source, public data.
+    """One hub info from the layers, field by field, first hit wins: user choices, hub source, public data.
 
-    ``source`` is ``hub_info`` of a registered hub source (or None). The result adds ``activitiesAuto`` (routing
-    without the user's choices), ``setupAuto`` (setup without the user's lists) and ``routingSource`` ("core" when
-    a hub source answered, else "public").
+    ``source`` is ``hub_info`` of a registered hub source, or the built-in NG layer (``ng_layer.ng_layer``, then
+    ``source_kind="ng"``), or None. Only one of both is passed: a registered source wins over the NG layer. The
+    result adds ``activitiesAuto`` (routing without the user's choices), ``setupAuto`` (setup without the user's
+    lists) and ``routingSource`` (``source_kind`` when a source is given, else "public").
     """
     base = source if source is not None else public
     info = {key: base.get(key) if base.get(key) is not None else public.get(key, {}) for key in ("devices", "deviceMeta", "activities", "setup", "fixit")}
@@ -456,5 +459,5 @@ def combine_hub_info(
     auto_setup = {act: [dict(item) for item in items] for act, items in (info["setup"] or {}).items()}
     info["setupAuto"] = auto_setup
     info["setup"] = merge_setup(auto_setup, user_setup)
-    info["routingSource"] = "core" if source is not None else "public"
+    info["routingSource"] = source_kind if source is not None else "public"
     return info

@@ -1,6 +1,7 @@
 """0.32: hub data without the internals of the Harmony integration (public source, source registry, routing editor)."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -49,11 +50,26 @@ class _Hass:
 
 # --- no internals of another integration --------------------------------------------------------------------------
 
+# "_client" as a name of its own (``._client``, ``"_client"``, ``getattr(x, "_client")``); the public helper names of
+# Home Assistant (``aiohttp_client``, ``async_get_clientsession``) are not matched.
+_PRIVATE_CLIENT = re.compile(r"(?<![A-Za-z0-9])_client(?![A-Za-z0-9_])")
+
+
 def test_no_access_to_the_client_of_another_integration():
     allowed: list[str] = []      # deliberately empty: the Extras integration is the only place for this
     found = [f"{p.relative_to(PACKAGE)}:{n}" for p in PACKAGE.rglob("*.py") if "__pycache__" not in p.parts
-             for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if "_client" in line]
+             for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if _PRIVATE_CLIENT.search(line)]
     assert found == allowed
+
+
+def test_guard_pattern_and_no_foreign_runtime_data():
+    for bad in ("entry.runtime_data._client", 'getattr(data, "_client")', "x._client.send()"):
+        assert _PRIVATE_CLIENT.search(bad), bad
+    for good in ("from homeassistant.helpers.aiohttp_client import async_get_clientsession", "NgClient(session)", "self._clients"):
+        assert not _PRIVATE_CLIENT.search(good), good
+    # runtime_data is only read from Harmony Deck's own entry (never from harmony / harmony_ng entries)
+    for path in [*(PACKAGE / "ng").rglob("*.py"), PACKAGE / "detect.py", *(PACKAGE / "providers").rglob("*.py")]:
+        assert "runtime_data" not in path.read_text(encoding="utf-8"), path.name
 
 
 # --- registry ------------------------------------------------------------------------------------------------------

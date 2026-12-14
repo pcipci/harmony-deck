@@ -162,7 +162,7 @@ export const infoMixin = {
           [t.infoEntity, item.entity],
           ...(this._hubs().length > 1 ? [[t.hubsTitle, h.name]] : []),
         ].filter(([, v]) => v);
-        const head = `<summary class="infohead"><i class="sdot ${on === true ? "ok" : ""}"></i><ha-icon icon="${this._deviceIcon(dev, h.id)}"></ha-icon><b>${esc(dev)}</b><span>${esc(item.platform ? PLATFORMS[item.platform] || item.platform : "")}</span></summary>`;
+        const head = `<summary class="infohead"><i class="sdot ${on === true ? "ok" : ""}"></i><ha-icon icon="${esc(this._deviceIcon(dev, h.id))}"></ha-icon><b>${esc(dev)}</b><span>${esc(item.platform ? PLATFORMS[item.platform] || item.platform : "")}</span></summary>`;
         rows.push(`<details class="infopanel hubinfo netdev">${head}${lines.map(([k, v]) => `<div class="irow"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</details>`);
       }
     }

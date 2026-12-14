@@ -49,7 +49,7 @@ export const devicesMixin = {
       const roles = (used[n] || []).map((r) => roleName[r]).join(" · ");
       const ac = used[n] ? this._actColor(h, cur) : "";
       return `<button class="tile dev ${sel === n ? "sel" : ""} ${used[n] ? "inuse" : ""}" ${ac ? `style="--gac: ${ac}"` : ""} data-hub="${esc(h.id)}" data-dev="${esc(n)}">
-        <ha-icon icon="${this._deviceIcon(n, h.id)}"></ha-icon><span>${esc(n)}</span>${roles ? `<small>${esc(roles)}</small>` : ""}</button>`;
+        <ha-icon icon="${esc(this._deviceIcon(n, h.id))}"></ha-icon><span>${esc(n)}</span>${roles ? `<small>${esc(roles)}</small>` : ""}</button>`;
     }).join("");
     const remote = sel ? this._hideGroupsHtml(h.id, sel, t) + this._deviceRemote(h, sel, devices[sel], t) : `<div class="hint">${t.pickDevice}</div>`;
     const hintKind = this._orderMode() ? ["mdi:swap-horizontal", t.orderEditHint] : this._hideMode() ? ["mdi:eye-off-outline", t.hideEditHint] : ["mdi:star-outline", t.favEditHint];

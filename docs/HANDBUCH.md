@@ -233,6 +233,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.39.1
+Gerätenamen und gespeicherte Symbole werden in der Karte überall maskiert; Anführungszeichen oder Markup-Zeichen darin können die Anzeige nicht mehr stören.
+
 ### 0.39.0
 Fenster (Zahnrad-Menü, Hilfe, Profile, Raummenü) schließen bei einem Tipp daneben oder mit Esc. In der Kompaktzeile und auf schmalen Karten werden die Hub-Reiter zu einem Symbolstein mit senkrechtem Menü; Profil und Vollbild wandern ins Zahnrad-Menü. Die Sicherheitskarte zeigt denselben Raumnamen und dasselbe Symbol. Die Anpassung an den Bildschirm zieht die Kompaktzeile ab; Einstellungen und Aktionen haben die gemeinsame Kopfzeile.
 

@@ -74,13 +74,13 @@ export const helpMixin = {
       const pw = it.power ? `<button class="key helpkey ${powerCls(it.power)} ${viaNet ? "viadirect" : ""}" data-hub="${esc(h.id)}" data-device="${esc(it.device)}" data-cmd="${esc(it.power)}" title="${esc(it.device)}${viaNet ? ` · ${esc(t.keyDirectTip)}` : ""}"><ha-icon icon="mdi:power"></ha-icon>${viaNet ? '<ha-icon class="dmark" icon="mdi:lan-connect"></ha-icon>' : ""}</button>` : "";
       const ap = !it.power && it.adb ? `<button class="key helpkey pon" data-adb="${esc(it.adb)}" data-adbcmd="input keyevent 224" title="${esc(it.device)}"><ha-icon icon="mdi:power"></ha-icon></button>` : "";
       const ic = it.input ? keyIcon(it.input, overrides, it.device) || "mdi:import" : "";
-      const inp = it.input ? `<button class="key helpkey inp" data-hub="${esc(h.id)}" data-device="${esc(it.device)}" data-cmd="${esc(it.input)}"><ha-icon icon="${ic}"></ha-icon><b>${esc(prettyCommand(it.input).replace(/^Input\s*/i, ""))}</b></button>` : "";
+      const inp = it.input ? `<button class="key helpkey inp" data-hub="${esc(h.id)}" data-device="${esc(it.device)}" data-cmd="${esc(it.input)}"><ha-icon icon="${esc(ic)}"></ha-icon><b>${esc(prettyCommand(it.input).replace(/^Input\s*/i, ""))}</b></button>` : "";
       const state = `${t.on}${it.inputRaw ? ` · ${it.input ? prettyCommand(it.input).replace(/^Input\s*/i, "") : it.inputRaw}` : ""}`;
       const sw = edit ? `<label class="hsw" title="${esc(t.helpShowDev)}"><input type="checkbox" data-helphide data-hub="${esc(h.id)}" data-act="${esc(act)}" data-device="${esc(it.device)}" ${hid.has(it.device) ? "" : "checked"}><i></i></label>` : "";
       const note = !it.power && !it.input && !it.adb ? ` · ${t.helpNoCmd}` : "";
       // The device name leads to the remote of that device (only navigation, nothing is switched).
       const go = !edit && devs[it.device];
-      const dev = `<ha-icon icon="${this._deviceIcon(it.device, h.id)}"></ha-icon>${names ? `<span>${esc(it.device)}<small>${esc(state + note)}</small></span>` : ""}${go ? `<ha-icon class="golink" icon="mdi:chevron-right"></ha-icon>` : ""}`;
+      const dev = `<ha-icon icon="${esc(this._deviceIcon(it.device, h.id))}"></ha-icon>${names ? `<span>${esc(it.device)}<small>${esc(state + note)}</small></span>` : ""}${go ? `<ha-icon class="golink" icon="mdi:chevron-right"></ha-icon>` : ""}`;
       return `<div class="hrow ${hid.has(it.device) ? "dim" : ""}" title="${esc(it.device)}">${sw}${go ? `<button class="hdev go" data-gotodev="${esc(it.device)}" data-hub="${esc(h.id)}" title="${esc(fmtText(t.helpGoDev, [it.device]))}">${dev}</button>` : `<div class="hdev">${dev}</div>`}
         <div class="hkeys">${edit ? "" : pw + ap + inp}${!pw && !ap && !inp && !names ? `<small class="nocmd">${esc(state + note)}</small>` : ""}</div></div>`;
   },
@@ -99,7 +99,7 @@ export const helpMixin = {
     const lm = this._layoutMode(h.id, act);
     const foot = this._config.compact ? "" : `<div class="hfoot"><button class="hlink ${edit ? "on" : ""}" data-helpedit="${esc(h.id)}"><ha-icon icon="mdi:tune-variant"></ha-icon><span>${edit ? t.helpDone : t.helpAdjust}</span></button>
       ${act === h.current ? `<label class="hlink hsel"><span>${t.layoutMode}</span><select data-layoutmode data-hub="${esc(h.id)}" data-act="${esc(act)}">${[["auto", t.layoutAuto], ["remote", t.layoutRemote], ["keypad", t.layoutKeypad]].map(([k, v]) => `<option value="${k}" ${k === lm ? "selected" : ""}>${esc(v)}</option>`).join("")}</select><i aria-hidden="true">&#9662;</i></label>` : ""}</div>`;
-    const none = (manual.length && !edit && this._settings().helpManual ? `<div class="hint nocl">${fmtText(t.helpManual, [manual.join(", ")])}</div>` : "");
+    const none = (manual.length && !edit && this._settings().helpManual ? `<div class="hint nocl">${fmtText(t.helpManual, [esc(manual.join(", "))])}</div>` : "");
     return `<div class="helpbox"><div class="htitle">${t.helpTitle}</div>${cards ? `<div class="hlist">${cards}</div>${cards.includes("viadirect") ? `<div class="hint nocl dleg"><ha-icon icon="mdi:lan-connect"></ha-icon><span>${esc(t.helpDirectLegend)}</span></div>` : ""}${all}` : `<div class="hint">${t.helpNone}</div>`}${none}${foot}</div>`;
   },
 

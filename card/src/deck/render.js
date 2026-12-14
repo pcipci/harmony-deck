@@ -51,7 +51,7 @@ export const renderMixin = {
     if (!vis.some((h) => h.id === this._hubSel)) this._hubSel = vis[0]?.id;
     const sel = vis.find((h) => h.id === this._hubSel);
     this._visHubs = vis;
-    const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${hubIcon({ icon: h.areaIcon }, h.name)}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
+    const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
     const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
     this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
     this._tabsShown = !!tabs;

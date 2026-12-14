@@ -235,6 +235,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.39.1
+Device names and stored icons are escaped everywhere in the card, so quotes or markup characters in them can no longer break the display.
+
 ### 0.39.0
 Windows (gear menu, help, profiles, room menu) close on a tap outside or Esc. In the compact bar and on narrow cards the hub tabs become one icon stone with a vertical menu; profile and fullscreen move into the gear menu. The security card shows the same room name and icon. Fit to screen subtracts the compact bar; Settings and Actions got the common page header.
 

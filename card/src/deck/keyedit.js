@@ -76,7 +76,7 @@ export const keyEditMixin = {
     if (!s) return "";
     const sec = s.entry.startsWith(SEC);
     const item = isItem(s.entry);
-    const btn = (act, icon, label, on = false) => `<button class="mini txt kb ${act === "edit" ? "" : "ico"} ${on ? "sel" : ""}" data-kact="${act}" title="${esc(label)}"><ha-icon icon="${icon}"></ha-icon><span>${esc(label)}</span></button>`;
+    const btn = (act, icon, label, on = false) => `<button class="mini txt kb ${act === "edit" ? "" : "ico"} ${on ? "sel" : ""}" data-kact="${act}" title="${esc(label)}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(label)}</span></button>`;
     const rev = (what, show) => `<button type="button" class="mini ic krev" data-krev="${what}" title="${esc(t.kRevert)}" ${show ? "" : "hidden"}><ha-icon icon="mdi:undo-variant"></ha-icon></button>`;
     const move = sec ? "" : btn("left", "mdi:chevron-left", t.kLeft) + btn("right", "mdi:chevron-right", t.kRight) + (s.fav ? "" : btn("before", "mdi:table-column-plus-before", t.kBefore, this._kMode === "ins-1") + btn("after", "mdi:table-column-plus-after", t.kAfter, this._kMode === "ins1"));
     const orig = sec ? (s.label || "") : item ? "" : prettyCommand(s.entry);

@@ -27,7 +27,7 @@ export const devStep = {
     const devs = linked(card, h.id);
     if (!s.device || !devs.includes(s.device)) {
       return devs.length
-        ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${devs.map((d) => `<button type="button" class="pchip" data-devpick="${esc(d)}"><ha-icon icon="${card._deviceIcon(d, h.id)}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.devHint}</div>`
+        ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${devs.map((d) => `<button type="button" class="pchip" data-devpick="${esc(d)}"><ha-icon icon="${esc(card._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.devHint}</div>`
         : `<div class="ehint">${t.devNoDevices}</div>`;
     }
     const entity = entityOf(card, h.id, s.device);
@@ -46,7 +46,7 @@ export const devStep = {
         ? `<label class="erow"><span>${t.devOps.source}</span><select data-devsrc><option value="">${t.devPickSource}</option>${list.map((x) => `<option ${s.value === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>`
         : `<label class="erow"><span>${t.devOps.source}</span><input type="text" data-devsrc value="${esc(s.value || "")}"></label><div class="ehint">${t.devSourceUnknown}</div>`;
     }
-    return `<div class="erow"><span><ha-icon icon="${card._deviceIcon(s.device, h.id)}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-devpick="">${t.stepChange}</button></div>${opRow}${value}`;
+    return `<div class="erow"><span><ha-icon icon="${esc(card._deviceIcon(s.device, h.id))}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-devpick="">${t.stepChange}</button></div>${opRow}${value}`;
   },
 
   bind(box, s, update) {

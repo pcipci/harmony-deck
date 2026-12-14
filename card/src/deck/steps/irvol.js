@@ -32,17 +32,17 @@ export const irvolStep = {
     const able = Object.keys(devs).filter((d) => hasVolume(devs[d] || []));
     if (!s.device || !devs[s.device]) {
       return able.length
-        ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${able.map((d) => `<button type="button" class="pchip" data-ivdev="${esc(d)}"><ha-icon icon="${card._deviceIcon(d, h.id)}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.irvHint}</div>`
+        ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${able.map((d) => `<button type="button" class="pchip" data-ivdev="${esc(d)}"><ha-icon icon="${esc(card._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.irvHint}</div>`
         : `<div class="ehint">${t.irvNoDevices}</div>`;
     }
     const cfg = cfgOf(card, h.id, s.device);
     const [down, up] = irPlan(cfg, s.level);
     const secs = Math.round((down + up) * cfg.delay);
     const open = card._irSetupOpen ? "open" : "";
-    return `<div class="erow"><span><ha-icon icon="${card._deviceIcon(s.device, h.id)}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-ivdev="">${t.stepChange}</button></div>
+    return `<div class="erow"><span><ha-icon icon="${esc(card._deviceIcon(s.device, h.id))}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-ivdev="">${t.stepChange}</button></div>
       ${rangeHtml({ attr: "irlevel", value: Math.min(s.level, cfg.max), min: 0, max: cfg.max, step: cfg.step, fmt: (v) => String(v) })}
       <div class="ehint">${fmtText(t.irvDuration, [secs, down, up])}</div>
-      <details class="fdev irsetup" data-irsetup ${open}><summary>${fmtText(t.irvSetup, [s.device])}</summary>
+      <details class="fdev irsetup" data-irsetup ${open}><summary>${fmtText(t.irvSetup, [esc(s.device)])}</summary>
         <label class="erow"><span>${t.irvMax}</span><input type="number" min="1" max="200" step="1" value="${cfg.max}" data-ircfg="max"></label>
         <label class="erow"><span>${t.irvStep}</span><input type="number" min="0.5" max="20" step="0.5" value="${cfg.step}" data-ircfg="step"></label>
         <label class="erow"><span>${t.irvDelay}</span><select data-ircfg="delay">${DELAYS.map((d) => `<option value="${d}" ${d === cfg.delay ? "selected" : ""}>${d} s</option>`).join("")}</select></label>

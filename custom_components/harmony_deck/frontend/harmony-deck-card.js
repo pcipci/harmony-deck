@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.39.0";
+  var VERSION = "0.39.1";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -398,7 +398,7 @@
       card._ddLoad();
       const devs = linked(card, h.id);
       if (!s.device || !devs.includes(s.device)) {
-        return devs.length ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${devs.map((d) => `<button type="button" class="pchip" data-devpick="${esc(d)}"><ha-icon icon="${card._deviceIcon(d, h.id)}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.devHint}</div>` : `<div class="ehint">${t.devNoDevices}</div>`;
+        return devs.length ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${devs.map((d) => `<button type="button" class="pchip" data-devpick="${esc(d)}"><ha-icon icon="${esc(card._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.devHint}</div>` : `<div class="ehint">${t.devNoDevices}</div>`;
       }
       const entity = entityOf(card, h.id, s.device);
       const caps = card._dd?.hubs?.[h.id]?.[s.device]?.caps;
@@ -414,7 +414,7 @@
         const list = card._hass.states?.[entity]?.attributes?.source_list;
         value = Array.isArray(list) && list.length ? `<label class="erow"><span>${t.devOps.source}</span><select data-devsrc><option value="">${t.devPickSource}</option>${list.map((x) => `<option ${s.value === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : `<label class="erow"><span>${t.devOps.source}</span><input type="text" data-devsrc value="${esc(s.value || "")}"></label><div class="ehint">${t.devSourceUnknown}</div>`;
       }
-      return `<div class="erow"><span><ha-icon icon="${card._deviceIcon(s.device, h.id)}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-devpick="">${t.stepChange}</button></div>${opRow}${value}`;
+      return `<div class="erow"><span><ha-icon icon="${esc(card._deviceIcon(s.device, h.id))}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-devpick="">${t.stepChange}</button></div>${opRow}${value}`;
     },
     bind(box, s, update) {
       box.querySelectorAll("[data-devpick]").forEach((b) => b.addEventListener("click", () => update({ device: b.dataset.devpick, op: "on", value: void 0 })));
@@ -633,16 +633,16 @@
       const devs = card._devicesOf(h.id);
       const able = Object.keys(devs).filter((d) => hasVolume(devs[d] || []));
       if (!s.device || !devs[s.device]) {
-        return able.length ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${able.map((d) => `<button type="button" class="pchip" data-ivdev="${esc(d)}"><ha-icon icon="${card._deviceIcon(d, h.id)}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.irvHint}</div>` : `<div class="ehint">${t.irvNoDevices}</div>`;
+        return able.length ? `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${able.map((d) => `<button type="button" class="pchip" data-ivdev="${esc(d)}"><ha-icon icon="${esc(card._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div><div class="ehint">${t.irvHint}</div>` : `<div class="ehint">${t.irvNoDevices}</div>`;
       }
       const cfg = cfgOf(card, h.id, s.device);
       const [down, up] = irPlan(cfg, s.level);
       const secs = Math.round((down + up) * cfg.delay);
       const open = card._irSetupOpen ? "open" : "";
-      return `<div class="erow"><span><ha-icon icon="${card._deviceIcon(s.device, h.id)}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-ivdev="">${t.stepChange}</button></div>
+      return `<div class="erow"><span><ha-icon icon="${esc(card._deviceIcon(s.device, h.id))}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-ivdev="">${t.stepChange}</button></div>
       ${rangeHtml({ attr: "irlevel", value: Math.min(s.level, cfg.max), min: 0, max: cfg.max, step: cfg.step, fmt: (v) => String(v) })}
       <div class="ehint">${fmtText(t.irvDuration, [secs, down, up])}</div>
-      <details class="fdev irsetup" data-irsetup ${open}><summary>${fmtText(t.irvSetup, [s.device])}</summary>
+      <details class="fdev irsetup" data-irsetup ${open}><summary>${fmtText(t.irvSetup, [esc(s.device)])}</summary>
         <label class="erow"><span>${t.irvMax}</span><input type="number" min="1" max="200" step="1" value="${cfg.max}" data-ircfg="max"></label>
         <label class="erow"><span>${t.irvStep}</span><input type="number" min="0.5" max="20" step="0.5" value="${cfg.step}" data-ircfg="step"></label>
         <label class="erow"><span>${t.irvDelay}</span><select data-ircfg="delay">${DELAYS.map((d) => `<option value="${d}" ${d === cfg.delay ? "selected" : ""}>${d} s</option>`).join("")}</select></label>
@@ -886,13 +886,13 @@
       if (!s.device || !devs[s.device]) {
         const first = scope ? card._actInvolved(h.id, scope) : [];
         const order = [...first, ...Object.keys(devs).filter((d) => !first.includes(d))];
-        return `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${order.map((d) => `<button type="button" class="pchip ${first.includes(d) ? "hot" : ""}" data-kdev="${esc(d)}"><ha-icon icon="${card._deviceIcon(d, h.id)}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div>`;
+        return `<div class="esub">${t.stepPickDevice}</div><div class="pchips">${order.map((d) => `<button type="button" class="pchip ${first.includes(d) ? "hot" : ""}" data-kdev="${esc(d)}"><ha-icon icon="${esc(card._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></button>`).join("")}</div>`;
       }
       const cmds = devs[s.device];
       const chip = (c) => `<button type="button" class="pchip ${c === s.command ? "sel" : ""}" data-kcmd="${esc(c)}" data-q="${esc(`${prettyCommand(c)} ${c}`.toLowerCase())}">${esc(prettyCommand(c))}</button>`;
       const rec = recent("key").filter((r) => r.d === s.device && cmds.includes(r.c)).slice(0, 8);
       const groups = card._groups(cmds, t).map(([label, list]) => `<div class="pgroup"><div class="esub">${esc(label)}</div><div class="pchips">${list.map(chip).join("")}</div></div>`).join("");
-      return `<div class="erow"><span><ha-icon icon="${card._deviceIcon(s.device, h.id)}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-kdev="">${t.stepChange}</button></div>
+      return `<div class="erow"><span><ha-icon icon="${esc(card._deviceIcon(s.device, h.id))}"></ha-icon>${esc(s.device)}</span><button type="button" class="mini txt" data-kdev="">${t.stepChange}</button></div>
       <input type="search" class="psearch" data-psearch placeholder="${esc(t.stepSearch)}" autocomplete="off">
       ${rec.length ? `<div class="pgroup prec"><div class="esub">${t.stepRecent}</div><div class="pchips">${rec.map((r) => chip(r.c)).join("")}</div></div>` : ""}
       <div class="pgroups">${groups}</div>
@@ -1080,7 +1080,7 @@
       const groups = names.map((dev) => {
         const chips = devs[dev].map((c) => {
           const ic = keyIcon(c, ov, dev) || chipIcon(c);
-          return `<label class="fchip"><input type="checkbox" data-actfav data-dev="${esc(dev)}" data-cmd="${esc(c)}" ${has.has(`${dev}\0${c}`) ? "checked" : ""}><span>${ic ? `<ha-icon icon="${ic}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`;
+          return `<label class="fchip"><input type="checkbox" data-actfav data-dev="${esc(dev)}" data-cmd="${esc(c)}" ${has.has(`${dev}\0${c}`) ? "checked" : ""}><span>${ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`;
         }).join("");
         const n = favs.filter((f) => f.d === dev).length;
         return `<details class="fdev" data-actfavdev="${esc(dev)}" ${open[dev] ? "open" : ""}><summary>${esc(dev)}${n ? ` · ${n}` : ""}</summary><div class="chipbox">${chips}</div></details>`;
@@ -2533,7 +2533,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const roles = (used[n] || []).map((r) => roleName[r]).join(" · ");
         const ac = used[n] ? this._actColor(h, cur) : "";
         return `<button class="tile dev ${sel === n ? "sel" : ""} ${used[n] ? "inuse" : ""}" ${ac ? `style="--gac: ${ac}"` : ""} data-hub="${esc(h.id)}" data-dev="${esc(n)}">
-        <ha-icon icon="${this._deviceIcon(n, h.id)}"></ha-icon><span>${esc(n)}</span>${roles ? `<small>${esc(roles)}</small>` : ""}</button>`;
+        <ha-icon icon="${esc(this._deviceIcon(n, h.id))}"></ha-icon><span>${esc(n)}</span>${roles ? `<small>${esc(roles)}</small>` : ""}</button>`;
       }).join("");
       const remote = sel ? this._hideGroupsHtml(h.id, sel, t) + this._deviceRemote(h, sel, devices[sel], t) : `<div class="hint">${t.pickDevice}</div>`;
       const hintKind = this._orderMode() ? ["mdi:swap-horizontal", t.orderEditHint] : this._hideMode() ? ["mdi:eye-off-outline", t.hideEditHint] : ["mdi:star-outline", t.favEditHint];
@@ -2808,7 +2808,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           dot = `<span class="adbdot ${ok ? "ok" : "bad"}" title="${esc(ok ? t.adbOk : t.adbDown)}"></span>`;
           page = `<button type="button" class="mini ic" data-ddpage data-dev="${esc(d)}" title="${esc(t.ddSettings)}" aria-label="${esc(t.ddSettings)}"><ha-icon icon="mdi:cog-outline"></ha-icon></button>`;
         }
-        return `<div class="egrp ddrow" data-hub="${esc(h.id)}"><div class="ddline"><span class="ddname"><ha-icon icon="${this._deviceIcon(d, h.id)}"></ha-icon><span>${esc(d)}</span></span>${dot}<select data-ddent data-dev="${esc(d)}" title="${esc(cur ? name2(cur) : "")}">${opts}</select>${page}</div>${suggest}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
+        return `<div class="egrp ddrow" data-hub="${esc(h.id)}"><div class="ddline"><span class="ddname"><ha-icon icon="${esc(this._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></span>${dot}<select data-ddent data-dev="${esc(d)}" title="${esc(cur ? name2(cur) : "")}">${opts}</select>${page}</div>${suggest}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
       });
       const sugSw = this._swRow(t.ddSuggestShow, "data-ddsugon", !this._ddSuggest().off);
       return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddHint}</div>${sugSw}${cands.length ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${rows.join("")}</div>`;
@@ -2967,7 +2967,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const viaDev = roleDevs.has(d) ? new Set(this._favs(h.id, d)) : /* @__PURE__ */ new Set();
         const ov = { ...this._settings().keyIcons || {}, ...this._config.key_icons || {} };
         const grp = (c) => /vol|mute/i.test(c) ? 0 : /^(up|down|left|right|select|ok|enter|back|home|menu|exit|return)/i.test(c) ? 1 : /play|pause|stop|rew|forw|fast|skip|next|prev|record|ff|rw/i.test(c) ? 2 : /^(\d|num|digit)/i.test(c) ? 3 : 4;
-        const chip = (c) => viaDev.has(c) && !cur.has(`${d}\0${c}`) ? `<label class="fchip via" title="${esc(t.favViaDevice)}"><input type="checkbox" checked disabled><span><ha-icon icon="mdi:star"></ha-icon>${esc(prettyCommand(c))}</span></label>` : `<label class="fchip"><input type="checkbox" data-afav data-hub="${esc(h.id)}" data-act="${esc(sel)}" data-dev="${esc(d)}" data-cmd="${esc(c)}" ${cur.has(`${d}\0${c}`) ? "checked" : ""}><span>${keyIcon(c, ov, d) || chipIcon(c) ? `<ha-icon icon="${keyIcon(c, ov, d) || chipIcon(c)}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`;
+        const chip = (c) => viaDev.has(c) && !cur.has(`${d}\0${c}`) ? `<label class="fchip via" title="${esc(t.favViaDevice)}"><input type="checkbox" checked disabled><span><ha-icon icon="mdi:star"></ha-icon>${esc(prettyCommand(c))}</span></label>` : `<label class="fchip"><input type="checkbox" data-afav data-hub="${esc(h.id)}" data-act="${esc(sel)}" data-dev="${esc(d)}" data-cmd="${esc(c)}" ${cur.has(`${d}\0${c}`) ? "checked" : ""}><span>${keyIcon(c, ov, d) || chipIcon(c) ? `<ha-icon icon="${esc(keyIcon(c, ov, d) || chipIcon(c))}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`;
         const sorted = [...this._devicesOf(h.id)[d] || []].sort((x, y) => grp(x) - grp(y));
         const chips = sorted.map((c, i) => (i && grp(c) !== grp(sorted[i - 1]) ? '<i class="fbr"></i>' : "") + chip(c)).join("");
         return `<details class="fdev" data-fdev="${esc(d)}" ${this._afOpen?.[`${h.id}/${sel}/${d}`] ? "open" : ""}><summary>${esc(d)}</summary><div class="chipbox">${chips}</div></details>`;
@@ -3872,12 +3872,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const pw = it.power ? `<button class="key helpkey ${powerCls(it.power)} ${viaNet ? "viadirect" : ""}" data-hub="${esc(h.id)}" data-device="${esc(it.device)}" data-cmd="${esc(it.power)}" title="${esc(it.device)}${viaNet ? ` · ${esc(t.keyDirectTip)}` : ""}"><ha-icon icon="mdi:power"></ha-icon>${viaNet ? '<ha-icon class="dmark" icon="mdi:lan-connect"></ha-icon>' : ""}</button>` : "";
       const ap = !it.power && it.adb ? `<button class="key helpkey pon" data-adb="${esc(it.adb)}" data-adbcmd="input keyevent 224" title="${esc(it.device)}"><ha-icon icon="mdi:power"></ha-icon></button>` : "";
       const ic = it.input ? keyIcon(it.input, overrides, it.device) || "mdi:import" : "";
-      const inp = it.input ? `<button class="key helpkey inp" data-hub="${esc(h.id)}" data-device="${esc(it.device)}" data-cmd="${esc(it.input)}"><ha-icon icon="${ic}"></ha-icon><b>${esc(prettyCommand(it.input).replace(/^Input\s*/i, ""))}</b></button>` : "";
+      const inp = it.input ? `<button class="key helpkey inp" data-hub="${esc(h.id)}" data-device="${esc(it.device)}" data-cmd="${esc(it.input)}"><ha-icon icon="${esc(ic)}"></ha-icon><b>${esc(prettyCommand(it.input).replace(/^Input\s*/i, ""))}</b></button>` : "";
       const state = `${t.on}${it.inputRaw ? ` · ${it.input ? prettyCommand(it.input).replace(/^Input\s*/i, "") : it.inputRaw}` : ""}`;
       const sw = edit ? `<label class="hsw" title="${esc(t.helpShowDev)}"><input type="checkbox" data-helphide data-hub="${esc(h.id)}" data-act="${esc(act)}" data-device="${esc(it.device)}" ${hid.has(it.device) ? "" : "checked"}><i></i></label>` : "";
       const note = !it.power && !it.input && !it.adb ? ` · ${t.helpNoCmd}` : "";
       const go = !edit && devs[it.device];
-      const dev = `<ha-icon icon="${this._deviceIcon(it.device, h.id)}"></ha-icon>${names ? `<span>${esc(it.device)}<small>${esc(state + note)}</small></span>` : ""}${go ? `<ha-icon class="golink" icon="mdi:chevron-right"></ha-icon>` : ""}`;
+      const dev = `<ha-icon icon="${esc(this._deviceIcon(it.device, h.id))}"></ha-icon>${names ? `<span>${esc(it.device)}<small>${esc(state + note)}</small></span>` : ""}${go ? `<ha-icon class="golink" icon="mdi:chevron-right"></ha-icon>` : ""}`;
       return `<div class="hrow ${hid.has(it.device) ? "dim" : ""}" title="${esc(it.device)}">${sw}${go ? `<button class="hdev go" data-gotodev="${esc(it.device)}" data-hub="${esc(h.id)}" title="${esc(fmtText(t.helpGoDev, [it.device]))}">${dev}</button>` : `<div class="hdev">${dev}</div>`}
         <div class="hkeys">${edit ? "" : pw + ap + inp}${!pw && !ap && !inp && !names ? `<small class="nocmd">${esc(state + note)}</small>` : ""}</div></div>`;
     },
@@ -3895,7 +3895,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const lm = this._layoutMode(h.id, act);
       const foot = this._config.compact ? "" : `<div class="hfoot"><button class="hlink ${edit ? "on" : ""}" data-helpedit="${esc(h.id)}"><ha-icon icon="mdi:tune-variant"></ha-icon><span>${edit ? t.helpDone : t.helpAdjust}</span></button>
       ${act === h.current ? `<label class="hlink hsel"><span>${t.layoutMode}</span><select data-layoutmode data-hub="${esc(h.id)}" data-act="${esc(act)}">${[["auto", t.layoutAuto], ["remote", t.layoutRemote], ["keypad", t.layoutKeypad]].map(([k, v]) => `<option value="${k}" ${k === lm ? "selected" : ""}>${esc(v)}</option>`).join("")}</select><i aria-hidden="true">&#9662;</i></label>` : ""}</div>`;
-      const none = manual.length && !edit && this._settings().helpManual ? `<div class="hint nocl">${fmtText(t.helpManual, [manual.join(", ")])}</div>` : "";
+      const none = manual.length && !edit && this._settings().helpManual ? `<div class="hint nocl">${fmtText(t.helpManual, [esc(manual.join(", "))])}</div>` : "";
       return `<div class="helpbox"><div class="htitle">${t.helpTitle}</div>${cards ? `<div class="hlist">${cards}</div>${cards.includes("viadirect") ? `<div class="hint nocl dleg"><ha-icon icon="mdi:lan-connect"></ha-icon><span>${esc(t.helpDirectLegend)}</span></div>` : ""}${all}` : `<div class="hint">${t.helpNone}</div>`}${none}${foot}</div>`;
     },
     // Help box -> remote of one device; the device view then offers the way back to the activity.
@@ -4253,7 +4253,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
             [t.infoEntity, item.entity],
             ...this._hubs().length > 1 ? [[t.hubsTitle, h.name]] : []
           ].filter(([, v]) => v);
-          const head = `<summary class="infohead"><i class="sdot ${on3 === true ? "ok" : ""}"></i><ha-icon icon="${this._deviceIcon(dev, h.id)}"></ha-icon><b>${esc(dev)}</b><span>${esc(item.platform ? PLATFORMS[item.platform] || item.platform : "")}</span></summary>`;
+          const head = `<summary class="infohead"><i class="sdot ${on3 === true ? "ok" : ""}"></i><ha-icon icon="${esc(this._deviceIcon(dev, h.id))}"></ha-icon><b>${esc(dev)}</b><span>${esc(item.platform ? PLATFORMS[item.platform] || item.platform : "")}</span></summary>`;
           rows.push(`<details class="infopanel hubinfo netdev">${head}${lines.map(([k, v]) => `<div class="irow"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}</details>`);
         }
       }
@@ -4436,7 +4436,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!s) return "";
       const sec = s.entry.startsWith(SEC);
       const item = isItem(s.entry);
-      const btn = (act, icon, label, on3 = false) => `<button class="mini txt kb ${act === "edit" ? "" : "ico"} ${on3 ? "sel" : ""}" data-kact="${act}" title="${esc(label)}"><ha-icon icon="${icon}"></ha-icon><span>${esc(label)}</span></button>`;
+      const btn = (act, icon, label, on3 = false) => `<button class="mini txt kb ${act === "edit" ? "" : "ico"} ${on3 ? "sel" : ""}" data-kact="${act}" title="${esc(label)}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(label)}</span></button>`;
       const rev = (what, show) => `<button type="button" class="mini ic krev" data-krev="${what}" title="${esc(t.kRevert)}" ${show ? "" : "hidden"}><ha-icon icon="mdi:undo-variant"></ha-icon></button>`;
       const move = sec ? "" : btn("left", "mdi:chevron-left", t.kLeft) + btn("right", "mdi:chevron-right", t.kRight) + (s.fav ? "" : btn("before", "mdi:table-column-plus-before", t.kBefore, this._kMode === "ins-1") + btn("after", "mdi:table-column-plus-after", t.kAfter, this._kMode === "ins1"));
       const orig = sec ? s.label || "" : item ? "" : prettyCommand(s.entry);
@@ -4751,7 +4751,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         if (!c) return `<span class="kk ghost" style="flex: ${w} 1 0"></span>`;
         used.add(c);
         const star = this._edit ? this._editMark(h.id, dev, c, favs) : "";
-        return `<button class="key cell kk ${icon ? "ic" : ""} ${cls} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" style="flex: ${w} 1 0" title="${esc(pre ? `${pre} + ${c}` : c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}" ${pre ? `data-pre="${esc(pre)}"` : ""}>${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<span>${esc(label)}</span>${star}</button>`;
+        return `<button class="key cell kk ${icon ? "ic" : ""} ${cls} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" style="flex: ${w} 1 0" title="${esc(pre ? `${pre} + ${c}` : c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}" ${pre ? `data-pre="${esc(pre)}"` : ""}>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(label)}</span>${star}</button>`;
       };
       const lay = this._config.keyboard_layout || ((this._config.language || this._hass?.locale?.language || "en").startsWith("de") ? "qwertz" : "qwerty");
       const rows = lay === "qwertz" ? ["QWERTZUIOP", "ASDFGHJKL", "YXCVBNM"] : ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
@@ -5707,7 +5707,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _key_(hubId, device, action, icon, cls = "", label = "", sub = "") {
       const cmd = this._cmd(hubId, device, action);
       const ad = this._adbCode(hubId, device, action);
-      const inner = `${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}`;
+      const inner = `${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}`;
       if (ad && (!cmd || ad.prefer)) return `<button class="key adbk ${cls} ${action === "mute" ? "once" : ""}" data-adb="${esc(ad.entity)}" data-adbcmd="${esc(ad.cmd || `input keyevent ${ad.code}`)}" ${label || sub ? `title="${esc(label || sub)}"` : ""}>${inner}</button>`;
       if (!cmd) return `<span class="key ghost ${cls}"></span>`;
       return `<button class="key ${cls} ${action === "mute" ? "once" : ""}" data-hub="${esc(hubId)}" data-device="${esc(device)}" data-cmd="${esc(cmd)}" ${label || sub ? `title="${esc(label || sub)}"` : ""}>${inner}</button>`;
@@ -5716,11 +5716,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _adbKey(hubId, device, action, icon, cls = "", label = "") {
       const ad = this._adbCode(hubId, device, action);
       if (!ad) return this._key_(hubId, device, action, icon, cls, label);
-      return `<button class="key adbk ${cls}" data-adb="${esc(ad.entity)}" data-adbcmd="${esc(ad.cmd || `input keyevent ${ad.code}`)}" ${label ? `title="${esc(label)}"` : ""}>${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}</button>`;
+      return `<button class="key adbk ${cls}" data-adb="${esc(ad.entity)}" data-adbcmd="${esc(ad.cmd || `input keyevent ${ad.code}`)}" ${label ? `title="${esc(label)}"` : ""}>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}</button>`;
     },
     // A key for a raw command name (disc keys etc.), same look as the other side keys.
     _cmdKey(hubId, device, cmd, icon, cls, sub) {
-      return `<button class="key ${cls}" data-hub="${esc(hubId)}" data-device="${esc(device)}" data-cmd="${esc(cmd)}" title="${esc(sub || cmd)}"><ha-icon icon="${icon}"></ha-icon>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</button>`;
+      return `<button class="key ${cls}" data-hub="${esc(hubId)}" data-device="${esc(device)}" data-cmd="${esc(cmd)}" title="${esc(sub || cmd)}"><ha-icon icon="${esc(icon)}"></ha-icon>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</button>`;
     },
     // Disc player keys the device really has (Eject, disc menu, subtitles, ...); empty for other devices.
     _discKeys(hubId, dev) {
@@ -6061,7 +6061,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const admin = this._hass?.user?.is_admin !== false;
       const fixed = this._config.profile;
       const chosen = fixed ? pr.active : this._choiceGet();
-      const item = (v, label, on3, icon, off = false) => `<button type="button" class="mentry pitem ${on3 ? "on" : ""}" data-profpick="${esc(v)}" ${off ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon><span>${esc(label)}</span></button>`;
+      const item = (v, label, on3, icon, off = false) => `<button type="button" class="mentry pitem ${on3 ? "on" : ""}" data-profpick="${esc(v)}" ${off ? "disabled" : ""}><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(label)}</span></button>`;
       return `<div class="plist">${fixed ? "" : item("", t.profAutoOpt, !chosen, "mdi:auto-fix")}${pr.names.map((n) => item(n, n, n === chosen, "mdi:account-circle-outline", !!fixed)).join("")}${admin ? item("__new", t.profNewEntry, false, "mdi:plus") + item("__edit", t.profEditEntry, false, "mdi:pencil-outline") : ""}</div>`;
     },
     // Profiles tab: which profile is edited, load / rename / delete, save as new, assign users. Dangerous steps ask first.
@@ -6239,7 +6239,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!vis.some((h) => h.id === this._hubSel)) this._hubSel = vis[0]?.id;
       const sel = vis.find((h) => h.id === this._hubSel);
       this._visHubs = vis;
-      const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${hubIcon({ icon: h.areaIcon }, h.name)}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
+      const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
       const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
       this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
       this._tabsShown = !!tabs;
@@ -6878,9 +6878,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const list = act ? [...new Map([...DEVICE_ICONS, ...ACTION_ICONS].map((x) => [x[0], x])).values()] : DEVICE_ICONS;
       const cur = list.find(([ic]) => ic === own);
       const auto = act ? activityIcon(name2, (n) => this._deviceIcon(n)) : this._deviceIcon(name2, hubId);
-      const cell = (ic, label, sel) => `<button class="iconcell ${sel ? "sel" : ""}" data-iconpick="${esc(ic)}" data-kind="${kind}" data-hub="${esc(hubId)}" data-dev="${esc(name2)}" title="${esc(label)}"><ha-icon icon="${ic || auto}"></ha-icon>${ic ? "" : "<small>A</small>"}</button>`;
-      return `<div class="iconrow"><span class="iname"><ha-icon icon="${own || auto}"></ha-icon> ${esc(name2)}</span>
-      <button class="iconbtn" data-iconopen="${esc(key)}" aria-expanded="${open}"><ha-icon icon="${own || auto}"></ha-icon><span>${esc(cur ? t.iconNames?.[cur[0]] || cur[1] : t.iconAuto)}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
+      const cell = (ic, label, sel) => `<button class="iconcell ${sel ? "sel" : ""}" data-iconpick="${esc(ic)}" data-kind="${kind}" data-hub="${esc(hubId)}" data-dev="${esc(name2)}" title="${esc(label)}"><ha-icon icon="${esc(ic || auto)}"></ha-icon>${ic ? "" : "<small>A</small>"}</button>`;
+      return `<div class="iconrow"><span class="iname"><ha-icon icon="${esc(own || auto)}"></ha-icon> ${esc(name2)}</span>
+      <button class="iconbtn" data-iconopen="${esc(key)}" aria-expanded="${open}"><ha-icon icon="${esc(own || auto)}"></ha-icon><span>${esc(cur ? t.iconNames?.[cur[0]] || cur[1] : t.iconAuto)}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
       ${open ? `<div class="icongrid">${cell("", t.iconAuto, !own)}${list.map(([ic, nm]) => cell(ic, t.iconNames?.[ic] || nm, ic === own)).join("")}</div>` : ""}</div>`;
     },
     // Entity chooser with search: type part of the name or the id, tap a match. The value sits in a hidden field (`attr="entity"`).
@@ -9742,7 +9742,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const pebbleBg = ["a", "b", "c", "d"].includes(this._config.pebble_bg) ? this._config.pebble_bg : ["a", "b", "c", "d"].includes(d?.pebbleBg) ? d.pebbleBg : "c";
       const vars = Object.entries({ ...SKINS[skin], ...this._config.skin_vars || {} }).map(([k, v]) => `${k}:${v}`).join(";");
       const sel = hubs.find((h) => h.id === this._hubSel);
-      const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : hubIcon({ icon: h.areaIcon }, h.name)}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";
+      const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";
       const body = !d ? `<p class="empty">…</p>` : d.available === false ? `<p class="empty">${esc(t.sec.notAvailable)}</p>` : !sel ? `<p class="empty">${esc(t.sec.noHubs)}</p>` : this._hubHtml(sel, t);
       const keep = this._scrollKeep();
       this.shadowRoot.innerHTML = `${styleMixin._style.call({ _config: {} })}${securityStyle}

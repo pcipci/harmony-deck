@@ -7,7 +7,7 @@ export const panelMixin = {
   _key_(hubId, device, action, icon, cls = "", label = "", sub = "") {
     const cmd = this._cmd(hubId, device, action);
     const ad = this._adbCode(hubId, device, action);
-    const inner = `${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}`;
+    const inner = `${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}${sub ? `<span class="sub">${esc(sub)}</span>` : ""}`;
     if (ad && (!cmd || ad.prefer)) return `<button class="key adbk ${cls} ${action === "mute" ? "once" : ""}" data-adb="${esc(ad.entity)}" data-adbcmd="${esc(ad.cmd || `input keyevent ${ad.code}`)}" ${label || sub ? `title="${esc(label || sub)}"` : ""}>${inner}</button>`;
     if (!cmd) return `<span class="key ghost ${cls}"></span>`;
     return `<button class="key ${cls} ${action === "mute" ? "once" : ""}" data-hub="${esc(hubId)}" data-device="${esc(device)}" data-cmd="${esc(cmd)}" ${label || sub ? `title="${esc(label || sub)}"` : ""}>${inner}</button>`;
@@ -17,12 +17,12 @@ export const panelMixin = {
   _adbKey(hubId, device, action, icon, cls = "", label = "") {
     const ad = this._adbCode(hubId, device, action);
     if (!ad) return this._key_(hubId, device, action, icon, cls, label);
-    return `<button class="key adbk ${cls}" data-adb="${esc(ad.entity)}" data-adbcmd="${esc(ad.cmd || `input keyevent ${ad.code}`)}" ${label ? `title="${esc(label)}"` : ""}>${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}</button>`;
+    return `<button class="key adbk ${cls}" data-adb="${esc(ad.entity)}" data-adbcmd="${esc(ad.cmd || `input keyevent ${ad.code}`)}" ${label ? `title="${esc(label)}"` : ""}>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}${label && !icon ? esc(label) : ""}</button>`;
   },
 
   // A key for a raw command name (disc keys etc.), same look as the other side keys.
   _cmdKey(hubId, device, cmd, icon, cls, sub) {
-    return `<button class="key ${cls}" data-hub="${esc(hubId)}" data-device="${esc(device)}" data-cmd="${esc(cmd)}" title="${esc(sub || cmd)}"><ha-icon icon="${icon}"></ha-icon>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</button>`;
+    return `<button class="key ${cls}" data-hub="${esc(hubId)}" data-device="${esc(device)}" data-cmd="${esc(cmd)}" title="${esc(sub || cmd)}"><ha-icon icon="${esc(icon)}"></ha-icon>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}</button>`;
   },
 
   // Disc player keys the device really has (Eject, disc menu, subtitles, ...); empty for other devices.

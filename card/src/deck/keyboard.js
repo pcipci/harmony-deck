@@ -51,7 +51,7 @@ export const keyboardMixin = {
       if (!c) return `<span class="kk ghost" style="flex: ${w} 1 0"></span>`;
       used.add(c);
       const star = this._edit ? this._editMark(h.id, dev, c, favs) : "";
-      return `<button class="key cell kk ${icon ? "ic" : ""} ${cls} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" style="flex: ${w} 1 0" title="${esc(pre ? `${pre} + ${c}` : c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}" ${pre ? `data-pre="${esc(pre)}"` : ""}>${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<span>${esc(label)}</span>${star}</button>`;
+      return `<button class="key cell kk ${icon ? "ic" : ""} ${cls} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" style="flex: ${w} 1 0" title="${esc(pre ? `${pre} + ${c}` : c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}" ${pre ? `data-pre="${esc(pre)}"` : ""}>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(label)}</span>${star}</button>`;
     };
     const lay = this._config.keyboard_layout || ((this._config.language || this._hass?.locale?.language || "en").startsWith("de") ? "qwertz" : "qwerty");
     const rows = lay === "qwertz" ? ["QWERTZUIOP", "ASDFGHJKL", "YXCVBNM"] : ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];

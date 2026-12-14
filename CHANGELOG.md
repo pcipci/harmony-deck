@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.39.1
+
+### Fixed
+- **Escaping:** device names, area icons and stored icons (device icons, key icons, YAML `key_icons`) are now HTML-escaped everywhere they are written into the card. Before, a quote or `<` in such a value could break the markup. A test guards the patterns.
+
 ## 0.39.0
 
 ### Changed

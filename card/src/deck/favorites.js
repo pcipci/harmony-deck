@@ -23,7 +23,7 @@ export const favoritesMixin = {
       const grp = (c) => (/vol|mute/i.test(c) ? 0 : /^(up|down|left|right|select|ok|enter|back|home|menu|exit|return)/i.test(c) ? 1 : /play|pause|stop|rew|forw|fast|skip|next|prev|record|ff|rw/i.test(c) ? 2 : /^(\d|num|digit)/i.test(c) ? 3 : 4);
       const chip = (c) => viaDev.has(c) && !cur.has(`${d}\u0000${c}`)
         ? `<label class="fchip via" title="${esc(t.favViaDevice)}"><input type="checkbox" checked disabled><span><ha-icon icon="mdi:star"></ha-icon>${esc(prettyCommand(c))}</span></label>`
-        : `<label class="fchip"><input type="checkbox" data-afav data-hub="${esc(h.id)}" data-act="${esc(sel)}" data-dev="${esc(d)}" data-cmd="${esc(c)}" ${cur.has(`${d}\u0000${c}`) ? "checked" : ""}><span>${(keyIcon(c, ov, d) || chipIcon(c)) ? `<ha-icon icon="${keyIcon(c, ov, d) || chipIcon(c)}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`;
+        : `<label class="fchip"><input type="checkbox" data-afav data-hub="${esc(h.id)}" data-act="${esc(sel)}" data-dev="${esc(d)}" data-cmd="${esc(c)}" ${cur.has(`${d}\u0000${c}`) ? "checked" : ""}><span>${(keyIcon(c, ov, d) || chipIcon(c)) ? `<ha-icon icon="${esc(keyIcon(c, ov, d) || chipIcon(c))}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`;
       const sorted = [...(this._devicesOf(h.id)[d] || [])].sort((x, y) => grp(x) - grp(y));
       const chips = sorted.map((c, i) => (i && grp(c) !== grp(sorted[i - 1]) ? '<i class="fbr"></i>' : "") + chip(c)).join("");
       return `<details class="fdev" data-fdev="${esc(d)}" ${this._afOpen?.[`${h.id}/${sel}/${d}`] ? "open" : ""}><summary>${esc(d)}</summary><div class="chipbox">${chips}</div></details>`;

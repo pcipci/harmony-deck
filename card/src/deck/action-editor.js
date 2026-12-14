@@ -74,7 +74,7 @@ export const actionEditorMixin = {
     const ov = { ...(this._settings().keyIcons || {}), ...(this._config.key_icons || {}) };
     const open = this._actFavOpen || {};
     const groups = names.map((dev) => {
-      const chips = devs[dev].map((c) => { const ic = keyIcon(c, ov, dev) || chipIcon(c); return `<label class="fchip"><input type="checkbox" data-actfav data-dev="${esc(dev)}" data-cmd="${esc(c)}" ${has.has(`${dev}\u0000${c}`) ? "checked" : ""}><span>${ic ? `<ha-icon icon="${ic}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`; }).join("");
+      const chips = devs[dev].map((c) => { const ic = keyIcon(c, ov, dev) || chipIcon(c); return `<label class="fchip"><input type="checkbox" data-actfav data-dev="${esc(dev)}" data-cmd="${esc(c)}" ${has.has(`${dev}\u0000${c}`) ? "checked" : ""}><span>${ic ? `<ha-icon icon="${esc(ic)}"></ha-icon>` : ""}${esc(prettyCommand(c))}</span></label>`; }).join("");
       const n = favs.filter((f) => f.d === dev).length;
       return `<details class="fdev" data-actfavdev="${esc(dev)}" ${open[dev] ? "open" : ""}><summary>${esc(dev)}${n ? ` · ${n}` : ""}</summary><div class="chipbox">${chips}</div></details>`;
     }).join("");

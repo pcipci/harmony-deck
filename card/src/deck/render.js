@@ -185,7 +185,8 @@ export const renderMixin = {
       const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
       // One text line instead of the chips; the room name only when there are no room tabs.
       const slim = `<button class="slimbar" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><span class="sw ${pend || parts.length ? "" : "none"}">${esc(what)}</span></button>`;
-      const hdr = `${top}<div class="slimrow">${slim}${offB}</div>`;
+      // In the device view every open device has its own off key, so the all-off key is not repeated here.
+      const hdr = `${top}<div class="slimrow">${slim}${mode === "devices" ? "" : offB}</div>`;
       return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
     }
     return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;

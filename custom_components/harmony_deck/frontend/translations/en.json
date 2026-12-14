@@ -63,7 +63,6 @@
   "activities": "Activities",
   "devicesTab": "Devices",
   "pickDevice": "Pick a device",
-  "navigation": "D-pad",
   "inputs": "Inputs",
   "sound": "Sound",
   "menus": "Menus & info",
@@ -828,8 +827,6 @@
   },
   "secLockTile": "Locked: the lock does not allow this activity",
   "helpGoDev": "Go to the remote of {0}",
-  "devActiveIn": "Active in {0}",
-  "devBackAct": "Back to the remote of the activity",
   "offlineLock": "Lock activity when not reachable",
   "fireOfflineTile": "Fire TV not reachable",
   "tabHints": {

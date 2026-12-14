@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.39.2
+
+### Changed
+- **One fold for the head in the compact bar:** the arrow, the name and the free area of the row open and close the status line and the tile list together. The middle step (status only) is gone.
+- **Device list:** the tiles no longer show the key roles ("Volume, D-pad") under the name; they are in the key assignment editor and the help window.
+- **Device page:** the "Active in ..." chip row is gone; the tile is already marked and the switch Activities/Devices leads back.
+- **Device view:** the slim line with the collapsed head no longer repeats the all-off key (each device has its own off key).
+
+### Notes
+- Not tested on real devices.
+
 ## 0.39.1
 
 ### Fixed

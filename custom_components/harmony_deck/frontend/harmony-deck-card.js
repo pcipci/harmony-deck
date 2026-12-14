@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.39.1";
+  var VERSION = "0.39.2";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1846,6 +1846,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!this._cbMem[kind]) this._cbMem[kind] = parseOpen(lsGet(KEYS[kind]));
       return !!this._cbMem[kind][hub];
     },
+    // One fold for the whole head: status line and tile list open or close together.
+    _cbToggleAll(hub) {
+      const on3 = !(this._cbOpen("info", hub) || this._cbOpen("list", hub));
+      this._cbSet("info", hub, on3);
+      this._cbSet("list", hub, on3);
+    },
     _cbSet(kind, hub, on3) {
       this._cbOpen(kind, hub);
       this._cbMem[kind] = withOpen(this._cbMem[kind], hub, on3);
@@ -1863,7 +1869,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
     _cbarSection(h, t, c) {
       const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, seg, pend, mode, index } = c;
-      const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id);
+      const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id), anyOpen = infoOpen || listOpen;
       const f = this._fireInfo(h.id);
       const name2 = busy ? h.starting : cur || helpAct || f?.name || "";
       const act = busy ? h.starting : cur || helpAct;
@@ -1871,8 +1877,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(t.cbarDevices, [nDev]) : "";
       const sev = this._cbSev(h, t);
       const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
-      const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${infoOpen ? "sel" : ""}" data-cbtoggle="info" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${infoOpen}"><ha-icon icon="${infoOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
-      const main = `<button class="cmain ${listOpen ? "sel" : ""}" data-cbtoggle="list" data-hub="${esc(h.id)}" title="${esc(name2)}" aria-expanded="${listOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name2))}"></ha-icon><span class="ctx"><b>${esc(name2)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+      const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${anyOpen}"><ha-icon icon="${anyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
+      const main = `<button class="cmain ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(name2)}" aria-expanded="${anyOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name2))}"></ha-icon><span class="ctx"><b>${esc(name2)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
       const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
       const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
       const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
@@ -1880,15 +1886,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     _bindCbar(root) {
       root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
-        const kind = b.dataset.cbtoggle, hub = b.dataset.hub;
-        this._cbSet(kind, hub, !this._cbOpen(kind, hub));
+        this._cbToggleAll(b.dataset.hub);
         this._rerender();
       }));
       root.querySelectorAll(".cbar").forEach((bar) => bar.addEventListener("click", (e) => {
         if (e.target.closest("button, a, input, select, .lockmark")) return;
-        const hub = bar.querySelector("[data-cbtoggle=list]")?.dataset.hub;
+        const hub = bar.querySelector("[data-cbtoggle]")?.dataset.hub;
         if (!hub) return;
-        this._cbSet("list", hub, !this._cbOpen("list", hub));
+        this._cbToggleAll(hub);
         this._rerender();
       }));
       root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => {
@@ -2528,12 +2533,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const names = Object.keys(devices);
       const sel = this._device?.[h.id] && devices[this._device[h.id]] ? this._device[h.id] : null;
       const used = this._usedBy(h.id, cur);
-      const roleName = { volume: t.volume, nav: t.navigation, channel: t.channel };
       const list = names.map((n) => {
-        const roles = (used[n] || []).map((r) => roleName[r]).join(" · ");
         const ac = used[n] ? this._actColor(h, cur) : "";
         return `<button class="tile dev ${sel === n ? "sel" : ""} ${used[n] ? "inuse" : ""}" ${ac ? `style="--gac: ${ac}"` : ""} data-hub="${esc(h.id)}" data-dev="${esc(n)}">
-        <ha-icon icon="${esc(this._deviceIcon(n, h.id))}"></ha-icon><span>${esc(n)}</span>${roles ? `<small>${esc(roles)}</small>` : ""}</button>`;
+        <ha-icon icon="${esc(this._deviceIcon(n, h.id))}"></ha-icon><span>${esc(n)}</span></button>`;
       }).join("");
       const remote = sel ? this._hideGroupsHtml(h.id, sel, t) + this._deviceRemote(h, sel, devices[sel], t) : `<div class="hint">${t.pickDevice}</div>`;
       const hintKind = this._orderMode() ? ["mdi:swap-horizontal", t.orderEditHint] : this._hideMode() ? ["mdi:eye-off-outline", t.hideEditHint] : ["mdi:star-outline", t.favEditHint];
@@ -2647,9 +2650,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       } else pw = power.length ? `<div class="block power"><div class="cells">${power.map((c) => btn(c, esc(prettyCommand(c)), "mdi:power")).join("")}</div></div>` : "";
       const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", ""];
       const pad = !kb && Object.keys(digitCmds).length >= 3 ? `<details class="block numpad" open><summary class="dname">${t.numbers}</summary><div class="nums">${digits.map((d) => d && digitCmds[d] ? btn(digitCmds[d], d) : "<span></span>").join("")}</div></details>` : "";
-      const act = !embed && !this._edit ? this._runningActOf(h, dev) : null;
-      const back = act ? `<button class="actlink" data-gotoact="${esc(h.id)}" title="${esc(t.devBackAct)}"><ha-icon icon="${esc(this._actIcon(h.id, act))}"></ha-icon><span>${esc(fmtText(t.devActiveIn, [act]))}</span><ha-icon icon="mdi:arrow-left-top"></ha-icon></button>` : "";
-      return `${embed ? `<div class="devhead emb"><span class="devname">${esc(dev)}</span></div>` : back ? `<div class="devhead">${back}</div>` : ""}
+      return `${embed ? `<div class="devhead emb"><span class="devname">${esc(dev)}</span></div>` : ""}
       ${pw}${this._panelHtml(h, own, t, { small: (kb ? kb.html : "") + favBlock + (dp.keys || ""), big: (dp.main || "") + pad + blocks, noLock: true, noKeypad: true })}`;
     },
     // Events of the device list.
@@ -6397,7 +6398,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
         const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
         const slim = `<button class="slimbar" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><span class="sw ${pend || parts.length ? "" : "none"}">${esc(what)}</span></button>`;
-        const hdr = `${top}<div class="slimrow">${slim}${offB}</div>`;
+        const hdr = `${top}<div class="slimrow">${slim}${mode === "devices" ? "" : offB}</div>`;
         return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
       }
       return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;

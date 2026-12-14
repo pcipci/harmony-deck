@@ -15,6 +15,13 @@ export const cbarMixin = {
     return !!this._cbMem[kind][hub];
   },
 
+  // One fold for the whole head: status line and tile list open or close together.
+  _cbToggleAll(hub) {
+    const on = !(this._cbOpen("info", hub) || this._cbOpen("list", hub));
+    this._cbSet("info", hub, on);
+    this._cbSet("list", hub, on);
+  },
+
   _cbSet(kind, hub, on) {
     this._cbOpen(kind, hub);
     this._cbMem[kind] = withOpen(this._cbMem[kind], hub, on);
@@ -34,7 +41,7 @@ export const cbarMixin = {
   // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
   _cbarSection(h, t, c) {
     const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, seg, pend, mode, index } = c;
-    const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id);
+    const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id), anyOpen = infoOpen || listOpen;
     const f = this._fireInfo(h.id);
     const name = busy ? h.starting : cur || helpAct || f?.name || "";
     const act = busy ? h.starting : cur || helpAct;
@@ -42,8 +49,8 @@ export const cbarMixin = {
     const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(t.cbarDevices, [nDev]) : "";
     const sev = this._cbSev(h, t);
     const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
-    const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${infoOpen ? "sel" : ""}" data-cbtoggle="info" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${infoOpen}"><ha-icon icon="${infoOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
-    const main = `<button class="cmain ${listOpen ? "sel" : ""}" data-cbtoggle="list" data-hub="${esc(h.id)}" title="${esc(name)}" aria-expanded="${listOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name))}"></ha-icon><span class="ctx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
+    const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${anyOpen}"><ha-icon icon="${anyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
+    const main = `<button class="cmain ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(name)}" aria-expanded="${anyOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name))}"></ha-icon><span class="ctx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
     const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
     const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
     const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
@@ -52,16 +59,15 @@ export const cbarMixin = {
 
   _bindCbar(root) {
     root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
-      const kind = b.dataset.cbtoggle, hub = b.dataset.hub;
-      this._cbSet(kind, hub, !this._cbOpen(kind, hub));
+      this._cbToggleAll(b.dataset.hub);
       this._rerender();
     }));
     // A tap on the free area of the row (not on one of its buttons) folds the activity list open / closed.
     root.querySelectorAll(".cbar").forEach((bar) => bar.addEventListener("click", (e) => {
       if (e.target.closest("button, a, input, select, .lockmark")) return;
-      const hub = bar.querySelector("[data-cbtoggle=list]")?.dataset.hub;
+      const hub = bar.querySelector("[data-cbtoggle]")?.dataset.hub;
       if (!hub) return;
-      this._cbSet("list", hub, !this._cbOpen("list", hub));
+      this._cbToggleAll(hub);
       this._rerender();
     }));
     root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => { this._fsToggle(); if (b.closest(".win")) this._winClose(); }));

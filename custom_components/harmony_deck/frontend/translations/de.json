@@ -63,7 +63,6 @@
   "activities": "Aktivitäten",
   "devicesTab": "Geräte",
   "pickDevice": "Gerät wählen",
-  "navigation": "Steuerkreuz",
   "inputs": "Eingänge",
   "sound": "Klang",
   "menus": "Menüs & Info",
@@ -828,8 +827,6 @@
   },
   "secLockTile": "Gesperrt: die Sperre erlaubt diese Aktivität nicht",
   "helpGoDev": "Zur Fernbedienung von {0}",
-  "devActiveIn": "Aktiv in {0}",
-  "devBackAct": "Zurück zur Fernbedienung der Aktivität",
   "offlineLock": "Aktivität sperren, wenn nicht erreichbar",
   "fireOfflineTile": "Fire TV nicht erreichbar",
   "tabHints": {

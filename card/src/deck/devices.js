@@ -1,7 +1,6 @@
 // Devices view: device list and the remote of one device (key groups).
 import { ALIASES, prettyCommand, powerCls } from "../shared/commands.js";
 import { esc } from "../shared/util.js";
-import { fmtText } from "../shared/i18n.js";
 import { isItem, itemId, sectionSeq, visibleSeq } from "../shared/keyedit.js";
 
 export const devicesMixin = {
@@ -44,12 +43,10 @@ export const devicesMixin = {
     const names = Object.keys(devices);
     const sel = this._device?.[h.id] && devices[this._device[h.id]] ? this._device[h.id] : null;
     const used = this._usedBy(h.id, cur);
-    const roleName = { volume: t.volume, nav: t.navigation, channel: t.channel };
     const list = names.map((n) => {
-      const roles = (used[n] || []).map((r) => roleName[r]).join(" · ");
       const ac = used[n] ? this._actColor(h, cur) : "";
       return `<button class="tile dev ${sel === n ? "sel" : ""} ${used[n] ? "inuse" : ""}" ${ac ? `style="--gac: ${ac}"` : ""} data-hub="${esc(h.id)}" data-dev="${esc(n)}">
-        <ha-icon icon="${esc(this._deviceIcon(n, h.id))}"></ha-icon><span>${esc(n)}</span>${roles ? `<small>${esc(roles)}</small>` : ""}</button>`;
+        <ha-icon icon="${esc(this._deviceIcon(n, h.id))}"></ha-icon><span>${esc(n)}</span></button>`;
     }).join("");
     const remote = sel ? this._hideGroupsHtml(h.id, sel, t) + this._deviceRemote(h, sel, devices[sel], t) : `<div class="hint">${t.pickDevice}</div>`;
     const hintKind = this._orderMode() ? ["mdi:swap-horizontal", t.orderEditHint] : this._hideMode() ? ["mdi:eye-off-outline", t.hideEditHint] : ["mdi:star-outline", t.favEditHint];
@@ -161,9 +158,7 @@ export const devicesMixin = {
     const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", ""];
     const pad = !kb && Object.keys(digitCmds).length >= 3 ? `<details class="block numpad" open><summary class="dname">${t.numbers}</summary><div class="nums">${digits.map((d) => (d && digitCmds[d] ? btn(digitCmds[d], d) : "<span></span>")).join("")}</div></details>` : "";
     // Part of the running activity: say so, and lead back to the remote of that activity.
-    const act = !embed && !this._edit ? this._runningActOf(h, dev) : null;
-    const back = act ? `<button class="actlink" data-gotoact="${esc(h.id)}" title="${esc(t.devBackAct)}"><ha-icon icon="${esc(this._actIcon(h.id, act))}"></ha-icon><span>${esc(fmtText(t.devActiveIn, [act]))}</span><ha-icon icon="mdi:arrow-left-top"></ha-icon></button>` : "";
-    return `${embed ? `<div class="devhead emb"><span class="devname">${esc(dev)}</span></div>` : (back ? `<div class="devhead">${back}</div>` : "")}
+    return `${embed ? `<div class="devhead emb"><span class="devname">${esc(dev)}</span></div>` : ""}
       ${pw}${this._panelHtml(h, own, t, { small: (kb ? kb.html : "") + favBlock + (dp.keys || ""), big: (dp.main || "") + pad + blocks, noLock: true, noKeypad: true })}`;
   },
 

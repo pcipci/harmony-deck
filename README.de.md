@@ -4,7 +4,7 @@
 
 **Eine vollständige Fernbedienung für Logitech-Harmony-Hubs in Home Assistant, mit Fire-TV-Direktsteuerung und Kindersperre. Ohne YAML.**
 
-Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest die Konfiguration deiner Harmony-Hubs (Aktivitäten, Geräte, jeden Befehl) und macht daraus eine Touch-Fernbedienung, die sich wie eine echte bedienen lässt: Aktivitäten als Kacheln, die richtigen Tasten für die laufende Aktivität, eine Fernbedienung pro Gerät und eine Sperre, die Kinder von nicht erlaubten Aktivitäten und Apps fernhält.
+Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest die öffentlichen Daten deiner Harmony-Hubs (Aktivitäten, Geräte, jeden Befehl), lässt dich die Tastenzuordnung je Aktivität in einem Editor prüfen und ändern und macht daraus eine Touch-Fernbedienung, die sich wie eine echte bedienen lässt: Aktivitäten als Kacheln, die richtigen Tasten für die laufende Aktivität, eine Fernbedienung pro Gerät und eine Sperre, die Kinder von nicht erlaubten Aktivitäten und Apps fernhält.
 
 <p align="center">
   <img src="docs/images/activities.png" width="32%" alt="Aktivitäten und Fernbedienung">
@@ -16,7 +16,7 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 
 ## Warum Harmony Deck
 
-- **Keine Konfiguration.** Aktivitäten, Geräte und alle Befehle kommen vom Hub. Welches Gerät in welcher Aktivität Lautstärke, Steuerkreuz oder Kanäle übernimmt, liest die Integration ebenfalls aus dem Hub. Andere Harmony-Karten verlangen dafür YAML.
+- **Kein YAML.** Aktivitäten, Geräte und alle Befehle werden aus öffentlichen Daten gelesen. Welches Gerät Lautstärke, Steuerkreuz oder Kanäle übernimmt, wird aus den Tastenlisten deiner Geräte geschätzt und in einem Editor angezeigt, wo du es ändern kannst; Eingänge und Einschalten stellst du dort ebenfalls ein. Ein optionales Zusatzpaket füllt das automatisch (siehe [Was automatisch ist und was nicht](#was-automatisch-ist-und-was-nicht)). Andere Harmony-Karten verlangen dafür alles in YAML.
 - **Alles in der Karte.** Looks, Symbole, Favoriten, Verknüpfungen, Fire TV und Aktionen stellst du in einem Editor in der Karte ein. Gespeichert wird in Home Assistant, jedes Handy und Tablet zeigt dieselbe Fernbedienung.
 - **Harmony und Fire TV in einer Fernbedienung.** Mit der Android-TV-Integration (ADB) bekommt der Fire TV Apps, Texteingabe und die Tasten, die der Hub nicht kennt, direkt in der Harmony-Aktivität.
 - **Eine echte Kindersperre.** Pro Hub: erlaubte Aktivitäten und Fire-TV-Apps, Zeitplan, zeitliche Freigabe und Liste der Eingriffe. Die Integration setzt sie im Hintergrund durch, auch ohne offenes Dashboard.
@@ -48,7 +48,9 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 
 | | Harmony Deck | Andere Harmony-Karten | Universal Remote Card | HA‑Firemote |
 |---|---|---|---|---|
-| Aktivitäten und Befehle aus dem Hub | ja | meist YAML | nein | nein |
+| Aktivitäten und Befehle automatisch gelesen | ja | meist YAML | nein | nein |
+| Tastenzuordnung | pro Hub geschätzt, änderbar; exakt mit dem optionalen Zusatzpaket | YAML | manuell | manuell |
+| Eingänge und Einschalten je Aktivität | im Editor einstellbar; automatisch mit dem optionalen Zusatzpaket | YAML | manuell | nein |
 | Visueller Editor | ja | meist nein | ja | teilweise |
 | Harmony und Fire TV in einer Fernbedienung | ja | nein | nein | nur Fire TV |
 | Kindersperre durch die Integration | ja | nein | nein | nein |
@@ -58,6 +60,24 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 | Home-Assistant-Entitäten: Taste pro Aktion, Listen pro Hub | ja | nein | nein | nein |
 
 Die Universal Remote Card unterstützt viel mehr Plattformen und ist sehr frei gestaltbar, HA‑Firemote hat mehr Fire-TV-Looks. Harmony Deck konzentriert sich auf Harmony-Haushalte und nimmt dir die Einrichtung ab.
+
+## Was automatisch ist und was nicht
+
+Harmony Deck nutzt drei Arten von Daten:
+
+1. **Öffentliche Daten:** die Attribute der Remote-Entität des Hubs (`activity_list`, `current_activity`) und die Dateien `harmony_<id>.conf` (Geräte und Befehle).
+2. **Deine eigenen Einstellungen:** Tastenzuordnung je Aktivität, Eingänge und Einschalten, bearbeitet in Einstellungen > Hub. Sie werden dauerhaft gespeichert und haben immer Vorrang.
+3. **Optionale zusätzliche Quellen**, angemeldet über `harmony_deck.sources`. Das getrennte Zusatzpaket **Harmony Deck Extras** ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), Domain `harmony_deck_extras`, Installation über HACS als benutzerdefiniertes Repository) liest die Hub-Konfiguration bei originalen Logitech-Hubs. Bei Harmony-NG-Hubs (Community-Firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), Kompatibilitätsmodus) füllt es die Eingänge aus der NG-REST-API (Port 8089; ein Token ist nur nötig, wenn der NG-Hub eine Anmeldung verlangt) und wählt die Tastenrollen je Aktivität.
+
+| | Aktivitäten, Geräte, Befehle | Tastenrollen | Eingänge und Einschalten |
+|---|---|---|---|
+| **Originaler Hub mit Extras** | automatisch | exakt, je Aktivität | automatisch |
+| **NG-Hub (Kompatibilitätsmodus) mit Extras** | automatisch | je Aktivität gewählt | automatisch, aus der NG-REST-API |
+| **Jeder Hub ohne Extras** (auch NG) | automatisch | pro Hub geschätzt, änderbar | von Hand im Editor |
+
+Ohne das Zusatzpaket funktionieren Aktivitäten, Geräte, jeder Befehl, Favoriten, Aktionen und die Sperre. Die Tastenrollen werden pro Hub aus den Tastenlisten der Geräte geschätzt (Lautstärke: Verstärker oder Soundbar vor dem Fernseher; Navigation: Player, Streamer oder Konsole vor dem Fernseher; Kanal: eine Box mit Kanaltasten; Wiedergabe: ein Player) und im Editor angezeigt, wo du sie ändern kannst. Eingänge und Einschalten je Aktivität musst du dort von Hand setzen; sie werden dauerhaft gespeichert.
+
+Der Infrarot-Zustand der Geräte ist nicht lesbar (Infrarot geht nur in eine Richtung). Die laufende Aktivität wird vom Hub gelesen und stimmt auch dann, wenn die echte Fernbedienung benutzt wird.
 
 ## Voraussetzungen und Kompatibilität
 

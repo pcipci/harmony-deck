@@ -33,7 +33,7 @@ The **gear** (top right, next to the room tabs) opens a small window with the th
 
 **Key assignment and inputs (0.32 / 0.33, Settings > Hub):** the section "Inputs and power-on" does the same for switching devices on and choosing their inputs.
 
-**Key assignment (0.32, Settings > Hub):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice a role is filled automatically from the keys of the devices (volume: amplifier or soundbar before the TV; navigation: player or console before the TV); "automatic" is shown with the value in brackets and a revert arrow. Optional add-on *Harmony Deck Extras* (separate repository, installed through HACS as a custom repository) can provide the full routing and setup data of the hub as an additional source.
+**Key assignment (0.32, Settings > Hub):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice a role is guessed per hub from the key lists of the devices (volume: amplifier or soundbar before the TV; navigation: player, streamer or console before the TV; channel: a box with channel keys; playback: a player); "automatic" is shown with the value in brackets and a revert arrow. Inputs and power-on per activity are set by hand in "Inputs and power-on" and stored permanently. The optional add-on *Harmony Deck Extras* (separate repository `pcipci/harmony-deck-extras`, domain `harmony_deck_extras`, installed through HACS as a custom repository) is an additional source: for original Logitech hubs it reads the hub configuration (exact routing, inputs, power-on); for Harmony NG hubs (community firmware iranl/harmony-ng, compatibility mode) it fills the inputs from the NG REST API (port 8089; a token is only needed if login is enabled on the NG hub) and picks the key roles per activity. Without it, activities, devices, commands, favourites, actions and the lock work in full. The infrared state of devices cannot be read; the running activity is read from the hub and is correct even when the physical remote is used.
 
 ## 3. Activities and remote
 
@@ -235,6 +235,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.39.0
+Windows (gear menu, help, profiles, room menu) close on a tap outside or Esc. In the compact bar and on narrow cards the hub tabs become one icon stone with a vertical menu; profile and fullscreen move into the gear menu. The security card shows the same room name and icon. Fit to screen subtracts the compact bar; Settings and Actions got the common page header.
+
 ### 0.38.0
 Compact bar without flashing, tap on the row opens and closes the activity list, fullscreen button also in the normal tool row, same page header for favorites, profiles and info, and cleaner hub list rows and help window selector in all skins.
 
@@ -254,7 +257,7 @@ Settings > Hub is now a list of submenus (Hub and display, Key assignment, Input
 Editor "Inputs and power-on" (Settings > Hub): per activity choose which devices are switched on and which input each gets, with revert to automatic. Info area: new block "Sources and loaded data". Add-on Harmony Deck Extras 0.2.0 fills the inputs automatically on Harmony NG hubs.
 
 ### 0.32.0
-Key assignment editor (Settings > Hub): choose per activity which device gets volume, navigation, channel and playback keys. The integration no longer reads private data of the core Harmony integration; an optional add-on (harmony_deck_extras) can provide it. Hubs also show up without it.
+Key assignment editor (Settings > Hub): choose per activity which device gets volume, navigation, channel and playback keys. The integration no longer reads the internal data of the Core source itself; the optional add-on Extras (harmony_deck_extras) can provide it. Hubs also show up without it.
 
 ### 0.31.1
 Maintenance release without visible changes (tooling and code cleanup).

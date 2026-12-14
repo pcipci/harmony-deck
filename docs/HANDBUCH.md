@@ -31,7 +31,7 @@ Das **Zahnrad** (oben rechts neben den Raum-Reitern) öffnet ein kleines Fenster
 
 Mit **Fertig** speicherst du, mit **Abbrechen** verwirfst du alle Änderungen dieser Sitzung. Die Einstellungen liegen in Home Assistant und gelten auf allen Geräten.
 
-**Tastenzuordnung (0.32, Einstellungen > Hub):** Je Aktivität wählst du, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt, oder "Kein Gerät". Ohne Auswahl belegt die Karte eine Rolle automatisch, wenn genau ein Gerät die passenden Befehle hat. "Automatisch" steht mit dem Wert in Klammern und einem Rückwärtspfeil da. Das optionale Zusatzpaket *Harmony Deck Extras* (eigenes Repository, über HACS als benutzerdefiniertes Repository) kann das vollständige Routing und Setup des Hubs als zusätzliche Quelle liefern.
+**Tastenzuordnung (0.32, Einstellungen > Hub):** Je Aktivität wählst du, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt, oder "Kein Gerät". Ohne Auswahl wird eine Rolle pro Hub aus den Tastenlisten der Geräte geschätzt (Lautstärke: Verstärker oder Soundbar vor dem Fernseher; Navigation: Player, Streamer oder Konsole vor dem Fernseher; Kanal: eine Box mit Kanaltasten; Wiedergabe: ein Player). "Automatisch" steht mit dem Wert in Klammern und einem Rückwärtspfeil da. Eingänge und Einschalten je Aktivität stellst du von Hand unter "Eingänge und Einschalten" ein; sie werden dauerhaft gespeichert. Das optionale Zusatzpaket *Harmony Deck Extras* (eigenes Repository `pcipci/harmony-deck-extras`, Domain `harmony_deck_extras`, über HACS als benutzerdefiniertes Repository) ist eine zusätzliche Quelle: Bei originalen Logitech-Hubs liest es die Hub-Konfiguration (exaktes Routing, Eingänge, Einschalten); bei Harmony-NG-Hubs (Community-Firmware iranl/harmony-ng, Kompatibilitätsmodus) füllt es die Eingänge aus der NG-REST-API (Port 8089; ein Token ist nur nötig, wenn der NG-Hub eine Anmeldung verlangt) und wählt die Tastenrollen je Aktivität. Ohne es funktionieren Aktivitäten, Geräte, Befehle, Favoriten, Aktionen und Sperre vollständig. Der Infrarot-Zustand der Geräte ist nicht lesbar; die laufende Aktivität wird vom Hub gelesen und stimmt auch bei Benutzung der echten Fernbedienung.
 
 ## 3. Aktivitäten und Fernbedienung
 
@@ -233,6 +233,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Ein
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.39.0
+Fenster (Zahnrad-Menü, Hilfe, Profile, Raummenü) schließen bei einem Tipp daneben oder mit Esc. In der Kompaktzeile und auf schmalen Karten werden die Hub-Reiter zu einem Symbolstein mit senkrechtem Menü; Profil und Vollbild wandern ins Zahnrad-Menü. Die Sicherheitskarte zeigt denselben Raumnamen und dasselbe Symbol. Die Anpassung an den Bildschirm zieht die Kompaktzeile ab; Einstellungen und Aktionen haben die gemeinsame Kopfzeile.
+
 ### 0.38.0
 Kompaktzeile ohne Aufblitzen, Tipp auf die Zeile klappt die Aktivitätenliste auf und zu, Vollbildknopf auch in der normalen Zeile, gleiche Kopfzeile für Favoriten, Profile und Info, saubere Hub-Listenzeilen und Auswahlfeld im Hilfefenster in allen Skins.
 
@@ -252,7 +255,7 @@ Einstellungen > Hub ist jetzt eine Liste von Untermenüs (Hub und Anzeige, Taste
 Editor "Eingänge und Einschalten" (Einstellungen > Hub): je Aktivität wählen, welche Geräte eingeschaltet werden und welchen Eingang sie bekommen, mit Rückwärtspfeil auf automatisch. Info-Bereich: neuer Block "Quellen und geladene Daten". Das Zusatzpaket Harmony Deck Extras 0.2.0 füllt die Eingänge bei Harmony-NG-Hubs automatisch.
 
 ### 0.32.0
-Tastenzuordnung (Einstellungen > Hub): je Aktivität wählen, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt. Die Integration liest keine privaten Daten der Core-Harmony-Integration mehr; ein optionales Zusatzpaket (harmony_deck_extras) kann sie liefern. Hubs erscheinen auch ohne.
+Tastenzuordnung (Einstellungen > Hub): je Aktivität wählen, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt. Die Integration liest die internen Daten der Core-Quelle nicht mehr selbst; das optionale Zusatzpaket Extras (harmony_deck_extras) kann sie liefern. Hubs erscheinen auch ohne.
 
 ### 0.31.1
 Wartungsversion ohne sichtbare Änderungen (Werkzeuge und Code aufgeräumt).

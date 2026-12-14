@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.38.0";
+  var VERSION = "0.39.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1584,6 +1584,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._bindSettings(root);
       this._bindInfo(root);
       this._bindFrame(root);
+      this._bindHubMenu(root);
       this._bindActivities(root);
       this._bindHelp(root);
       this._bindFire(root);
@@ -1647,7 +1648,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     return Math.max(lo, Math.min(1, s));
   }
   var fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
-  var fitAvail = (innerHeight, header, fullscreen) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28);
+  var fitAvail = (innerHeight, header, fullscreen, above = 0) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28 - Math.max(0, above || 0));
   var fitNatural = (shown, scale) => shown > 0 && scale > 0 && scale <= 1 ? shown / scale : 0;
   var fitKeep = (last) => last > 0 && last < 0.995 ? Math.min(1, last) : 1;
 
@@ -1750,7 +1751,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _fitMeasure(below) {
       const natural = this._fitNatural(below);
       const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
-      const avail = fitAvail(window.innerHeight, hdr, this._fsActive());
+      const row = below.parentElement?.classList.contains("cbs") ? below.parentElement.querySelector(":scope > .hdr") : null;
+      const above = row ? row.getBoundingClientRect().height + 14 : 0;
+      const avail = fitAvail(window.innerHeight, hdr, this._fsActive(), above);
       const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
       this._fitLast = scale;
       this._fitNat = natural;
@@ -1859,7 +1862,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
     _cbarSection(h, t, c) {
-      const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index } = c;
+      const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, seg, pend, mode, index } = c;
       const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id);
       const f = this._fireInfo(h.id);
       const name2 = busy ? h.starting : cur || helpAct || f?.name || "";
@@ -1870,11 +1873,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
       const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${infoOpen ? "sel" : ""}" data-cbtoggle="info" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${infoOpen}"><ha-icon icon="${infoOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
       const main = `<button class="cmain ${listOpen ? "sel" : ""}" data-cbtoggle="list" data-hub="${esc(h.id)}" title="${esc(name2)}" aria-expanded="${listOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name2))}"></ha-icon><span class="ctx"><b>${esc(name2)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
-      const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
-      const tabRow = tabs ? `<div class="toprow${this._roomsOpen ? " ro" : ""}">${tabs}</div>` : "";
+      const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
       const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
       const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
-      return `<section class="cbs"><div class="hdr">${tabRow}${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+      return `<section class="cbs"><div class="hdr">${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
     },
     _bindCbar(root) {
       root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
@@ -1889,7 +1891,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._cbSet("list", hub, !this._cbOpen("list", hub));
         this._rerender();
       }));
-      root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => this._fsToggle()));
+      root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => {
+        this._fsToggle();
+        if (b.closest(".win")) this._winClose();
+      }));
     },
     // Fullscreen of the card: only where the browser can do it (not on the iPhone).
     _fsOk() {
@@ -1926,6 +1931,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this.shadowRoot?.querySelectorAll("[data-fs]").forEach((b) => {
         b.classList.toggle("sel", on3);
         b.title = on3 ? t.fsExit : t.fsEnter;
+        const lab = b.querySelector(".fslab");
+        if (lab) lab.textContent = on3 ? t.fsExit : t.fsEnter;
         b.querySelector("ha-icon")?.setAttribute("icon", on3 ? "mdi:fullscreen-exit" : "mdi:fullscreen");
       });
     }
@@ -1980,6 +1987,36 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return this._hubDown && Object.keys(this._hubDown).length ? `<div class="hubwarn" role="status"><ha-icon icon="mdi:lan-disconnect"></ha-icon><span>${t.hubDown}</span></div>` : "";
     }
   };
+
+  // src/shared/hubs.js
+  var hubName = (id, { names, area, friendly } = {}) => names?.[id] || area?.name || String(friendly || id).trim();
+  var hubIcon = (area, name2) => area?.icon || roomIcon(name2);
+  function hassArea(hass, id) {
+    const ent = hass?.entities?.[id];
+    const areaId = ent?.area_id || (ent?.device_id ? hass?.devices?.[ent.device_id]?.area_id : null);
+    const a = areaId ? hass?.areas?.[areaId] : null;
+    return a ? { name: a.name, icon: a.icon || "" } : null;
+  }
+  var alnum = (s) => String(s || "").replace(/[^\p{L}\p{N}]/gu, "");
+  var mark = (name2, n) => {
+    const words = String(name2 || "").split(/\s+/).map(alnum).filter(Boolean);
+    if (n === 1) return (words[0] || "").slice(0, 1).toUpperCase();
+    if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();
+    return (words[0] || "").slice(0, 2).toUpperCase();
+  };
+  function hubStones(hubs) {
+    const out = {};
+    for (const h of hubs || []) {
+      const same = hubs.filter((o) => o.icon === h.icon);
+      let tag = "";
+      if (same.length > 1) {
+        tag = mark(h.name, 1);
+        if (same.some((o) => o !== h && mark(o.name, 1) === tag)) tag = mark(h.name, 2);
+      }
+      out[h.id] = { icon: h.icon, tag };
+    }
+    return out;
+  }
 
   // src/deck/data.js
   var dataMixin = {
@@ -2090,7 +2127,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           id,
           state: s.state,
           list: a.activity_list || [],
-          name: this._settings().names?.[id] || this._info?.hubs?.[id]?.area?.name || String(a.friendly_name || id).trim(),
+          name: hubName(id, { names: this._settings().names, area: this._info?.hubs?.[id]?.area, friendly: a.friendly_name }),
           // own name, else the room (area), else the hub name
           current: s.state === "on" ? a.current_activity : null,
           starting: a.activity_starting && a.activity_starting !== "PowerOff" ? a.activity_starting : null,
@@ -2946,8 +2983,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!cmds.length && !this._edit) return "";
       const cells = cmds.map((c) => {
         const icon = this._kIcon(h.id, device, c, overrides);
-        const mark = this._edit && !this._orderMode() ? '<ha-icon class="star" icon="mdi:star"></ha-icon>' : "";
-        return `<button class="key cell isfav ${this._kIsSel(h.id, device, c) ? "ksel" : ""}" title="${esc(device)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(device)}" data-cmd="${esc(c)}" data-kentry="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(this._kLabel(h.id, device, c))}</span>${mark}</button>`;
+        const mark2 = this._edit && !this._orderMode() ? '<ha-icon class="star" icon="mdi:star"></ha-icon>' : "";
+        return `<button class="key cell isfav ${this._kIsSel(h.id, device, c) ? "ksel" : ""}" title="${esc(device)}: ${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(device)}" data-cmd="${esc(c)}" data-kentry="${esc(c)}">${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${esc(this._kLabel(h.id, device, c))}</span>${mark2}</button>`;
       }).join("");
       return `<div class="block favs"><span class="dname">${t.favorites}${this._edit ? ` · ${esc(device)}` : ""}</span>
       <div class="cells">${cells || `<span class="ehint">${t.favHint}</span>`}</div></div>`;
@@ -3395,10 +3432,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return { name: name2, abbr: name2.slice(0, 2), color: "#546e7a", fg: "#fff", icon: "" };
     },
     _appBadge(a, t) {
-      const mark = (cls, icon, tip) => `<ha-icon class="abadge ${cls}" icon="${icon}" title="${esc(tip)}"></ha-icon>`;
-      if (a.status === "ok") return mark("s-ok", "mdi:check-circle-outline", t.instTip);
-      if (a.status === "missing") return mark("s-bad", "mdi:alert-circle-outline", t.missTip);
-      return a.guess ? mark("s-unv", "mdi:help-circle-outline", t.unvTip) : "";
+      const mark2 = (cls, icon, tip) => `<ha-icon class="abadge ${cls}" icon="${icon}" title="${esc(tip)}"></ha-icon>`;
+      if (a.status === "ok") return mark2("s-ok", "mdi:check-circle-outline", t.instTip);
+      if (a.status === "missing") return mark2("s-bad", "mdi:alert-circle-outline", t.missTip);
+      return a.guess ? mark2("s-unv", "mdi:help-circle-outline", t.unvTip) : "";
     },
     // The Fire TV of a room as the card sees it, independent of Harmony: its entity, state and running app.
     _fireInfo(hubId) {
@@ -3971,6 +4008,71 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/hubmenu.js
+  var hubMenuMixin = {
+    // Compact mode (config `compact` or the compact status bar of this browser): the stone is used at every width.
+    _stoneAlways() {
+      return !!this._config.compact || this._compactOn();
+    },
+    _stones() {
+      const vis = this._visHubs || [];
+      return hubStones(vis.map((h) => ({ id: h.id, name: h.name, icon: hubIcon({ icon: h.areaIcon }, h.name) })));
+    },
+    _stoneIco(h, t, st) {
+      return `<span class="ico"><ha-icon icon="${esc(st.icon)}"></ha-icon>${this._fireDot(h.id, t)}${st.tag ? `<i class="stag">${esc(st.tag)}</i>` : ""}</span>`;
+    },
+    // The stone of the room shown (full name as title; with the name next to it when there is room, i.e. not inside the compact row).
+    _hubStoneHtml(t, withName) {
+      const h = (this._visHubs || []).find((x) => x.id === this._hubSel);
+      if (!h) return "";
+      const live = h.current && h.current !== "PowerOff";
+      return `<div class="hubtabs stonebox"><button type="button" class="sel ${live ? "live" : ""}" data-hubmenu title="${esc(h.name)}" aria-label="${esc(`${t.rooms}: ${h.name}`)}" aria-haspopup="menu" aria-expanded="${!!this._hubMenuOpen}">${this._stoneIco(h, t, this._stones()[h.id])}${withName ? `<span class="rn stname">${esc(h.name)}</span>` : ""}</button></div>`;
+    },
+    // Small vertical menu under the stone: icon, full name and the running activity, one row per room.
+    _hubMenuHtml(t) {
+      const stones = this._stones();
+      const rows = (this._visHubs || []).map((h) => {
+        const cur = h.starting || (h.current && h.current !== "PowerOff" ? h.current : "");
+        return `<button type="button" class="mentry hubpick ${h.id === this._hubSel ? "on" : ""} ${cur ? "live" : ""}" data-hubpick="${esc(h.id)}" title="${esc(h.name)}">${this._stoneIco(h, t, stones[h.id])}<span class="hpn"><b>${esc(h.name)}</b>${cur ? `<small>${esc(cur)}</small>` : ""}</span></button>`;
+      }).join("");
+      return `<div class="hmenu win hubmenu" data-kind="hubs" role="menu"><div class="wbody">${rows}</div></div>`;
+    },
+    // Switch to another room; with another skin there the card fades out and in.
+    _hubGo(id) {
+      const root = this.shadowRoot;
+      const go = () => {
+        this._hubSel = id;
+        try {
+          localStorage.setItem("harmony_deck_last_hub", this._hubSel);
+        } catch (e) {
+        }
+        this._fadeIn = this._fadeIn || false;
+        this._rerender();
+      };
+      const card = root.querySelector("ha-card");
+      const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (card && !reduce && id !== this._hubSel && this._skinFor(id) !== this._skin()) {
+        card.style.transition = "opacity .15s ease";
+        card.style.opacity = "0";
+        this._fadeIn = true;
+        setTimeout(go, 150);
+      } else go();
+    },
+    _bindHubMenu(root) {
+      root.querySelectorAll("[data-hubtab]").forEach((b) => b.addEventListener("click", () => this._hubGo(b.dataset.hubtab)));
+      root.querySelectorAll("[data-hubmenu]").forEach((b) => b.addEventListener("click", () => {
+        const open = !this._hubMenuOpen;
+        this._winSet(this._hubSel, null);
+        this._hubMenuOpen = open;
+        this._rerender();
+      }));
+      root.querySelectorAll("[data-hubpick]").forEach((b) => b.addEventListener("click", () => {
+        this._winSet(this._hubSel, null);
+        this._hubGo(b.dataset.hubpick);
+      }));
+    }
+  };
+
   // src/deck/info.js
   var infoMixin = {
     _diagText(t) {
@@ -4045,6 +4147,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : null;
     },
     _winSet(hub, kind) {
+      this._hubMenuOpen = false;
       this._menuOpen = kind === "menu" ? { [hub]: true } : {};
       this._helpOpen = { ...this._helpOpen || {}, [hub]: kind === "help" };
       this._profOpen = kind === "prof" ? { [hub]: true } : {};
@@ -4052,9 +4155,29 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _winToggle(hub, kind) {
       this._winSet(hub, this._winKind(hub) === kind ? null : kind);
     },
+    // The shared backdrop (shared/win.js) asks these: is a window open, close it, unsaved input keeps it open (it shakes).
+    _winAny() {
+      return !this._edit && !!(this._hubMenuOpen && (this._visHubs || []).length > 1 || this._winKind(this._hubSel));
+    },
+    _winClose() {
+      this._winSet(this._hubSel, null);
+      this._rerender();
+    },
+    _winDirty() {
+      return !!(this._actEdit && this._actDirty);
+    },
+    _winShake() {
+      const w = this.shadowRoot?.querySelector(".win");
+      if (!w) return;
+      w.classList.remove("shake");
+      void w.offsetWidth;
+      w.classList.add("shake");
+      setTimeout(() => w.classList.remove("shake"), 500);
+    },
     // The common frame (title, close, scrolling body) around the three windows.
     _winHtml(h, t, helpAct) {
       if (this._edit) return "";
+      if (this._hubMenuOpen) return this._hubMenuHtml(t);
       const kind = this._winKind(h.id);
       if (!kind) return "";
       let body = "", title = "";
@@ -4080,7 +4203,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         <button class="mentry" data-edit="actions"><ha-icon icon="mdi:flash"></ha-icon><span>${esc(t.actions)}</span></button>
         <button class="mentry" data-edit="info"><ha-icon icon="mdi:information-outline"></ha-icon><span>${esc(t.menuInfo)}</span></button></div>` : "";
       const list = hints.length ? `<div class="mhints">${hints.map((x) => x.html).join("")}</div>` : admin ? "" : `<div class="mnone">${esc(t.noHints)}</div>`;
-      return `${list}${entries}`;
+      const prof = this._profVisible() ? `<button class="mentry" data-win-prof><ha-icon icon="mdi:account-circle-outline"></ha-icon><span>${esc(t.profLabel)}: ${esc(this._prof().active)}</span></button>` : "";
+      const fs = this._fsOk() ? `<button class="mentry" data-fs><ha-icon icon="${this._fsActive() ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon><span class="fslab">${esc(this._fsActive() ? t.fsExit : t.fsEnter)}</span></button>` : "";
+      const more = prof || fs ? `<div class="mentries narrowonly">${prof}${fs}</div>` : "";
+      return `${list}${entries}${more}`;
     },
     _legendHtml(t) {
       const items = Array.isArray(t.legend) ? t.legend : [];
@@ -4722,6 +4848,60 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }));
     }
   };
+
+  // src/shared/win.js
+  var WIN_KEEP = ".win, [data-menu], [data-help], [data-win-prof], [data-hubmenu]";
+  function winOutside(path, keep = WIN_KEEP) {
+    return !(path || []).some((el) => el && typeof el.matches === "function" && el.matches(keep));
+  }
+  function winVerdict({ open, dirty }) {
+    if (!open) return "none";
+    return dirty ? "stay" : "close";
+  }
+  function attachWin(host, cb) {
+    const verdict = () => winVerdict({ open: cb.open(), dirty: cb.dirty ? cb.dirty() : false });
+    const act = (v) => {
+      if (v === "close") cb.close();
+      else if (v === "stay") cb.shake?.();
+    };
+    let swallow = 0;
+    const inside = (e) => (e.composedPath?.() || []).includes(host);
+    const down = (e) => {
+      if (verdict() === "none") return;
+      if (!winOutside(e.composedPath?.())) return;
+      if (inside(e)) {
+        swallow = Date.now();
+        e.stopPropagation();
+      }
+    };
+    const click = (e) => {
+      const v = verdict();
+      if (v === "none" && Date.now() - swallow > 600) return;
+      if (!winOutside(e.composedPath?.())) return;
+      if (inside(e)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      swallow = 0;
+      act(v);
+    };
+    const key = (e) => {
+      if (e.key !== "Escape") return;
+      const v = verdict();
+      if (v === "none") return;
+      e.preventDefault();
+      e.stopPropagation();
+      act(v);
+    };
+    window.addEventListener("pointerdown", down, true);
+    window.addEventListener("click", click, true);
+    window.addEventListener("keydown", key, true);
+    return () => {
+      window.removeEventListener("pointerdown", down, true);
+      window.removeEventListener("click", click, true);
+      window.removeEventListener("keydown", key, true);
+    };
+  }
 
   // src/deck/lock-mark.js
   var lockMarkMixin = {
@@ -5864,12 +6044,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       await this._loadInfo();
     },
     // Profile chip in the header: switch profile; administrators can also save a new one or open the profile management.
-    _profChip(t) {
-      if (this._config.compact) return "";
-      const pr = this._prof();
+    _profVisible() {
+      if (this._config.compact) return false;
       const admin = this._hass?.user?.is_admin !== false;
-      const fixed = this._config.profile;
-      if (!admin && (fixed || pr.names.length < 2)) return "";
+      return admin || !(this._config.profile || this._prof().names.length < 2);
+    },
+    _profChip(t) {
+      if (!this._profVisible()) return "";
+      const pr = this._prof();
       const open = !!this._profOpen?.[this._hubSel];
       return `<button type="button" class="profchip ${open ? "sel" : ""}" data-win-prof title="${esc(t.profLabel)}"><ha-icon icon="mdi:account-circle-outline"></ha-icon><span>${esc(pr.active)}</span></button>`;
     },
@@ -6056,14 +6238,17 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!vis.length) vis = hubs;
       if (!vis.some((h) => h.id === this._hubSel)) this._hubSel = vis[0]?.id;
       const sel = vis.find((h) => h.id === this._hubSel);
-      const tabs = vis.length > 1 ? `<div class="hubtabs"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.areaIcon || roomIcon(h.name)}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
+      this._visHubs = vis;
+      const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${hubIcon({ icon: h.areaIcon }, h.name)}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
+      const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
+      this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
       this._tabsShown = !!tabs;
       const warn = this._hubDownHtml(t);
       const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
       const held = this.offsetHeight;
       if (held) this.style.minHeight = `${held}px`;
       this.shadowRoot.innerHTML = `${this._style()}
-      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
@@ -6093,19 +6278,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         } else if (Date.now() - (this._scrollAt || 0) > 8e3) this._scrollRemote = false;
       }
     },
-    // Header of the edit pages. Info, favorites and profiles use the shared page header (back = discard where the mode has it, close = done);
-    // the other edit modes keep the cancel / done row.
+    // Header of every edit page: the shared page header. Back = cancel (asks first, restores the state from when the page was opened) where the mode has it,
+    // close = done (info and profiles: nothing to cancel, close only).
     _editTool(t) {
       if (!this._edit) return "";
       const m = this._editMode;
       const askRow = `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`;
-      if (m === "info" || m === "favs" || m === "profiles") {
-        const back = m === "favs" ? { attr: 'data-edit="cancel"', label: t.cancelTip } : void 0;
-        const close = { attr: 'data-edit="off"', label: m === "favs" ? t.done : t.winClose };
-        return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
-      }
-      return `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
-          ${this._cancelAsk ? askRow : `<div class="editrow"><button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button><button class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${t.done}</span></button></div>`}</div>`;
+      const plain = m === "info" || m === "profiles";
+      const back = plain ? void 0 : { attr: 'data-edit="cancel"', label: t.cancelTip };
+      const close = { attr: 'data-edit="off"', label: plain ? t.winClose : t.done };
+      return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
     },
     // To the very start of the remote (below the Home Assistant header, see scroll-margin-top in the style).
     _scrollToRemote() {
@@ -6192,7 +6374,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const collapsedNow = !this._edit && !compact && !!openNow && !!this._hdrCollapsed?.[h.id];
       const toggleBtn = this._edit || compact ? "" : collapsedNow ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>` : collapseBtn;
       const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
-      const top = `<div class="toprow${this._roomsOpen ? " ro" : ""}">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
+      const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
       const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
       const boxes = "";
       if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
@@ -6242,33 +6424,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // Events of the frame: room tabs, slider, collapsing.
     _bindFrame(root) {
-      root.querySelectorAll("[data-hubtab]").forEach((b) => b.addEventListener("click", () => {
-        const id = b.dataset.hubtab;
-        const narrow = (root.querySelector("ha-card")?.getBoundingClientRect().width || 999) < 420;
-        if (narrow && id === this._hubSel && !this._roomsOpen) {
-          this._roomsOpen = true;
-          this._rerender();
-          return;
-        }
-        this._roomsOpen = false;
-        const go = () => {
-          this._hubSel = id;
-          try {
-            localStorage.setItem("harmony_deck_last_hub", this._hubSel);
-          } catch (e) {
-          }
-          this._fadeIn = this._fadeIn || false;
-          this._rerender();
-        };
-        const card = root.querySelector("ha-card");
-        const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (card && !reduce && id !== this._hubSel && this._skinFor(id) !== this._skin()) {
-          card.style.transition = "opacity .15s ease";
-          card.style.opacity = "0";
-          this._fadeIn = true;
-          setTimeout(go, 150);
-        } else go();
-      }));
       this._bindSlider();
       root.querySelectorAll("[data-hdrcollapse]").forEach((b) => b.addEventListener("click", () => {
         const hub = b.dataset.hdrcollapse;
@@ -6384,8 +6539,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       };
       const lines = acts.filter((a) => Array.isArray(setup[a])).map((a) => {
         const list = setup[a].filter((it) => it && it.device && it.power !== false);
-        const mark = Array.isArray(own[a]) ? ` <small>· ${esc(t.setupOwn)}</small>` : "";
-        return `<div class="irow"><span>${esc(a)}${mark}</span><b>${list.length ? list.map(item).join(", ") : esc(t.setupNothing)}</b></div>`;
+        const mark2 = Array.isArray(own[a]) ? ` <small>· ${esc(t.setupOwn)}</small>` : "";
+        return `<div class="irow"><span>${esc(a)}${mark2}</span><b>${list.length ? list.map(item).join(", ") : esc(t.setupNothing)}</b></div>`;
       }).join("");
       const head = `<summary class="infohead"><b>${esc(h.name)}</b><span></span></summary>`;
       return `<details class="infopanel hubinfo srcinfo">${head}${rows.map(([k, v]) => `<div class="irow"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}${lines ? `<div class="esub">${esc(t.srcSetup)}</div>${lines}` : ""}</details>`;
@@ -8729,7 +8884,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .bar .firechip .ib { margin-left: auto; }
       .bar .firechip.f-playing, .bar .firechip.f-on { color: var(--hr-fire); border-color: color-mix(in srgb, var(--hr-fire) 55%, transparent); background: color-mix(in srgb, var(--hr-fire) 10%, transparent); }
       .hubtabs button:not(.sel) .rn2 { display: none; } @container (max-width: 260px) { .toprow .hubtabs button:not(.sel) .rn { display: none; } } @container (max-width: 480px) { .bar .chip { flex: 1 0 100%; }  .toprow .hubtabs button:not(.sel) { padding-right: 6px; } .bbtns .ib { width: 32px; } .profchip { width: 32px; padding: 0; justify-content: center; } .profchip span { display: none; } }
-      @container (max-width: 419px) { .toprow:not(.ro) .hubtabs button:not(.sel), .toprow:not(.ro) .hubtabs .rooms-lab { display: none; } .toprow.ro .bbtns { display: none; } .toprow .hubtabs button.sel .rn { display: inline; } }
       /* settings rows: narrow = label above, control full width; wide = label left, control in one fixed column */
       @container (max-width: 519px) { .erow:not(.swrow):has(> select, > input[type=text], > input[type=number], > .entpick, > .picker) { flex-wrap: wrap; gap: 4px 12px; padding-bottom: 8px; } .erow:not(.swrow):has(> select, > input[type=text], > input[type=number], > .entpick, > .picker) > span:first-child { flex: 1 1 100%; } .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > .entpick, .erow > .picker { flex: 1 1 100%; } }
       @container (min-width: 520px) { .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > .entpick, .erow > .picker { flex: 0 0 240px; } }
@@ -8799,6 +8953,19 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .plist { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .pitem.on { background: var(--hr-accent); color: var(--hr-on-accent, #fff); font-weight: 600; } .pitem.on ha-icon { color: inherit !important; } .pitem:disabled { opacity: .5; }
       .helpkey.viadirect { position: relative; } .helpkey .dmark { position: absolute; right: 2px; bottom: 2px; --mdc-icon-size: 13px; color: var(--hr-accent); } .dleg { display: flex; align-items: center; gap: 6px; } .dleg ha-icon { --mdc-icon-size: 16px; color: var(--hr-accent); flex: none; }
       .profchip.sel { box-shadow: inset 0 0 0 2px var(--hr-accent); }
+      /* room switch: tabs wide, one icon stone (with a menu) in compact mode and on narrow containers; profile and fullscreen move into the gear menu there */
+      .hubtabs.stonebox { display: none; } ha-card.stone .hubtabs.wide { display: none; } ha-card.stone .hubtabs.stonebox { display: flex; }
+      @container (max-width: 519px) { .hubtabs.wide { display: none; } .hubtabs.stonebox { display: flex; } .bbtns .profchip, .bbtns .cfs { display: none; } }
+      @container (min-width: 520px) { .narrowonly { display: none !important; } }
+      .toprow > .hubtabs.stonebox { flex: 0 1 auto; margin: 0; } .stonebox button { flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 4px 10px 4px 4px; } .stonebox .ico { flex: none; } .stonebox .stname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .cbar > .hubtabs.stonebox { flex: none; margin: 0; } .cbar .stonebox button { padding: 2px; }
+      .stag { position: absolute; right: -5px; bottom: -4px; padding: 2px 3px; border-radius: 6px; font: 700 9px/1 system-ui, sans-serif; font-style: normal; letter-spacing: 0; background: var(--hr-accent); color: var(--hr-on-accent, #fff); }
+      .hubmenu { right: auto; min-width: min(260px, 100%); max-width: 100%; padding: 6px; } .hubmenu .wbody { display: grid; gap: 4px; padding: 0; }
+      .hubpick { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; font-size: 0.95em; } .hubpick.on { box-shadow: inset 0 0 0 2px var(--hr-accent); }
+      .hubpick .ico { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--hr-tile-bg); } .hubpick .ico ha-icon { --mdc-icon-size: 18px; } .hubpick.live .ico ha-icon { color: var(--hr-accent); }
+      .hpn { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .hpn b, .hpn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hpn small { color: var(--hr-muted); font-size: 0.8em; }
+      .mentries.narrowonly { grid-template-columns: 1fr; }
+      .win.shake { animation: winshake .4s ease; } @keyframes winshake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
       .mhints { display: grid; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); } .mhints:last-child { border: none; padding: 0; }
       .hint-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 10px; font-size: 0.85em; color: var(--hr-text); }
       .hint-row > ha-icon { --mdc-icon-size: 18px; flex: none; } .hint-row.r > ha-icon { color: #e53935; } .hint-row.o > ha-icon { color: #fb8c00; } .hint-row.b > ha-icon { color: var(--hr-accent); }
@@ -9131,6 +9298,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._device,
         this._hubSel,
         this._menuOpen,
+        this._hubMenuOpen,
         this._hintSeen,
         this._actPanel,
         this._actPanelOff,
@@ -9171,6 +9339,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onHoldEnd, true));
       document.addEventListener("visibilitychange", this._onHoldEnd);
       this._fitListen(true);
+      this._winOff?.();
+      this._winOff = attachWin(this, { open: () => this._winAny(), dirty: () => this._winDirty(), close: () => this._winClose(), shake: () => this._winShake() });
     }
     disconnectedCallback() {
       document.removeEventListener("keydown", this._onKey, true);
@@ -9186,6 +9356,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onHoldEnd, true));
       document.removeEventListener("visibilitychange", this._onHoldEnd);
       this._fitListen(false);
+      this._winOff?.();
+      this._winOff = null;
       if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);
     }
     getCardSize() {
@@ -9195,7 +9367,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 
@@ -9470,7 +9642,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // Hubs to show: all, or the one of the card option `entity`.
     _hubs() {
-      const all = Object.entries(this._data?.hubs || {}).map(([id, h]) => ({ id, ...h }));
+      const all = Object.entries(this._data?.hubs || {}).map(([id, h]) => {
+        const area = hassArea(this._hass, id);
+        return { id, ...h, name: hubName(id, { names: this._data?.names, area, friendly: h.name }), areaIcon: area?.icon || "" };
+      });
       return this._config.entity ? all.filter((h) => h.id === this._config.entity) : all;
     },
     // States the card depends on: the lock entities of every hub and what runs on the Fire TV.
@@ -9567,7 +9742,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const pebbleBg = ["a", "b", "c", "d"].includes(this._config.pebble_bg) ? this._config.pebble_bg : ["a", "b", "c", "d"].includes(d?.pebbleBg) ? d.pebbleBg : "c";
       const vars = Object.entries({ ...SKINS[skin], ...this._config.skin_vars || {} }).map(([k, v]) => `${k}:${v}`).join(";");
       const sel = hubs.find((h) => h.id === this._hubSel);
-      const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : roomIcon(h.name)}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";
+      const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : hubIcon({ icon: h.areaIcon }, h.name)}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";
       const body = !d ? `<p class="empty">…</p>` : d.available === false ? `<p class="empty">${esc(t.sec.notAvailable)}</p>` : !sel ? `<p class="empty">${esc(t.sec.noHubs)}</p>` : this._hubHtml(sel, t);
       const keep = this._scrollKeep();
       this.shadowRoot.innerHTML = `${styleMixin._style.call({ _config: {} })}${securityStyle}

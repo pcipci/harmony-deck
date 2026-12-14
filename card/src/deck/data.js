@@ -1,5 +1,6 @@
 // Data access of the main card: hub knowledge from the integration, shared settings, sending commands.
 import { ALIASES, GROUP_OF } from "../shared/commands.js";
+import { hubName } from "../shared/hubs.js";
 
 export const dataMixin = {
   // Optional: hold each key for a moment (config `hold_secs`), helps hosts that miss very short key presses.
@@ -92,7 +93,7 @@ export const dataMixin = {
       const s = states[id], a = s.attributes;
       return {
         id, state: s.state, list: a.activity_list || [],
-        name: this._settings().names?.[id] || this._info?.hubs?.[id]?.area?.name || String(a.friendly_name || id).trim(),   // own name, else the room (area), else the hub name
+        name: hubName(id, { names: this._settings().names, area: this._info?.hubs?.[id]?.area, friendly: a.friendly_name }),   // own name, else the room (area), else the hub name
         current: s.state === "on" ? a.current_activity : null,
         starting: a.activity_starting && a.activity_starting !== "PowerOff" ? a.activity_starting : null,
         areaIcon: this._info?.hubs?.[id]?.area?.icon || "",

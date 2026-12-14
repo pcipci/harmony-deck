@@ -39,9 +39,11 @@ import { fireEditorMixin } from "./fire-editor.js";
 import { fireMixin } from "./fire.js";
 import { fitMixin } from "./fit.js";
 import { helpMixin } from "./help.js";
+import { hubMenuMixin } from "./hubmenu.js";
 import { infoMixin } from "./info.js";
 import { keyEditMixin } from "./keyedit.js";
 import { keyboardMixin } from "./keyboard.js";
+import { attachWin } from "../shared/win.js";
 import { loadText } from "../shared/i18n.js";
 import { lockMarkMixin } from "./lock-mark.js";
 import { mediaBarEditorMixin } from "./mediabar-editor.js";
@@ -90,7 +92,7 @@ export class HarmonyDeckCard extends HTMLElement {
     const hubs = this._hubs();
     this._mmWatch(hubs);
     this._slWatch(hubs);
-    const key = JSON.stringify([this._mm, this._sl, hubs.map((h) => [h.id, h.name, h.state, h.current, h.starting, h.list]), this._info, this._editMode, this._modeState, this._device, this._hubSel, this._menuOpen, this._hintSeen, this._actPanel, this._actPanelOff, hubs.map((h) => this._watched(h)), this._mediaSig(hubs), hubs.map((h) => { const f = this._fireInfo(h.id); return f && [f.mode, f.app]; }),
+    const key = JSON.stringify([this._mm, this._sl, hubs.map((h) => [h.id, h.name, h.state, h.current, h.starting, h.list]), this._info, this._editMode, this._modeState, this._device, this._hubSel, this._menuOpen, this._hubMenuOpen, this._hintSeen, this._actPanel, this._actPanelOff, hubs.map((h) => this._watched(h)), this._mediaSig(hubs), hubs.map((h) => { const f = this._fireInfo(h.id); return f && [f.mode, f.app]; }),
       hubs.map((h) => [this._lockInfo(h.id), [...this._secLocked(h.id)], this._actionList(h.id).flatMap((a) => a.steps.filter((s) => s.type === "ha").map((s) => this._hass.states?.[s.entity]?.state)), (({ state, step, error, action }) => [state, step, error, action])(this._seqState(h.id))])]);
     // While a running action is held to stop it, a new step must not redraw the button under the finger.
     this._eyeUpdate(hubs);
@@ -118,6 +120,9 @@ export class HarmonyDeckCard extends HTMLElement {
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onHoldEnd, true));
     document.addEventListener("visibilitychange", this._onHoldEnd);
     this._fitListen(true);
+    // One backdrop for every window (gear, help, profile, rooms): tap outside or Esc closes, unsaved input keeps it open.
+    this._winOff?.();
+    this._winOff = attachWin(this, { open: () => this._winAny(), dirty: () => this._winDirty(), close: () => this._winClose(), shake: () => this._winShake() });
   }
 
   disconnectedCallback() {
@@ -133,6 +138,7 @@ export class HarmonyDeckCard extends HTMLElement {
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onHoldEnd, true));
     document.removeEventListener("visibilitychange", this._onHoldEnd);
     this._fitListen(false);
+    this._winOff?.(); this._winOff = null;
     if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);
   }
 
@@ -142,6 +148,6 @@ export class HarmonyDeckCard extends HTMLElement {
 }
 
 // The functions of the card live in one module per area; here they are attached to the class.
-for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
+for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
   Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
 }

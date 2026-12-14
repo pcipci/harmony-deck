@@ -15,7 +15,8 @@ export function fitScale(natural, avail, min, mode) {
 export const fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
 
 // Room the remote may use: the window height minus the Home Assistant header (hidden while the card is fullscreen) and a little air.
-export const fitAvail = (innerHeight, header, fullscreen) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28);
+// `above` is the height of what sits above the remote and stays visible (the compact status row), so the remote itself gets the rest.
+export const fitAvail = (innerHeight, header, fullscreen, above = 0) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28 - Math.max(0, above || 0));
 
 // Height at full size from the height as shown now and the scale applied now (0.38). Used where the full-size height cannot be measured directly.
 export const fitNatural = (shown, scale) => (shown > 0 && scale > 0 && scale <= 1 ? shown / scale : 0);

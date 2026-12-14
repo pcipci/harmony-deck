@@ -76,15 +76,27 @@ export const infoMixin = {
   // One window for gear, help and profile: at most one is open; the same symbol closes it, another symbol switches.
   _winKind(hub) { return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : null; },
   _winSet(hub, kind) {
+    this._hubMenuOpen = false;
     this._menuOpen = kind === "menu" ? { [hub]: true } : {};
     this._helpOpen = { ...(this._helpOpen || {}), [hub]: kind === "help" };
     this._profOpen = kind === "prof" ? { [hub]: true } : {};
   },
   _winToggle(hub, kind) { this._winSet(hub, this._winKind(hub) === kind ? null : kind); },
+  // The shared backdrop (shared/win.js) asks these: is a window open, close it, unsaved input keeps it open (it shakes).
+  _winAny() { return !this._edit && !!((this._hubMenuOpen && (this._visHubs || []).length > 1) || this._winKind(this._hubSel)); },
+  _winClose() { this._winSet(this._hubSel, null); this._rerender(); },
+  _winDirty() { return !!(this._actEdit && this._actDirty); },
+  _winShake() {
+    const w = this.shadowRoot?.querySelector(".win");
+    if (!w) return;
+    w.classList.remove("shake"); void w.offsetWidth; w.classList.add("shake");
+    setTimeout(() => w.classList.remove("shake"), 500);
+  },
 
   // The common frame (title, close, scrolling body) around the three windows.
   _winHtml(h, t, helpAct) {
     if (this._edit) return "";
+    if (this._hubMenuOpen) return this._hubMenuHtml(t);
     const kind = this._winKind(h.id);
     if (!kind) return "";
     let body = "", title = "";
@@ -103,7 +115,11 @@ export const infoMixin = {
         <button class="mentry" data-edit="actions"><ha-icon icon="mdi:flash"></ha-icon><span>${esc(t.actions)}</span></button>
         <button class="mentry" data-edit="info"><ha-icon icon="mdi:information-outline"></ha-icon><span>${esc(t.menuInfo)}</span></button></div>` : "";
     const list = hints.length ? `<div class="mhints">${hints.map((x) => x.html).join("")}</div>` : (admin ? "" : `<div class="mnone">${esc(t.noHints)}</div>`);
-    return `${list}${entries}`;
+    // Narrow container: the profile chip and the fullscreen button live here instead of in the header (CSS shows these rows only there).
+    const prof = this._profVisible() ? `<button class="mentry" data-win-prof><ha-icon icon="mdi:account-circle-outline"></ha-icon><span>${esc(t.profLabel)}: ${esc(this._prof().active)}</span></button>` : "";
+    const fs = this._fsOk() ? `<button class="mentry" data-fs><ha-icon icon="${this._fsActive() ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon><span class="fslab">${esc(this._fsActive() ? t.fsExit : t.fsEnter)}</span></button>` : "";
+    const more = prof || fs ? `<div class="mentries narrowonly">${prof}${fs}</div>` : "";
+    return `${list}${entries}${more}`;
   },
 
   _legendHtml(t) {

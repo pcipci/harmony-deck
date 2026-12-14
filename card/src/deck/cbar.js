@@ -33,7 +33,7 @@ export const cbarMixin = {
 
   // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
   _cbarSection(h, t, c) {
-    const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index } = c;
+    const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, seg, pend, mode, index } = c;
     const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id);
     const f = this._fireInfo(h.id);
     const name = busy ? h.starting : cur || helpAct || f?.name || "";
@@ -44,11 +44,10 @@ export const cbarMixin = {
     const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
     const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${infoOpen ? "sel" : ""}" data-cbtoggle="info" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${infoOpen}"><ha-icon icon="${infoOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
     const main = `<button class="cmain ${listOpen ? "sel" : ""}" data-cbtoggle="list" data-hub="${esc(h.id)}" title="${esc(name)}" aria-expanded="${listOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name))}"></ha-icon><span class="ctx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
-    const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
-    const tabRow = tabs ? `<div class="toprow${this._roomsOpen ? " ro" : ""}">${tabs}</div>` : "";
+    const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
     const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
     const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
-    return `<section class="cbs"><div class="hdr">${tabRow}${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+    return `<section class="cbs"><div class="hdr">${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
   },
 
   _bindCbar(root) {
@@ -65,7 +64,7 @@ export const cbarMixin = {
       this._cbSet("list", hub, !this._cbOpen("list", hub));
       this._rerender();
     }));
-    root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => this._fsToggle()));
+    root.querySelectorAll("[data-fs]").forEach((b) => b.addEventListener("click", () => { this._fsToggle(); if (b.closest(".win")) this._winClose(); }));
   },
 
   // Fullscreen of the card: only where the browser can do it (not on the iPhone).
@@ -93,6 +92,7 @@ export const cbarMixin = {
     this.shadowRoot?.querySelectorAll("[data-fs]").forEach((b) => {
       b.classList.toggle("sel", on);
       b.title = on ? t.fsExit : t.fsEnter;
+      const lab = b.querySelector(".fslab"); if (lab) lab.textContent = on ? t.fsExit : t.fsEnter;
       b.querySelector("ha-icon")?.setAttribute("icon", on ? "mdi:fullscreen-exit" : "mdi:fullscreen");
     });
   },

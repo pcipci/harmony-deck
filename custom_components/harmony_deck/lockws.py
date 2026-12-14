@@ -117,6 +117,7 @@ def _result(hass: HomeAssistant, connection: websocket_api.ActiveConnection) -> 
     return {
         "hubs": lock_overview(hass),
         "packages": fire.cached() if fire else {},
+        "names": settings.get("names") or {},
         "skin": settings.get("skin"),
         "roomSkins": settings.get("roomSkins") or {},
         "glassLook": settings.get("glassLook"),

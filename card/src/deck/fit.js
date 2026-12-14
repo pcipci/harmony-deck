@@ -78,7 +78,10 @@ export const fitMixin = {
     const natural = this._fitNatural(below);
     const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
     // The remote starts right below the Home Assistant header (the card scrolls it there); keep a little air at the bottom.
-    const avail = fitAvail(window.innerHeight, hdr, this._fsActive());
+    // With the compact status bar the row (and the gap below it) takes room above the remote.
+    const row = below.parentElement?.classList.contains("cbs") ? below.parentElement.querySelector(":scope > .hdr") : null;
+    const above = row ? row.getBoundingClientRect().height + 14 : 0;
+    const avail = fitAvail(window.innerHeight, hdr, this._fsActive(), above);
     const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
     this._fitLast = scale; this._fitNat = natural;
     if (below._fitS !== scale) this._fitSet(below, scale, natural);

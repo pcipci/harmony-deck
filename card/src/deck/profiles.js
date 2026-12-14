@@ -41,12 +41,15 @@ export const profilesMixin = {
   },
 
   // Profile chip in the header: switch profile; administrators can also save a new one or open the profile management.
-  _profChip(t) {
-    if (this._config.compact) return "";
-    const pr = this._prof();
+  _profVisible() {
+    if (this._config.compact) return false;
     const admin = this._hass?.user?.is_admin !== false;
-    const fixed = this._config.profile;
-    if (!admin && (fixed || pr.names.length < 2)) return "";
+    return admin || !(this._config.profile || this._prof().names.length < 2);
+  },
+
+  _profChip(t) {
+    if (!this._profVisible()) return "";
+    const pr = this._prof();
     const open = !!this._profOpen?.[this._hubSel];
     return `<button type="button" class="profchip ${open ? "sel" : ""}" data-win-prof title="${esc(t.profLabel)}"><ha-icon icon="mdi:account-circle-outline"></ha-icon><span>${esc(pr.active)}</span></button>`;
   },

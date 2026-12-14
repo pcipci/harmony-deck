@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.39.0
+
+### Changed
+- **Windows close on an outside tap or Esc** (gear menu, help, profiles, room menu). The tap is swallowed, so nothing behind the window is triggered. A window with unsaved input stays open. The sequence panel stays non-modal.
+- **Room stone:** in the compact bar and on narrow cards (under 520 px) the hub tabs become one icon stone with a vertical menu (icon, full name, running activity). Long room names are no longer cut off.
+- **Narrow header:** profile and fullscreen move into the gear menu on narrow cards.
+- **Security card** uses the same room name and icon as the main card (the lock info now includes the room names).
+- **Fit to screen** subtracts the compact bar. Settings and Actions use the same page header as the other sub pages.
+- **Documentation:** README and manual now say plainly where data comes from (public data, your own settings, optional Extras) and what is automatic and what is not.
+
+### Notes
+- Not tested on real devices.
+
 ## 0.38.0
 
 ### Changed

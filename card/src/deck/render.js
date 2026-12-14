@@ -2,7 +2,7 @@
 import { RING_IB, esc } from "../shared/util.js";
 import { SKINS } from "../shared/skins.js";
 import { fmtText } from "../shared/i18n.js";
-import { roomIcon } from "../shared/icons.js";
+import { hubIcon } from "../shared/hubs.js";
 import { pageHead } from "../shared/head.js";
 
 export const renderMixin = {
@@ -50,7 +50,10 @@ export const renderMixin = {
     if (!vis.length) vis = hubs;
     if (!vis.some((h) => h.id === this._hubSel)) this._hubSel = vis[0]?.id;
     const sel = vis.find((h) => h.id === this._hubSel);
-    const tabs = vis.length > 1 ? `<div class="hubtabs"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.areaIcon || roomIcon(h.name)}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
+    this._visHubs = vis;
+    const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${hubIcon({ icon: h.areaIcon }, h.name)}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
+    const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
+    this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
     this._tabsShown = !!tabs;
     const warn = this._hubDownHtml(t);
     const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
@@ -58,7 +61,7 @@ export const renderMixin = {
     const held = this.offsetHeight;
     if (held) this.style.minHeight = `${held}px`;
     this.shadowRoot.innerHTML = `${this._style()}
-      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
@@ -81,20 +84,16 @@ export const renderMixin = {
     }
   },
 
-  // Header of the edit pages. Info, favorites and profiles use the shared page header (back = discard where the mode has it, close = done);
-  // the other edit modes keep the cancel / done row.
+  // Header of every edit page: the shared page header. Back = cancel (asks first, restores the state from when the page was opened) where the mode has it,
+  // close = done (info and profiles: nothing to cancel, close only).
   _editTool(t) {
     if (!this._edit) return "";
     const m = this._editMode;
     const askRow = `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`;
-    if (m === "info" || m === "favs" || m === "profiles") {
-      const back = m === "favs" ? { attr: 'data-edit="cancel"', label: t.cancelTip } : undefined;
-      const close = { attr: 'data-edit="off"', label: m === "favs" ? t.done : t.winClose };
-      return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
-    }
-    return `<div class="edittool"><div class="edmode">${this._edModeHtml(t)}</div>
-          ${this._cancelAsk ? askRow
-            : `<div class="editrow"><button class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:close"></ha-icon><span>${t.cancel}</span></button><button class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${t.done}</span></button></div>`}</div>`;
+    const plain = m === "info" || m === "profiles";
+    const back = plain ? undefined : { attr: 'data-edit="cancel"', label: t.cancelTip };
+    const close = { attr: 'data-edit="off"', label: plain ? t.winClose : t.done };
+    return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
   },
 
   // To the very start of the remote (below the Home Assistant header, see scroll-margin-top in the style).
@@ -159,7 +158,7 @@ export const renderMixin = {
       : collapseBtn;
     // Tools (lock, profile, help, info, collapse) sit right in the row of the room tabs, apart from the device controls.
     const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
-    const top = `<div class="toprow${this._roomsOpen ? " ro" : ""}">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
+    const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
     // Status chips only for what runs (Harmony activity, Fire TV, linked network devices); nothing runs = no chip line.
     const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
     const boxes = "";
@@ -215,18 +214,6 @@ export const renderMixin = {
 
   // Events of the frame: room tabs, slider, collapsing.
   _bindFrame(root) {
-    root.querySelectorAll("[data-hubtab]").forEach((b) => b.addEventListener("click", () => {
-      const id = b.dataset.hubtab;
-      // Narrow phone: only the active room is shown next to the tools; tapping it swaps the tools for the room row.
-      const narrow = (root.querySelector("ha-card")?.getBoundingClientRect().width || 999) < 420;
-      if (narrow && id === this._hubSel && !this._roomsOpen) { this._roomsOpen = true; this._rerender(); return; }
-      this._roomsOpen = false;
-      const go = () => { this._hubSel = id; try { localStorage.setItem("harmony_deck_last_hub", this._hubSel); } catch (e) { /* no storage */ } this._fadeIn = this._fadeIn || false; this._rerender(); };
-      // Another skin in the next room: fade out, switch, fade in (not with "reduce motion").
-      const card = root.querySelector("ha-card");
-      const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (card && !reduce && id !== this._hubSel && this._skinFor(id) !== this._skin()) { card.style.transition = "opacity .15s ease"; card.style.opacity = "0"; this._fadeIn = true; setTimeout(go, 150); } else go();
-    }));
     this._bindSlider();
     root.querySelectorAll("[data-hdrcollapse]").forEach((b) => b.addEventListener("click", () => {
       const hub = b.dataset.hdrcollapse;

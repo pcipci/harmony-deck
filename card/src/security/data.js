@@ -1,4 +1,5 @@
 // Security card, data: asks the integration for the state of the lock and sends changes to it.
+import { hassArea, hubName } from "../shared/hubs.js";
 
 export const securityDataMixin = {
   async _load() {
@@ -63,7 +64,11 @@ export const securityDataMixin = {
 
   // Hubs to show: all, or the one of the card option `entity`.
   _hubs() {
-    const all = Object.entries(this._data?.hubs || {}).map(([id, h]) => ({ id, ...h }));
+    // Name and icon as in the main card: own name (settings), else the room of the hub, else the hub name.
+    const all = Object.entries(this._data?.hubs || {}).map(([id, h]) => {
+      const area = hassArea(this._hass, id);
+      return { id, ...h, name: hubName(id, { names: this._data?.names, area, friendly: h.name }), areaIcon: area?.icon || "" };
+    });
     return this._config.entity ? all.filter((h) => h.id === this._config.entity) : all;
   },
 

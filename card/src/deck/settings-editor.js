@@ -48,17 +48,18 @@ export const settingsEditorMixin = {
         ["keys", t.routingTitle, t.hubKeysInfo],
         ["setup", t.setupTitle, fmtText(t.hubSetupInfo, [acts.length, own])],
         ["src", t.srcTitle, fmtText(t.hubSrcInfo, [src, (this._info?.diagnostics?.sources || []).length])],
+        ["conn", t.ngTitle, t.ngRowInfo],
       ];
       return `<div class="hubsec" data-t="misc"><div class="hubrows">${rows.map(([k, title, info]) => `<button type="button" class="hubrow" data-hubsub="${k}"><span><b>${esc(title)}</b><small>${esc(info)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div></div>`;
     }
-    const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle };
+    const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle, conn: fmtText(t.ngPage, [h.name]) };
     const disp = () => `<div class="esec" data-t="misc">${this._grp("", `
         <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
         ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
         ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}
         ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
         ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>`;
-    const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t) }[sub]();
+    const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t), conn: () => this._ngConnHtml(h, t) }[sub]();
     return `<div class="hubsub" data-t="misc">${pageHead(esc(titles[sub]), { back: { attr: 'data-hubsub=""', label: t.secHub }, close: { attr: 'data-edit="off"', label: t.winClose } })}${body}</div>`;
   },
 
@@ -286,7 +287,7 @@ export const settingsEditorMixin = {
 
   // Events of the settings mode.
   _bindSettings(root) {
-    if (this._edit) { this._applyTips(root); this._applyLocks(root); this._bindEntPick(root); this._bindRouting(root); this._bindSetup(root); }
+    if (this._edit) { this._applyTips(root); this._applyLocks(root); this._bindEntPick(root); this._bindRouting(root); this._bindSetup(root); this._bindNg(root, this._hubs().find((x) => x.id === this._hubSel) || this._hubs()[0]); }
     root.querySelector("input[data-hubname]")?.addEventListener("change", (e) => this._saveSettings({ names: { ...(this._settings().names || {}), [e.target.dataset.hub]: e.target.value.trim() } }));
     root.querySelectorAll("input[data-offrel]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ offRelated: { ...(this._settings().offRelated || {}), [i.dataset.hub]: i.checked } })));
     root.querySelector("input[data-hubvis]")?.addEventListener("change", (e) => {

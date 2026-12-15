@@ -45,7 +45,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
 
 def _hub_meta(hass: HomeAssistant, entry: Any) -> dict[str, Any]:
     """Technical details of the hub for the info panel (all optional)."""
-    meta: dict[str, Any] = {"host": entry.data.get("host"), "name": entry.title}
+    meta: dict[str, Any] = {"host": entry.data.get("host"), "name": entry.title, "entry_id": entry.entry_id}
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
     if devices:
         device = devices[0]

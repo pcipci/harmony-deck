@@ -1014,8 +1014,8 @@
 
   // src/shared/head.js
   function pageHead(title, { back, close } = {}) {
-    const btn = (cls, o, icon) => o ? `<button type="button" class="phbtn ${cls}" ${o.attr || ""} title="${esc(o.label || "")}" aria-label="${esc(o.label || "")}"><ha-icon icon="${icon}"></ha-icon></button>` : '<span class="phgap"></span>';
-    return `<div class="phead">${btn("phback", back, "mdi:chevron-left")}<div class="phtitle">${title}</div>${btn("phclose", close, "mdi:close")}</div>`;
+    const btn2 = (cls, o, icon) => o ? `<button type="button" class="phbtn ${cls}" ${o.attr || ""} title="${esc(o.label || "")}" aria-label="${esc(o.label || "")}"><ha-icon icon="${icon}"></ha-icon></button>` : '<span class="phgap"></span>';
+    return `<div class="phead">${btn2("phback", back, "mdi:chevron-left")}<div class="phtitle">${title}</div>${btn2("phclose", close, "mdi:close")}</div>`;
   }
 
   // src/deck/action-editor.js
@@ -1751,8 +1751,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _fitMeasure(below) {
       const natural = this._fitNatural(below);
       const hdr = parseFloat(getComputedStyle(this).getPropertyValue("--header-height")) || 56;
-      const row = below.parentElement?.classList.contains("cbs") ? below.parentElement.querySelector(":scope > .hdr") : null;
-      const above = row ? row.getBoundingClientRect().height + 14 : 0;
+      const row2 = below.parentElement?.classList.contains("cbs") ? below.parentElement.querySelector(":scope > .hdr") : null;
+      const above = row2 ? row2.getBoundingClientRect().height + 14 : 0;
       const avail = fitAvail(window.innerHeight, hdr, this._fsActive(), above);
       const scale = fitScale(natural, avail, this._fitMin(), this._fitMode());
       this._fitLast = scale;
@@ -1879,10 +1879,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
       const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${anyOpen}"><ha-icon icon="${anyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
       const main = `<button class="cmain ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(name2)}" aria-expanded="${anyOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name2))}"></ha-icon><span class="ctx"><b>${esc(name2)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
-      const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
+      const row2 = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
       const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
       const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
-      return `<section class="cbs"><div class="hdr">${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+      return `<section class="cbs"><div class="hdr">${row2}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
     },
     _bindCbar(root) {
       root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
@@ -2610,7 +2610,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const favs = this._favs(h.id, dev);
       const overrides = { ...this._settings().keyIcons || {}, ...this._config.key_icons || {} };
       const kedit = this._kEdit(h.id, dev);
-      const btn = (c, label, icon = null, extraCls = "", sid = "") => {
+      const btn2 = (c, label, icon = null, extraCls = "", sid = "") => {
         const star = this._edit ? this._editMark(h.id, dev, c, favs) : "";
         const sel = this._kIsSel(h.id, dev, c) ? "ksel" : "";
         return `<button class="key cell ${powerCls(c)} ${extraCls} ${sel} ${favs.includes(c) ? "isfav" : ""} ${this._hideMode() && this._hiddenKeys(h.id, dev).includes(c) ? "hid" : ""}" title="${esc(c)}" data-hub="${esc(h.id)}" data-device="${esc(dev)}" data-cmd="${esc(c)}" data-kentry="${esc(c)}" ${sid ? `data-sid="${esc(sid)}"` : ""}>${icon ? `<ha-icon icon="${esc(icon)}"></ha-icon>` : ""}<span>${label}</span>${star}</button>`;
@@ -2635,7 +2635,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const iconOf = (c) => this._kIcon(h.id, dev, c, overrides);
         const useIcons = label !== t.symbols && keys.some((c) => iconOf(c));
         const brk2 = plain ? brk : /* @__PURE__ */ new Set();
-        const cells = seq.map((e) => isItem(e) ? this._kItemHtml(h.id, dev, sid, e, kedit.items?.[itemId(e)], t) : btn(e, esc(this._kLabel(h.id, dev, e)), useIcons ? iconOf(e) || "mdi:circle-small" : null, brk2.has(e) && brk2.size > 1 ? "newrow" : "", sid)).join("");
+        const cells = seq.map((e) => isItem(e) ? this._kItemHtml(h.id, dev, sid, e, kedit.items?.[itemId(e)], t) : btn2(e, esc(this._kLabel(h.id, dev, e)), useIcons ? iconOf(e) || "mdi:circle-small" : null, brk2.has(e) && brk2.size > 1 ? "newrow" : "", sid)).join("");
         return `<div class="block ${label === t.symbols ? "sym" : ""} ${label === t.shortcuts ? "short" : ""} ${label === t.windows ? "wide" : ""}" data-sec="${esc(sid)}">${this._kTitleHtml(h.id, dev, sid, label, t)}
       <div class="cells ${brk2.size > 1 ? "rows" : ""}" data-cells="${esc(sid)}">${cells}</div></div>`;
       }).join("");
@@ -2645,11 +2645,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const pstate = swPower ? this._powerState(h.id, dev) : null;
       let pw;
       if (swPower) {
-        const mid = pstate === null ? `<span class="pwio">${btn("PowerOn", "I", "mdi:power", "pwio")}${btn("PowerOff", "O", "mdi:power", "pwio")}</span>` : this._powerKnob(h.id, dev, pstate);
-        pw = `<div class="block power rpow"><div class="pwrow"><span class="pwlab">${esc(t.ddCtlPower)}</span>${mid}${power.includes("PowerToggle") ? btn("PowerToggle", esc(prettyCommand("PowerToggle")), "mdi:power", "pwtg") : ""}</div></div>`;
-      } else pw = power.length ? `<div class="block power"><div class="cells">${power.map((c) => btn(c, esc(prettyCommand(c)), "mdi:power")).join("")}</div></div>` : "";
+        const mid = pstate === null ? `<span class="pwio">${btn2("PowerOn", "I", "mdi:power", "pwio")}${btn2("PowerOff", "O", "mdi:power", "pwio")}</span>` : this._powerKnob(h.id, dev, pstate);
+        pw = `<div class="block power rpow"><div class="pwrow"><span class="pwlab">${esc(t.ddCtlPower)}</span>${mid}${power.includes("PowerToggle") ? btn2("PowerToggle", esc(prettyCommand("PowerToggle")), "mdi:power", "pwtg") : ""}</div></div>`;
+      } else pw = power.length ? `<div class="block power"><div class="cells">${power.map((c) => btn2(c, esc(prettyCommand(c)), "mdi:power")).join("")}</div></div>` : "";
       const digits = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", ""];
-      const pad = !kb && Object.keys(digitCmds).length >= 3 ? `<details class="block numpad" open><summary class="dname">${t.numbers}</summary><div class="nums">${digits.map((d) => d && digitCmds[d] ? btn(digitCmds[d], d) : "<span></span>").join("")}</div></details>` : "";
+      const pad = !kb && Object.keys(digitCmds).length >= 3 ? `<details class="block numpad" open><summary class="dname">${t.numbers}</summary><div class="nums">${digits.map((d) => d && digitCmds[d] ? btn2(digitCmds[d], d) : "<span></span>").join("")}</div></details>` : "";
       return `${embed ? `<div class="devhead emb"><span class="devname">${esc(dev)}</span></div>` : ""}
       ${pw}${this._panelHtml(h, own, t, { small: (kb ? kb.html : "") + favBlock + (dp.keys || ""), big: (dp.main || "") + pad + blocks, noLock: true, noKeypad: true })}`;
     },
@@ -2830,14 +2830,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const st = { ...item.state || {}, ...live && !["unavailable", "unknown"].includes(live.state) ? { on: live.state !== "off", ...live.attributes?.source != null ? { source: live.attributes.source } : {}, ...live.attributes?.volume_level != null ? { volume: Math.round(live.attributes.volume_level * 100) } : {}, ...live.attributes?.is_volume_muted != null ? { muted: !!live.attributes.is_volume_muted } : {} } : {} };
       const seen = item.sourcesLive === false || live?.state === "off";
       const cap = this._settings().volumeCap || 80;
-      const row = (label, ctl) => `<div class="erow ddctl"><span>${label}</span><span class="ddctls">${ctl}</span></div>`;
-      const btn = (attrs, text, icon) => `<button type="button" class="mini txt" ${attrs} data-dev="${esc(d)}">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<span>${esc(text)}</span></button>`;
+      const row2 = (label, ctl) => `<div class="erow ddctl"><span>${label}</span><span class="ddctls">${ctl}</span></div>`;
+      const btn2 = (attrs, text, icon) => `<button type="button" class="mini txt" ${attrs} data-dev="${esc(d)}">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<span>${esc(text)}</span></button>`;
       const rowsHtml = [
-        has("state") ? row(t.ddCtlState, `<span class="ddnow">${esc(st.on === true ? t.ddOn : st.on === false ? t.ddOff : t.ddUnknown)}</span>`) : "",
-        has("power_on") || has("power_off") ? row(t.ddCtlPower, (has("power_on") ? btn('data-ddctl="on"', t.ddCtlOn, "mdi:power") : "") + (has("power_off") ? btn('data-ddctl="off"', t.ddCtlOff, "mdi:power-off") : "")) : "",
-        has("volume_set") ? row(t.ddCtlVolume, `<input type="range" min="0" max="${cap}" value="${Math.min(st.volume ?? 0, cap)}" data-ddctl="volume" data-dev="${esc(d)}"><span class="ddnow" data-ddvolval>${st.volume != null ? st.volume + " %" : ""}</span>`) : has("volume_read") ? row(t.ddCtlVolume, `<span class="ddnow">${st.volume != null ? st.volume + " %" : t.ddUnknown}</span>`) : "",
-        has("mute") ? row(t.ddCtlMute, btn(`data-ddctl="mute" data-val="${st.muted ? "0" : "1"}"`, st.muted ? t.ddCtlUnmute : t.ddCtlMute, st.muted ? "mdi:volume-high" : "mdi:volume-off")) : "",
-        has("source_select") ? row(t.ddCtlSources, (item.sources || []).length ? item.sources.map((src) => `<button type="button" class="mini txt ${st.source === src ? "sel" : ""} ${seen ? "seen" : ""}" data-ddctl="source" data-val="${esc(src)}" data-dev="${esc(d)}"><span>${esc(src)}</span></button>`).join("") + (seen ? `<div class="ehint">${t.ddSourcesSeen}</div>` : "") : `<span class="ddnow">${esc(t.ddNoSources)}</span>`) : ""
+        has("state") ? row2(t.ddCtlState, `<span class="ddnow">${esc(st.on === true ? t.ddOn : st.on === false ? t.ddOff : t.ddUnknown)}</span>`) : "",
+        has("power_on") || has("power_off") ? row2(t.ddCtlPower, (has("power_on") ? btn2('data-ddctl="on"', t.ddCtlOn, "mdi:power") : "") + (has("power_off") ? btn2('data-ddctl="off"', t.ddCtlOff, "mdi:power-off") : "")) : "",
+        has("volume_set") ? row2(t.ddCtlVolume, `<input type="range" min="0" max="${cap}" value="${Math.min(st.volume ?? 0, cap)}" data-ddctl="volume" data-dev="${esc(d)}"><span class="ddnow" data-ddvolval>${st.volume != null ? st.volume + " %" : ""}</span>`) : has("volume_read") ? row2(t.ddCtlVolume, `<span class="ddnow">${st.volume != null ? st.volume + " %" : t.ddUnknown}</span>`) : "",
+        has("mute") ? row2(t.ddCtlMute, btn2(`data-ddctl="mute" data-val="${st.muted ? "0" : "1"}"`, st.muted ? t.ddCtlUnmute : t.ddCtlMute, st.muted ? "mdi:volume-high" : "mdi:volume-off")) : "",
+        has("source_select") ? row2(t.ddCtlSources, (item.sources || []).length ? item.sources.map((src) => `<button type="button" class="mini txt ${st.source === src ? "sel" : ""} ${seen ? "seen" : ""}" data-ddctl="source" data-val="${esc(src)}" data-dev="${esc(d)}"><span>${esc(src)}</span></button>`).join("") + (seen ? `<div class="ehint">${t.ddSourcesSeen}</div>` : "") : `<span class="ddnow">${esc(t.ddNoSources)}</span>`) : ""
       ].join("");
       const caption = caps.length ? "" : `<div class="ehint">${t.ddCanNot}</div>`;
       const capList = this._ddCapList(item, caps, t);
@@ -3188,10 +3188,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       };
       const list = found.length ? found.map((id) => `<div class="adbrow">${label(id)}</div>`).join("") : `<div class="ehint">${t.adbNone}</div>`;
       const res = this._adbRes?.[ent];
-      const btn = ent ? `<button class="key adbtest" data-adbtest="${esc(ent)}"><ha-icon icon="mdi:lan-connect"></ha-icon><span>${t.adbTest}</span></button>${res ? `<span class="adbres">${esc(res)}</span>` : ""}` : "";
+      const btn2 = ent ? `<button class="key adbtest" data-adbtest="${esc(ent)}"><ha-icon icon="mdi:lan-connect"></ha-icon><span>${t.adbTest}</span></button>${res ? `<span class="adbres">${esc(res)}</span>` : ""}` : "";
       const down = ent && (!st[ent] || ["unavailable", "unknown"].includes(st[ent].state));
       const help = down ? `<div class="ehint adbhelp"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon><span>${esc(t.adbHelp)}</span></div>` : "";
-      return `<div class="dname">${t.adbFound}</div>${list}${help}${btn}`;
+      return `<div class="dname">${t.adbFound}</div>${list}${help}${btn2}`;
     },
     // App management: read installed packages from the Fire TV, assign packages, add own apps.
     _appsEdit(hubId, cur, apps, t) {
@@ -3506,8 +3506,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const want = [...navFire ? [] : ["Zurück", "Home", "Menü"], ...d.inActivities ? [] : ["Suchen", "Einstellungen"]];
       const keys = want.map((l) => FIRE_KEYS.find(([x]) => x === l)).filter((k) => k && has(k[0]) && !hidden.has(k[0]));
       if (!keys.length) return "";
-      const btn = ([l, ic, code]) => `<button class="key pill adbk" data-adb="${esc(d.entity)}" data-adbcmd="input keyevent ${code}" title="${esc(t.fireKeys?.[l] || l)}"><ha-icon icon="${ic}"></ha-icon></button>`;
-      return `<div class="pills firekeys" style="grid-template-columns: repeat(${Math.min(3, Math.max(2, keys.length))}, minmax(0, 1fr))">${keys.map(btn).join("")}</div>`;
+      const btn2 = ([l, ic, code]) => `<button class="key pill adbk" data-adb="${esc(d.entity)}" data-adbcmd="input keyevent ${code}" title="${esc(t.fireKeys?.[l] || l)}"><ha-icon icon="${ic}"></ha-icon></button>`;
+      return `<div class="pills firekeys" style="grid-template-columns: repeat(${Math.min(3, Math.max(2, keys.length))}, minmax(0, 1fr))">${keys.map(btn2).join("")}</div>`;
     },
     // Activity to describe while only the Fire TV runs: the one that contains the linked device, else the one named like Fire.
     _fireActivity(h) {
@@ -3561,7 +3561,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${split ? "" : `<div class="dname">${t.directKeys}</div><div class="cells">${extra.map(key).join("")}</div>`}</div>`;
       if (split && !collapsed) {
         const byLabel = new Map(extra.map((k) => [k[0], k]));
-        const rowsHtml = FIRE_ROWS.map((row) => row.some((l) => byLabel.has(l)) ? `<div class="krow">${row.map((l) => byLabel.has(l) ? key(byLabel.get(l)) : "<span></span>").join("")}</div>` : "").join("");
+        const rowsHtml = FIRE_ROWS.map((row2) => row2.some((l) => byLabel.has(l)) ? `<div class="krow">${row2.map((l) => byLabel.has(l) ? key(byLabel.get(l)) : "<span></span>").join("")}</div>` : "").join("");
         const rest = extra.filter((k) => !FIRE_ROWS.some((r) => r.includes(k[0])));
         const keysBlock = extra.length ? `<div class="block dkeys"><span class="dname">${t.directKeys}</span>${rowsHtml}${rest.length ? `<div class="krow">${rest.map(key).join("")}</div>` : ""}</div>` : "";
         return { keys: keysBlock, main: `<div class="block direct"><span class="dname">${t.direct}</span>${body}</div>` };
@@ -3638,7 +3638,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const admin = this._hass?.user?.is_admin !== false;
       const open = this._rtOpen || {};
       const hint = `<div class="ehint">${hub.routingSource === "public" ? t.routingHintPublic : t.routingHintCore}</div>`;
-      const row = (act, role) => {
+      const row2 = (act, role) => {
         const autoDev = auto[act]?.[role] || "";
         const cur = own[act]?.[role] || "";
         const autoName = autoDev || t.routingNone;
@@ -3653,7 +3653,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       };
       const body = acts.length ? acts.map((act) => {
         const n = ROUTE_ROLES.filter((r) => own[act]?.[r]).length;
-        return `<details class="fdev" data-rtact="${esc(`${h.id}/${act}`)}" ${open[`${h.id}/${act}`] ? "open" : ""}><summary>${esc(act)}${n ? ` · ${esc(fmtText(t.routingOwn, [n]))}` : ""}</summary>${this._grp("", ROUTE_ROLES.map((r) => row(act, r)).join(""))}</details>`;
+        return `<details class="fdev" data-rtact="${esc(`${h.id}/${act}`)}" ${open[`${h.id}/${act}`] ? "open" : ""}><summary>${esc(act)}${n ? ` · ${esc(fmtText(t.routingOwn, [n]))}` : ""}</summary>${this._grp("", ROUTE_ROLES.map((r) => row2(act, r)).join(""))}</details>`;
       }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
       return `<details class="esec" data-t="misc" data-rtsec="${esc(h.id)}" open><summary class="etitle">${t.routingTitle}</summary>${hint}${body}</details>`;
     },
@@ -4437,9 +4437,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!s) return "";
       const sec = s.entry.startsWith(SEC);
       const item = isItem(s.entry);
-      const btn = (act, icon, label, on3 = false) => `<button class="mini txt kb ${act === "edit" ? "" : "ico"} ${on3 ? "sel" : ""}" data-kact="${act}" title="${esc(label)}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(label)}</span></button>`;
+      const btn2 = (act, icon, label, on3 = false) => `<button class="mini txt kb ${act === "edit" ? "" : "ico"} ${on3 ? "sel" : ""}" data-kact="${act}" title="${esc(label)}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(label)}</span></button>`;
       const rev = (what, show) => `<button type="button" class="mini ic krev" data-krev="${what}" title="${esc(t.kRevert)}" ${show ? "" : "hidden"}><ha-icon icon="mdi:undo-variant"></ha-icon></button>`;
-      const move = sec ? "" : btn("left", "mdi:chevron-left", t.kLeft) + btn("right", "mdi:chevron-right", t.kRight) + (s.fav ? "" : btn("before", "mdi:table-column-plus-before", t.kBefore, this._kMode === "ins-1") + btn("after", "mdi:table-column-plus-after", t.kAfter, this._kMode === "ins1"));
+      const move = sec ? "" : btn2("left", "mdi:chevron-left", t.kLeft) + btn2("right", "mdi:chevron-right", t.kRight) + (s.fav ? "" : btn2("before", "mdi:table-column-plus-before", t.kBefore, this._kMode === "ins-1") + btn2("after", "mdi:table-column-plus-after", t.kAfter, this._kMode === "ins1"));
       const orig = sec ? s.label || "" : item ? "" : prettyCommand(s.entry);
       const e = this._kEdit(s.hub, s.dev);
       const own = sec ? e.sections?.[s.entry.slice(SEC.length)] : item ? "" : e.names?.[s.entry];
@@ -4467,7 +4467,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           <div class="kires" data-kires></div>${done}`;
         }
       }
-      return `<div class="kbar">${head}<div class="krow">${move}${this._kMode === "edit" ? "" : btn("edit", "mdi:pencil", t.kEdit)}</div>${panel}</div>`;
+      return `<div class="kbar">${head}<div class="krow">${move}${this._kMode === "edit" ? "" : btn2("edit", "mdi:pencil", t.kEdit)}</div>${panel}</div>`;
     },
     // Hint line of the mode with the button that takes all adaptations of the shown device back.
     _kResetDevHtml(hub, dev, t) {
@@ -4763,27 +4763,27 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const leftCmd = find(/^(DirectionLeft|Left|ArrowLeft|CursorLeft)$/i);
       const subBack = !bsCmd && !!delCmd && !!leftCmd;
       const back = bsCmd || delCmd, del = bsCmd || subBack ? delCmd : null;
-      const row = (cls, inner) => inner.trim() ? `<div class="kbrow ${cls}">${inner}</div>` : "";
+      const row2 = (cls, inner) => inner.trim() ? `<div class="kbrow ${cls}">${inner}</div>` : "";
       const shiftKey = (w) => `<button class="key cell kk ic shiftkey ${shift ? "isfav" : ""}" style="flex: ${w} 1 0" data-shift title="${caps ? t.capsOn : "Shift"}"><ha-icon icon="${caps ? "mdi:apple-keyboard-caps" : "mdi:apple-keyboard-shift"}"></ha-icon><span>${caps ? "Caps" : "Shift"}</span></button>`;
-      const frow = row("f", K(esc_, "Esc", "", "mdi:keyboard-esc", 1.4) + fkeys.map((c) => K(c, c.toUpperCase())).join(""));
+      const frow = row2("f", K(esc_, "Esc", "", "mdi:keyboard-esc", 1.4) + fkeys.map((c) => K(c, c.toUpperCase())).join(""));
       const pick = (action) => (ALIASES[action] || []).find((n) => commands.includes(n));
-      const mrow = row("med", [["rewind", "mdi:skip-previous"], ["play", "mdi:play"], ["pause", "mdi:pause"], ["forward", "mdi:skip-next"], ["mute", "mdi:volume-mute"], ["volume_down", "mdi:volume-minus"], ["volume_up", "mdi:volume-plus"]].map(([a, ic]) => pick(a) ? K(pick(a), prettyCommand(pick(a)), "", ic) : "").join(""));
+      const mrow = row2("med", [["rewind", "mdi:skip-previous"], ["play", "mdi:play"], ["pause", "mdi:pause"], ["forward", "mdi:skip-next"], ["mute", "mdi:volume-mute"], ["volume_down", "mdi:volume-minus"], ["volume_up", "mdi:volume-plus"]].map(([a, ic]) => pick(a) ? K(pick(a), prettyCommand(pick(a)), "", ic) : "").join(""));
       const arrows = [["up", "mdi:chevron-up"], ["left", "mdi:chevron-left"], ["down", "mdi:chevron-down"], ["right", "mdi:chevron-right"]].map(([a, ic]) => [a, ic, this._cmd(h.id, dev, a)]);
       const arr = arrows.every(([, , c]) => c) ? `<div class="kbarr">${K(arrows[1][2], "", "", arrows[1][1])}<div class="kbud">${K(arrows[0][2], "", "", arrows[0][1])}${K(arrows[2][2], "", "", arrows[2][1])}</div>${K(arrows[3][2], "", "", arrows[3][1])}</div>` : "";
-      const nrow = Object.keys(digits).length >= 5 ? row("", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((d) => K(digits[d], d)).join("") + K(back, t.kb.delete, "", "mdi:backspace-outline", 1.6, subBack ? leftCmd : "")) : "";
+      const nrow = Object.keys(digits).length >= 5 ? row2("", ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((d) => K(digits[d], d)).join("") + K(back, t.kb.delete, "", "mdi:backspace-outline", 1.6, subBack ? leftCmd : "")) : "";
       const enter = find(/^(Enter|Return)$/i) || find(/^OK$/);
       const tab = find(/^Tab$/i);
-      const rQ = row("", K(tab, "Tab", "", "mdi:keyboard-tab", 1.4) + [...rows[0]].map((ch) => K(letterCmd(ch), ch, "kl")).join(""));
-      const rA = row("", `<span class="kk ghost" style="flex: 0.6 1 0"></span>` + [...rows[1]].map((ch) => K(letterCmd(ch), ch, "kl")).join("") + K(enter, "Enter", "", "mdi:keyboard-return", 1.6));
-      const rZ = row("", shiftKey(1.5) + [...rows[2]].map((ch) => K(letterCmd(ch), ch, "kl")).join("") + shiftKey(1.5));
+      const rQ = row2("", K(tab, "Tab", "", "mdi:keyboard-tab", 1.4) + [...rows[0]].map((ch) => K(letterCmd(ch), ch, "kl")).join(""));
+      const rA = row2("", `<span class="kk ghost" style="flex: 0.6 1 0"></span>` + [...rows[1]].map((ch) => K(letterCmd(ch), ch, "kl")).join("") + K(enter, "Enter", "", "mdi:keyboard-return", 1.6));
+      const rZ = row2("", shiftKey(1.5) + [...rows[2]].map((ch) => K(letterCmd(ch), ch, "kl")).join("") + shiftKey(1.5));
       const ctrl = find(/^(Ctrl|Control|Strg)$/i), alt = find(/^(Alt|Option|Opt)$/i), cmd = find(/^(Cmd|Command|Win|Windows|Super|Meta)$/i);
       const cmdIcon = os === "windows" ? "mdi:microsoft-windows" : "mdi:apple-keyboard-command";
       const altName = os === "windows" ? "Alt" : "Option", cmdName = os === "windows" ? "Win" : "Cmd", ctrlName = os === "windows" ? t.kb.ctrl : "Ctrl";
       const space = find(/^(Space|Spacebar)$/i);
       const KB = (c, ...rest) => c ? K(c, ...rest) : "";
-      const rB = row("b", KB(ctrl, ctrlName, "", os === "windows" ? "" : "mdi:apple-keyboard-control", 1.2) + (os === "windows" ? KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(alt, altName, "", "", 1.2) : KB(alt, altName, "", "mdi:apple-keyboard-option", 1.2) + KB(cmd, cmdName, "", cmdIcon, 1.2)) + KB(space, "Space", "space", "mdi:keyboard-space", 4.2) + (os === "windows" ? KB(find(/^AltGr$/i), "AltGr", "", "", 1.2) + KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(find(/^(ContextMenu|AppMenu)$/i), t.kb.menu, "", "mdi:menu", 1.2) + KB(ctrl, ctrlName, "", "", 1.2) : KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(alt, altName, "", "mdi:apple-keyboard-option", 1.2)) + arr);
-      const rBc = row("b", KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(space, "Space", "space", "mdi:keyboard-space", 5) + arr);
-      const rN = row("m", [[t.kb.del, del, "mdi:delete-outline"], [t.kb.home, find(/^Home$/i), "mdi:page-first"], [t.kb.end, find(/^End$/i), "mdi:page-last"], [t.kb.pageUp, find(/^(PageUp|PgUp)$/i), "mdi:chevron-double-up"], [t.kb.pageDown, find(/^(PageDown|PgDn)$/i), "mdi:chevron-double-down"]].filter(([, c]) => c).map(([l, c, ic]) => K(c, l, "", ic)).join(""));
+      const rB = row2("b", KB(ctrl, ctrlName, "", os === "windows" ? "" : "mdi:apple-keyboard-control", 1.2) + (os === "windows" ? KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(alt, altName, "", "", 1.2) : KB(alt, altName, "", "mdi:apple-keyboard-option", 1.2) + KB(cmd, cmdName, "", cmdIcon, 1.2)) + KB(space, "Space", "space", "mdi:keyboard-space", 4.2) + (os === "windows" ? KB(find(/^AltGr$/i), "AltGr", "", "", 1.2) + KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(find(/^(ContextMenu|AppMenu)$/i), t.kb.menu, "", "mdi:menu", 1.2) + KB(ctrl, ctrlName, "", "", 1.2) : KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(alt, altName, "", "mdi:apple-keyboard-option", 1.2)) + arr);
+      const rBc = row2("b", KB(cmd, cmdName, "", cmdIcon, 1.2) + KB(space, "Space", "space", "mdi:keyboard-space", 5) + arr);
+      const rN = row2("m", [[t.kb.del, del, "mdi:delete-outline"], [t.kb.home, find(/^Home$/i), "mdi:page-first"], [t.kb.end, find(/^End$/i), "mdi:page-last"], [t.kb.pageUp, find(/^(PageUp|PgUp)$/i), "mdi:chevron-double-up"], [t.kb.pageDown, find(/^(PageDown|PgDn)$/i), "mdi:chevron-double-down"]].filter(([, c]) => c).map(([l, c, ic]) => K(c, l, "", ic)).join(""));
       const textForm = `<form class="kbtext" data-ktext data-hub="${esc(h.id)}" data-device="${esc(dev)}"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t.textPh)}"><button type="submit" class="key" title="${esc(t.textSend)}"><ha-icon icon="mdi:send"></ha-icon></button></form><div class="kbtextmsg"></div>`;
       const swos = `<div class="kbsw"><button data-kbdos="mac" class="${os !== "windows" ? "sel" : ""}">⌘</button><button data-kbdos="windows" class="${os === "windows" ? "sel" : ""}">⊞</button></div>`;
       const phsw = `<label class="physsw"><span>${t.physKb}</span><span class="sw"><input type="checkbox" data-phys="${esc(dev)}" data-hub="${esc(h.id)}" ${phys ? "checked" : ""}><i></i></span></label>`;
@@ -6554,6 +6554,187 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/ng-conn.js
+  var STATUS = {
+    ok: ["ok", "ngStOk"],
+    stale: ["warn", "ngStStale"],
+    mismatch: ["err", "ngStMismatch"],
+    same_host: ["warn", "ngStSameHost"],
+    needs_token: ["warn", "ngStNeedsToken"],
+    token_rejected: ["err", "ngStRejected"],
+    unreachable: ["err", "ngStUnreachable"],
+    none: ["neutral", "ngStNone"],
+    disabled: ["neutral", "ngStDisabled"],
+    pending: ["neutral", "ngStPending"]
+  };
+  var ICON = { ok: "mdi:check-circle-outline", warn: "mdi:alert-outline", err: "mdi:alert-circle-outline", neutral: "mdi:minus-circle-outline" };
+  var ngChip = (status) => {
+    const [cls, key] = STATUS[status] || STATUS.pending;
+    return { cls, key, icon: ICON[cls] };
+  };
+  var ngKindKey = (kind) => kind === "ng" ? "ngKindNg" : kind === "logitech" || kind === "original" || kind === "none" ? "ngKindLogi" : "ngKindUnknown";
+  function ngPick(ng, meta) {
+    if (meta?.entry_id && ng?.hubs?.[meta.entry_id]) return ng.hubs[meta.entry_id];
+    const views = Object.values(ng?.hubs || {});
+    const byTitle = views.filter((v) => v.title === meta?.name);
+    if (byTitle.length > 1) return byTitle.find((v) => v.host === meta?.host) || byTitle[0];
+    return byTitle[0] || null;
+  }
+  function ngRules(view, admin) {
+    const live = !!view && view.status !== "none";
+    return {
+      enriched: view?.status === "ok" || view?.status === "stale",
+      token: !!view?.login_required,
+      tokenButtons: !!admin && !!view?.login_required,
+      hostButton: !!admin && !!view,
+      check: !!admin && !!view,
+      mismatch: view?.status === "mismatch",
+      sameHost: Array.isArray(view?.same_host_as) ? view.same_host_as : [],
+      live
+    };
+  }
+  var ngErrKey = (code) => code === "invalid_host" ? "ngErrHost" : code === "not_found" ? "ngErrNotFound" : "ngErrGeneric";
+  var btn = (act, icon, label, cls = "") => `<button type="button" class="hlink ngbtn ${cls}" data-ng="${act}"><ha-icon icon="${icon}"></ha-icon><span>${esc(label)}</span></button>`;
+  var row = (label, value, cls = "") => `<div class="nrow ${cls}"><span class="nl">${esc(label)}</span><div class="nv">${value}</div></div>`;
+  function ngHtml(view, t, o = {}) {
+    if (!view) return `<div class="esec ngconn" data-t="misc"><div class="ehint">${esc(o.loading ? t.ngLoading : t.ngNoData)}</div></div>`;
+    const rules = ngRules(view, o.admin);
+    const chip = ngChip(view.status);
+    const edit = o.edit || "";
+    const dis = o.busy ? "disabled" : "";
+    const mark2 = (b) => o.busy ? b.replace("<button ", "<button disabled ") : b;
+    const hints = [];
+    if (rules.mismatch) hints.push(`<div class="ehint err">${esc(t.ngMismatchHint)}</div>`);
+    if (rules.sameHost.length) hints.push(`<div class="ehint err">${fmtText(esc(t.ngSameHost), [esc(rules.sameHost.map((n) => o.nameOf ? o.nameOf(n) : n).join(", "))])}</div>`);
+    const status = `<span class="stchip st-${chip.cls}"><ha-icon icon="${chip.icon}"></ha-icon><span>${esc(t[chip.key] || view.status)}</span></span>${hints.join("")}`;
+    let token = "";
+    if (!rules.token) token = row(t.ngToken, esc(t.ngTokenNone));
+    else if (edit === "token" && rules.tokenButtons) {
+      token = row(t.ngToken, `<input type="password" class="ngin" data-ngtoken autocomplete="new-password" autocapitalize="off" spellcheck="false" ${dis}>
+      <div class="nact">${mark2(btn("toksave", "mdi:shield-check-outline", t.ngSaveCheck))}${mark2(btn("tokcancel", "mdi:close", t.cancel))}</div>`, "stack");
+    } else if (edit === "delete" && rules.tokenButtons) {
+      token = row(t.ngToken, `<span>${esc(t.ngDelAsk)}</span><div class="nact">${mark2(btn("tokdelyes", "mdi:delete-outline", t.ngDelete))}${mark2(btn("tokcancel", "mdi:close", t.cancel))}</div>`, "stack");
+    } else {
+      token = row(t.ngToken, `<span>${esc(view.has_token ? t.ngTokenSet : t.ngTokenUnset)}</span>${rules.tokenButtons ? `<div class="nact">${mark2(btn("tokedit", "mdi:pencil-outline", t.ngChange))}${view.has_token ? mark2(btn("tokdel", "mdi:delete-outline", t.ngDelete)) : ""}</div>` : ""}`, "stack");
+    }
+    let addr;
+    if (edit === "host" && rules.hostButton) {
+      addr = row(t.ngAddr, `<input type="text" class="ngin" data-nghost value="${esc(view.host_override || "")}" placeholder="${esc(view.host || "")}" autocomplete="off" autocapitalize="off" spellcheck="false" ${dis}>
+      <div class="ehint">${esc(t.ngAddrHint)}</div><div class="nact">${mark2(btn("hostsave", "mdi:content-save-outline", t.ngSaveCheck))}${mark2(btn("hostcancel", "mdi:close", t.cancel))}</div>`, "stack");
+    } else {
+      addr = row(t.ngAddr, `<span>${esc(view.host || "–")}</span>${rules.hostButton ? `<div class="nact">${mark2(btn("hostedit", "mdi:pencil-outline", t.ngChange))}</div><div class="ehint">${esc(t.ngAddrHint)}</div>` : ""}`, "stack");
+    }
+    const rows = [
+      row(t.ngType, esc(t[ngKindKey(view.kind)])),
+      row(t.ngControl, esc(t.ngControlVal)),
+      row(t.ngSource, esc(rules.enriched ? t.ngSrcPubNg : t.ngSrcPub)),
+      row(t.ngStatus, status, "stack"),
+      token,
+      addr
+    ].join("");
+    const check = rules.check ? `<div class="nact">${mark2(btn("check", "mdi:refresh", o.busy ? t.ngBusy : t.ngRecheck))}</div>` : "";
+    const err = o.err ? `<div class="ehint err" role="alert">${esc(o.err)}</div>` : "";
+    return `<div class="esec ngconn" data-t="misc"><div class="nrows infopanel">${rows}</div>${err}${check}<div class="ehint ngexplain">${esc(t.ngExplain)}</div></div>`;
+  }
+  var ngConnMixin = {
+    _ngView(h) {
+      return ngPick(this._ng, this._info?.hubs?.[h.id]?.meta);
+    },
+    _ngTitleOf(title) {
+      const hub = this._hubs().find((x) => this._info?.hubs?.[x.id]?.meta?.name === title);
+      return hub ? hub.name : title;
+    },
+    _ngConnHtml(h, t) {
+      return ngHtml(this._ngView(h), t, { admin: !!this._ng?.admin, edit: this._ngEdit, err: this._ngErr, busy: !!this._ngBusy, loading: this._ngLoading || this._ng === void 0, nameOf: (n) => this._ngTitleOf(n) });
+    },
+    async _ngLoad() {
+      if (this._ngLoading) return;
+      this._ngLoading = true;
+      try {
+        this._ng = await this._hass.callWS({ type: "harmony_deck/ng_get" });
+      } catch (e) {
+        this._ng = { hubs: {}, admin: false };
+      }
+      this._ngLoading = false;
+      if (this._edit) this._rerender();
+    },
+    // ng_set, then ng_check, then reload harmony_deck/info like the other settings do; the answers hold views only, never a token.
+    async _ngSave(h, fields) {
+      const view = this._ngView(h);
+      if (!view || this._ngBusy) return;
+      this._ngBusy = true;
+      this._ngErr = "";
+      this._rerender();
+      const t = this._t();
+      try {
+        await this._hass.callWS({ type: "harmony_deck/ng_set", entry_id: view.entry_id, ...fields });
+        this._ngEdit = null;
+        await this._ngRecheck(view.entry_id);
+      } catch (e) {
+        this._ngErr = t[ngErrKey(e?.code)] || t.ngErrGeneric;
+      }
+      this._ngBusy = false;
+      this._rerender();
+    },
+    async _ngRecheck(entryId) {
+      const res = await this._hass.callWS({ type: "harmony_deck/ng_check", entry_id: entryId });
+      this._ng = { ...res, hubs: { ...this._ng?.hubs || {}, ...res?.hubs || {} } };
+      await this._loadInfo();
+    },
+    async _ngCheck(h) {
+      const view = this._ngView(h);
+      if (!view || this._ngBusy) return;
+      this._ngBusy = true;
+      this._ngErr = "";
+      this._rerender();
+      try {
+        await this._ngRecheck(view.entry_id);
+      } catch (e) {
+        this._ngErr = this._t()[ngErrKey(e?.code)] || this._t().ngErrGeneric;
+      }
+      this._ngBusy = false;
+      this._rerender();
+    },
+    _bindNg(root, h) {
+      if (!this._edit || !h) return;
+      if (this._ng === void 0 && !this._ngLoading && this._etabNow() === "misc") this._ngLoad();
+      root.querySelectorAll("[data-hubsub]").forEach((b) => b.addEventListener("click", () => {
+        this._ngEdit = null;
+        this._ngErr = "";
+      }));
+      if (this._hubSub !== "conn") return;
+      const val = (sel) => root.querySelector(sel)?.value ?? "";
+      const go = (act) => {
+        const set = (edit) => {
+          this._ngEdit = edit;
+          this._ngErr = "";
+          this._rerender();
+        };
+        if (act === "tokedit") set("token");
+        else if (act === "tokdel") set("delete");
+        else if (act === "tokcancel" || act === "hostcancel") set(null);
+        else if (act === "hostedit") set("host");
+        else if (act === "check") this._ngCheck(h);
+        else if (act === "tokdelyes") this._ngSave(h, { token: "" });
+        else if (act === "toksave") {
+          const token = val("[data-ngtoken]");
+          const inp = root.querySelector("[data-ngtoken]");
+          if (!token.trim()) return;
+          if (inp) inp.value = "";
+          this._ngSave(h, { token: token.trim() });
+        } else if (act === "hostsave") this._ngSave(h, { host: val("[data-nghost]").trim() });
+      };
+      root.querySelectorAll("[data-ng]").forEach((b) => b.addEventListener("click", () => go(b.dataset.ng)));
+      root.querySelector("[data-ngtoken]")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") go("toksave");
+      });
+      root.querySelector("[data-nghost]")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") go("hostsave");
+      });
+      root.querySelector("[data-ngtoken], [data-nghost]")?.focus?.();
+    }
+  };
+
   // src/deck/sequence-panel.js
   var sequencePanelMixin = {
     // Action whose panel is shown for a hub: the one opened by hand, else the one that just failed.
@@ -6603,9 +6784,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const rows = a.steps.map((s, i) => {
         const m = this._stepMark(seq, a, i);
         const err = m === "error" && seq.error ? `<small class="seqerr">${esc(seq.error)}</small>` : "";
-        const btn = (attr, icon, title) => `<button type="button" class="ib" ${attr}="${i}" data-hub="${esc(h.id)}" data-actid="${esc(a.id)}" title="${esc(title)}" ${busy ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
+        const btn2 = (attr, icon, title) => `<button type="button" class="ib" ${attr}="${i}" data-hub="${esc(h.id)}" data-actid="${esc(a.id)}" title="${esc(title)}" ${busy ? "disabled" : ""}><ha-icon icon="${icon}"></ha-icon></button>`;
         const failed = m === "error" || m === "stopped";
-        const tools = running ? "" : failed ? `${btn("data-seqfrom", "mdi:reload", t.seqRetry)}${i < n - 1 ? btn("data-seqfrom", "mdi:skip-next-outline", t.seqSkip).replace(`data-seqfrom="${i}"`, `data-seqfrom="${i + 1}"`) : ""}` : `${btn("data-seqonly", "mdi:play-outline", t.seqOnly)}${i < n - 1 ? btn("data-seqfrom", "mdi:skip-forward-outline", t.seqFrom) : ""}`;
+        const tools = running ? "" : failed ? `${btn2("data-seqfrom", "mdi:reload", t.seqRetry)}${i < n - 1 ? btn2("data-seqfrom", "mdi:skip-next-outline", t.seqSkip).replace(`data-seqfrom="${i}"`, `data-seqfrom="${i + 1}"`) : ""}` : `${btn2("data-seqonly", "mdi:play-outline", t.seqOnly)}${i < n - 1 ? btn2("data-seqfrom", "mdi:skip-forward-outline", t.seqFrom) : ""}`;
         return `<div class="seqrow ${m}"><ha-icon class="seqmark" icon="${marks2[m]}"></ha-icon><span class="seqlab"><ha-icon icon="${STEP_UI[s.type].icon}"></ha-icon><span>${esc(stepLabel(s, t, this))}</span>${err}</span><span class="seqtools">${tools}</span></div>`;
       }).join("");
       const names = this._helpNames();
@@ -6797,18 +6978,19 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ["disp", t.hubDispTitle, t.hubDispInfo],
           ["keys", t.routingTitle, t.hubKeysInfo],
           ["setup", t.setupTitle, fmtText(t.hubSetupInfo, [acts.length, own])],
-          ["src", t.srcTitle, fmtText(t.hubSrcInfo, [src, (this._info?.diagnostics?.sources || []).length])]
+          ["src", t.srcTitle, fmtText(t.hubSrcInfo, [src, (this._info?.diagnostics?.sources || []).length])],
+          ["conn", t.ngTitle, t.ngRowInfo]
         ];
         return `<div class="hubsec" data-t="misc"><div class="hubrows">${rows.map(([k, title, info]) => `<button type="button" class="hubrow" data-hubsub="${k}"><span><b>${esc(title)}</b><small>${esc(info)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div></div>`;
       }
-      const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle };
+      const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle, conn: fmtText(t.ngPage, [h.name]) };
       const disp = () => `<div class="esec" data-t="misc">${this._grp("", `
         <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
         ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
         ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}
         ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
         ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>`;
-      const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t) }[sub]();
+      const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t), conn: () => this._ngConnHtml(h, t) }[sub]();
       return `<div class="hubsub" data-t="misc">${pageHead(esc(titles[sub]), { back: { attr: 'data-hubsub=""', label: t.secHub }, close: { attr: 'data-edit="off"', label: t.winClose } })}${body}</div>`;
     },
     _editHtml(t, h) {
@@ -7123,6 +7305,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._bindEntPick(root);
         this._bindRouting(root);
         this._bindSetup(root);
+        this._bindNg(root, this._hubs().find((x) => x.id === this._hubSel) || this._hubs()[0]);
       }
       root.querySelector("input[data-hubname]")?.addEventListener("change", (e) => this._saveSettings({ names: { ...this._settings().names || {}, [e.target.dataset.hub]: e.target.value.trim() } }));
       root.querySelectorAll("input[data-offrel]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ offRelated: { ...this._settings().offRelated || {}, [i.dataset.hub]: i.checked } })));
@@ -7243,7 +7426,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var LAMPS_H = lamps(false);
   var LAMPS_V = lamps(true);
   var SURF = [".panel", ".infopanel", ".infoitem", ".infohead", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
-  var FIELD = ["select", "input[type=text]", "input[type=number]", "input:not([type])", ".psearch", ".entpick", ".picker", ".inp"];
+  var FIELD = ["select", "input[type=text]", "input[type=number]", "input[type=password]", "input:not([type])", ".psearch", ".entpick", ".picker", ".inp"];
   var BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editdone", ".editcancel", ".profchip", ".infobtn", ".golink", ".nettab", ".hlink", ".fchip", ".kbchip", ".pchk", ".helpall", ".addact", ".chk", ".mini.txt", ".mentry", ".profrow", ".hubrow"];
   var SKIN_CSS_020 = `
       /* ---------- Glas: dark acrylic plates, a lamp behind each plate lights it from an uneven spot ---------- */
@@ -8303,10 +8486,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${W2} select, ${W2} .profchip { background-color: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; color: #6fd0c0; }
       ${W2} .hubtabs button.sel { background: linear-gradient(90deg, #6a1fb0, #ff3a2a); color: #fff; border-color: transparent; } ${W2} .hubtabs button { color: #6fd0c0; }
       /* settings: every field follows the skin (closed dropdown, its list where the browser allows, text fields, labels) */
-      ${W2} input[type="text"], ${W2} input[type="search"], ${W2} input[type="number"], ${W2} textarea { background: #0a0724; color: #6fd0c0; border: 1px solid #5b3fd0; border-radius: 0; } ${W2} select option { background: #0a0724; color: #6fd0c0; }
-      ${X2} input[type="text"], ${X2} input[type="search"], ${X2} input[type="number"], ${X2} textarea { background: #120a08; color: #f0d9a8; border: 1px solid #8a6a2a; border-radius: 10px; } ${X2} select option { background: #120a08; color: #f0d9a8; }
-      ${N} input[type="text"], ${N} input[type="search"], ${N} input[type="number"], ${N} textarea { background: #0d0700; color: #ffb000; border: 1px solid #7a5200; border-radius: 0; font-family: inherit; } ${N} select option { background: #120a00; color: #ffb000; }
-      ${R3} input[type="text"], ${R3} input[type="search"], ${R3} input[type="number"], ${R3} textarea { background: #2a1a10; color: #f1e3c1; border: 1px solid #c8a24a; } ${R3} select option { background: #2a1a10; color: #f1e3c1; }
+      ${W2} input[type="text"], ${W2} input[type="search"], ${W2} input[type="number"], ${W2} input[type="password"], ${W2} textarea { background: #0a0724; color: #6fd0c0; border: 1px solid #5b3fd0; border-radius: 0; } ${W2} select option { background: #0a0724; color: #6fd0c0; }
+      ${X2} input[type="text"], ${X2} input[type="search"], ${X2} input[type="number"], ${X2} input[type="password"], ${X2} textarea { background: #120a08; color: #f0d9a8; border: 1px solid #8a6a2a; border-radius: 10px; } ${X2} select option { background: #120a08; color: #f0d9a8; }
+      ${N} input[type="text"], ${N} input[type="search"], ${N} input[type="number"], ${N} input[type="password"], ${N} textarea { background: #0d0700; color: #ffb000; border: 1px solid #7a5200; border-radius: 0; font-family: inherit; } ${N} select option { background: #120a00; color: #ffb000; }
+      ${R3} input[type="text"], ${R3} input[type="search"], ${R3} input[type="number"], ${R3} input[type="password"], ${R3} textarea { background: #2a1a10; color: #f1e3c1; border: 1px solid #c8a24a; } ${R3} select option { background: #2a1a10; color: #f1e3c1; }
       ${W2} .editbox, ${W2} .egrp, ${W2} .erow { color: #6fd0c0; } ${X2} .editbox, ${X2} .egrp, ${X2} .erow { color: #f0d9a8; } ${N} .editbox, ${N} .egrp, ${N} .erow { color: #ffb000; }
       ${W2} .etabs button.sel, ${W2} .editbox .sel { background: linear-gradient(90deg, #ffe85a, #ff7a1c); color: #2a0600; } ${N} .etabs button.sel { background: #ffb000; color: #1a0f00; } ${X2} .etabs button.sel { background: #ff9a3a; color: #1a0e06; }
       @keyframes thfly { from { background-position: -14px 40px, 56px 40px, 14px -26px; opacity: .2; } to { background-position: 14px 13px, 14px 13px, 14px 13px; opacity: 1; } }
@@ -8748,6 +8931,23 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @container (max-width: 560px) { .nettab thead { display: none; } .nettab, .nettab tbody, .nettab tr, .nettab td { display: block; } .nettab tr { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--hr-muted) 30%, transparent); } .nettab td { border: 0; padding: 2px 4px; } .nettab td[data-l]::before { content: attr(data-l) ": "; color: var(--hr-muted); } .nettab td.ndev::before { content: none; } }
       .et-look [data-t]:not([data-t="look"]), .et-behave [data-t]:not([data-t="behave"]), .et-acts [data-t]:not([data-t="acts"]), .et-devs [data-t]:not([data-t="devs"]), .et-fire [data-t]:not([data-t="fire"]), .et-dd [data-t]:not([data-t="dd"]), .et-misc [data-t]:not([data-t="misc"]), .et-info [data-t]:not([data-t="info"]) { display: none; }
       .hubrows { display: flex; flex-direction: column; gap: 8px; } .hubrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; border: 1px solid color-mix(in srgb, var(--hr-text) 12%, transparent); border-radius: 12px; padding: 10px 14px; min-height: 52px; background: color-mix(in srgb, var(--hr-text) 7%, var(--hr-tile-bg)); color: var(--hr-text); cursor: pointer; } .hubrow > span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .hubrow b { font-weight: 600; } .hubrow small { color: var(--hr-muted); font-size: 0.8em; overflow-wrap: anywhere; } .hubrow i { font-style: normal; font-size: 1.4em; color: var(--hr-muted); }
+      /* page "Verbindung": value rows (label left, value right; stacked on narrow containers) and the status chip */
+      .nrows { display: flex; flex-direction: column; padding: 4px 14px; border-radius: 16px; background: var(--hr-tile-bg); font-size: 0.9em; color: var(--hr-text); }
+      .nrow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 0; } .nrow + .nrow { border-top: 1px solid color-mix(in srgb, var(--hr-muted) 22%, transparent); }
+      .nrows.infopanel { gap: 0; font-size: 0.9em; padding: 4px 14px; } .nrow > .nl { flex: 0 1 38%; min-width: 0; color: var(--hr-muted); opacity: .85; overflow-wrap: anywhere; padding-top: 2px; }
+      .nrow > .nv { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; overflow-wrap: anywhere; }
+      .nrow .nact { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; } .ngconn > .nact { margin-top: 10px; }
+      .nrow .ehint { margin: 0; } .ngconn .ehint.err { color: var(--hr-danger, #e55) !important; } .ngconn > .ehint { margin-top: 8px; }
+      .nrow input.ngin { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); min-width: 0; width: 100%; box-sizing: border-box; text-align: left; }
+      .hlink.ngbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; font-size: 0.9em; color: var(--hr-text); background: color-mix(in srgb, var(--hr-text) 9%, var(--hr-tile-bg)); border: 1px solid color-mix(in srgb, var(--hr-text) 12%, transparent); } .hlink.ngbtn:disabled { opacity: .5; cursor: default; }
+      .stchip { --st-bg: #dfe3e8; --st-fg: #232a31; --st-bd: #aeb6bf; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; box-sizing: border-box; padding: 4px 12px 4px 8px; border-radius: 999px; font-size: 0.9em; font-weight: 600; line-height: 1.3; text-align: left; background: var(--st-bg) !important; color: var(--st-fg) !important; border: 1px solid var(--st-bd) !important; box-shadow: none !important; clip-path: none !important; background-image: none !important; filter: none !important; }
+      .stchip ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--st-fg) !important; } .stchip > span { color: var(--st-fg) !important; text-shadow: none !important; min-width: 0; overflow-wrap: anywhere; }
+      .stchip.st-ok { --st-bg: #bdf0cf; --st-fg: #0b3a1c; --st-bd: #4fae72; } .stchip.st-warn { --st-bg: #ffe2a6; --st-fg: #4a3000; --st-bd: #d9a22c; } .stchip.st-err { --st-bg: #ffc9c4; --st-fg: #5e0e08; --st-bd: #d9564b; }
+      /* the screen skins draw their own chips dark with a lit edge; the colours stay explicit so the text is readable on every plate */
+      :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip { --st-bg: #0d1210; --st-fg: #c4d2c9; --st-bd: #5d6b63; border-radius: 3px; }
+      :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-ok { --st-bg: #04220d; --st-fg: #6dffa0; --st-bd: #25b552; } :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-warn { --st-bg: #241800; --st-fg: #ffc857; --st-bd: #b07d0a; } :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-err { --st-bg: #2c0907; --st-fg: #ff9588; --st-bd: #c33f31; }
+      ha-card[data-skin="pebble"] .nrow > .nl { color: #5f4a20 !important; opacity: 1; } ha-card[data-skin="pebble"] .nrow > .nv, ha-card[data-skin="pebble"] .nrow > .nv > span:not(.stchip):not(.ehint) { color: #33260b !important; }
+      @container (max-width: 519px) { .nrow { flex-direction: column; align-items: stretch; gap: 3px; } .nrow > .nl { flex: none; font-size: 0.85em; padding-top: 0; } .nrow > .nv { align-items: flex-start; text-align: left; } .nrow .nact { justify-content: flex-start; } }
       .hubsub details.esec > summary.etitle { display: none; } .hubmore { display: block; width: 100%; box-sizing: border-box; min-height: 40px; margin: 6px 0; padding: 8px 12px; font: inherit; border-radius: 12px; border: 1px dashed var(--divider-color, #666); background: none; color: var(--hr-muted); cursor: pointer; }
       ha-card:not(.ed).hl-auto .block.dkeys > .dname, ha-card:not(.ed).hl-auto .block.favs > .dname, ha-card:not(.ed).hl-auto .block.actions > .dname { display: none; }
       ha-card:not(.ed).hl-never .block > .dname { display: none; }
@@ -8836,13 +9036,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .sbtn > span:last-child { min-width: 0; overflow-wrap: anywhere; }
       .erow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 0.9em; color: var(--hr-text); }
       .erow > span:first-child { flex: 1 1 auto; color: var(--hr-text); }
-      .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > .entpick, .erow > .picker { flex: 0 0 min(55%, 240px); }
+      .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > input[type=password], .erow > .entpick, .erow > .picker { flex: 0 0 min(55%, 240px); }
       label.erow { cursor: pointer; } label.erow.swrow { -webkit-tap-highlight-color: transparent; }
       .egrp { display: flex; flex-direction: column; }
       .egrp > .erow { padding: 6px 0; } .egrp > .erow + .erow { border-top: 1px solid color-mix(in srgb, var(--divider-color, #888) 55%, transparent); }
       .esub { font-size: 0.8em; font-weight: 600; color: var(--hr-muted); margin: 6px 0 2px; } .egrp:first-child > .esub, .etitle + .egrp > .esub { margin-top: 0; }
       select option, select optgroup { background-color: var(--hr-select-bg, var(--card-background-color, #1f2227)); color: var(--hr-text); }
-      .erow input[type=text], .erow input[type=number], .erow select { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); min-width: 0; width: 100%; box-sizing: border-box; }
+      .erow input[type=text], .erow input[type=number], .erow input[type=password], .erow select { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); min-width: 0; width: 100%; box-sizing: border-box; }
       .picker { display: block; min-width: 0; } .picker ha-entity-picker { display: block; width: 100%; }
       .sw { flex: none; position: relative; width: 48px; height: 28px; }
       .sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
@@ -8886,8 +9086,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .bar .firechip.f-playing, .bar .firechip.f-on { color: var(--hr-fire); border-color: color-mix(in srgb, var(--hr-fire) 55%, transparent); background: color-mix(in srgb, var(--hr-fire) 10%, transparent); }
       .hubtabs button:not(.sel) .rn2 { display: none; } @container (max-width: 260px) { .toprow .hubtabs button:not(.sel) .rn { display: none; } } @container (max-width: 480px) { .bar .chip { flex: 1 0 100%; }  .toprow .hubtabs button:not(.sel) { padding-right: 6px; } .bbtns .ib { width: 32px; } .profchip { width: 32px; padding: 0; justify-content: center; } .profchip span { display: none; } }
       /* settings rows: narrow = label above, control full width; wide = label left, control in one fixed column */
-      @container (max-width: 519px) { .erow:not(.swrow):has(> select, > input[type=text], > input[type=number], > .entpick, > .picker) { flex-wrap: wrap; gap: 4px 12px; padding-bottom: 8px; } .erow:not(.swrow):has(> select, > input[type=text], > input[type=number], > .entpick, > .picker) > span:first-child { flex: 1 1 100%; } .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > .entpick, .erow > .picker { flex: 1 1 100%; } }
-      @container (min-width: 520px) { .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > .entpick, .erow > .picker { flex: 0 0 240px; } }
+      @container (max-width: 519px) { .erow:not(.swrow):has(> select, > input[type=text], > input[type=number], > input[type=password], > .entpick, > .picker) { flex-wrap: wrap; gap: 4px 12px; padding-bottom: 8px; } .erow:not(.swrow):has(> select, > input[type=text], > input[type=number], > input[type=password], > .entpick, > .picker) > span:first-child { flex: 1 1 100%; } .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > input[type=password], .erow > .entpick, .erow > .picker { flex: 1 1 100%; } }
+      @container (min-width: 520px) { .erow > select, .erow > input[type=text], .erow > input[type=number], .erow > input[type=password], .erow > .entpick, .erow > .picker { flex: 0 0 240px; } }
       .ib { border: none; font: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: calc(var(--hr-seg-radius, 14px) - 3px); background: var(--hr-tile-bg); color: var(--hr-muted); }
       .ib.hl, .ib.sel { color: var(--hr-accent); } .ib ha-icon { --mdc-icon-size: 22px; }
       .profnow { display: flex; align-items: center; gap: 10px; padding: 8px 4px; } .profnow > ha-icon { --mdc-icon-size: 28px; color: var(--hr-accent); flex: none; }
@@ -9368,7 +9568,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 
@@ -9464,9 +9664,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }
       const t = this._txt.cardEditor;
       const set = _HarmonyDeckCardEditor.FIXABLE.filter((k) => this._config[k] !== void 0);
-      const btn = "flex:none;border:1px solid var(--divider-color);background:none;color:var(--primary-color);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer";
-      const rows = set.map((k) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(labels[k] || k)}</b> <code>${esc(k)}: ${esc(this._config[k])}</code></span><button type="button" data-release="${k}" style="${btn}">${esc(t.release)}</button></div>`).join("");
-      this._fixed.innerHTML = `<div style="font-weight:500;margin-bottom:4px">${esc(t.title)}</div><div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px">${esc(set.length ? t.intro : t.none)}</div>${rows}${set.length > 1 ? `<button type="button" data-release="*" style="${btn}">${esc(t.all)}</button>` : ""}<div style="font-size:12px;color:var(--secondary-text-color);margin-top:8px">${esc(t.yamlMode)}</div>`;
+      const btn2 = "flex:none;border:1px solid var(--divider-color);background:none;color:var(--primary-color);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer";
+      const rows = set.map((k) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(labels[k] || k)}</b> <code>${esc(k)}: ${esc(this._config[k])}</code></span><button type="button" data-release="${k}" style="${btn2}">${esc(t.release)}</button></div>`).join("");
+      this._fixed.innerHTML = `<div style="font-weight:500;margin-bottom:4px">${esc(t.title)}</div><div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px">${esc(set.length ? t.intro : t.none)}</div>${rows}${set.length > 1 ? `<button type="button" data-release="*" style="${btn2}">${esc(t.all)}</button>` : ""}<div style="font-size:12px;color:var(--secondary-text-color);margin-top:8px">${esc(t.yamlMode)}</div>`;
       this._fixed.querySelectorAll("[data-release]").forEach((b) => b.addEventListener("click", () => {
         const config = { ...this._config };
         const k = b.dataset.release;
@@ -9597,9 +9797,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._render();
     },
     // Copies text to the clipboard; the button shows a check mark for a moment.
-    async _copy(btn) {
+    async _copy(btn2) {
       const t = this._text;
-      const text = btn.dataset.copy;
+      const text = btn2.dataset.copy;
       let ok = false;
       try {
         await navigator.clipboard.writeText(text);
@@ -9618,10 +9818,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ok = false;
         }
       }
-      const icon = btn.querySelector("ha-icon");
+      const icon = btn2.querySelector("ha-icon");
       if (icon) {
         icon.setAttribute("icon", ok ? "mdi:check" : "mdi:alert-circle-outline");
-        btn.title = ok ? t.sec.dbgCopied : text;
+        btn2.title = ok ? t.sec.dbgCopied : text;
         setTimeout(() => icon.setAttribute("icon", "mdi:content-copy"), 1500);
       }
     },
@@ -9853,11 +10053,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const st = this._hass.states?.[h.fire_entity];
       const now = st && !["off", "standby", "unavailable", "unknown"].includes(st.state) ? st.attributes?.app_id || "" : "";
       const all = this._data?.packages?.[h.fire_entity]?.all || this._data?.packages?.[h.fire_entity]?.list || [];
-      const row = (pkg) => `<div class="secpkg" data-pkg="${esc(pkg)}"><code>${esc(pkg)}</code><button class="pbtn" data-copy="${esc(pkg)}" title="${esc(s.dbgCopy)}"><ha-icon icon="mdi:content-copy"></ha-icon></button></div>`;
+      const row2 = (pkg) => `<div class="secpkg" data-pkg="${esc(pkg)}"><code>${esc(pkg)}</code><button class="pbtn" data-copy="${esc(pkg)}" title="${esc(s.dbgCopy)}"><ha-icon icon="mdi:content-copy"></ha-icon></button></div>`;
       return `<div class="ehint">${esc(s.dbgHint)}</div>
-      <div class="secnow"><ha-icon icon="mdi:television-play"></ha-icon><span>${esc(s.dbgNow)}:</span>${now ? row(now) : `<span>${esc(s.dbgNowNone)}</span>`}</div>
+      <div class="secnow"><ha-icon icon="mdi:television-play"></ha-icon><span>${esc(s.dbgNow)}:</span>${now ? row2(now) : `<span>${esc(s.dbgNowNone)}</span>`}</div>
       <div class="etitle">${esc(fmtText(s.dbgAll, [all.length]))}</div>
-      ${all.length ? `<input class="secsearch" type="search" data-pkg-search placeholder="${esc(s.dbgSearch)}"><div class="secpkgs">${all.map(row).join("")}</div>` : `<div class="ehint">${esc(s.dbgNoList)}</div>`}`;
+      ${all.length ? `<input class="secsearch" type="search" data-pkg-search placeholder="${esc(s.dbgSearch)}"><div class="secpkgs">${all.map(row2).join("")}</div>` : `<div class="ehint">${esc(s.dbgNoList)}</div>`}`;
     },
     // Symbol of an app (from the table of known apps), empty if unknown.
     _appIcon(pkg) {
@@ -9891,8 +10091,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const text = fmtText(s.kinds[e.kind] || e.kind, [what]) + (sep && e.kind !== "release" && s.reasons[e.what] ? ` (${s.reasons[e.what]})` : "");
         const icon = e.kind === "hub" && e.what ? h.activity_icons?.[e.what] || activityIcon(e.what) : e.kind === "fire" && e.what ? this._appIcon(e.what) || "mdi:television-play" : { on: "mdi:lock", off: "mdi:lock-open-variant-outline", release: "mdi:lock-clock", hub: "mdi:remote", fire: "mdi:television-play" }[e.kind] || "mdi:circle-small";
         const can = admin && (e.kind === "fire" && e.what && !allowedApps.has(e.what) || e.kind === "hub" && e.what && !allowedActs.has(e.what) && h.all_activities.includes(e.what));
-        const btn = can ? `<button class="pbtn" data-allow-${e.kind === "fire" ? "pkg" : "name"}="${esc(e.what)}">${esc(s.allow)}</button>` : "";
-        return `<div class="seclog ${sep ? "sep" : ""} k-${esc(e.kind)}" ${e.kind === "fire" && e.what ? `title="${esc(e.what)}"` : ""}><time>${esc(dayTime(e.at))}</time><ha-icon icon="${icon}"></ha-icon><span>${esc(text)}</span>${btn}</div>`;
+        const btn2 = can ? `<button class="pbtn" data-allow-${e.kind === "fire" ? "pkg" : "name"}="${esc(e.what)}">${esc(s.allow)}</button>` : "";
+        return `<div class="seclog ${sep ? "sep" : ""} k-${esc(e.kind)}" ${e.kind === "fire" && e.what ? `title="${esc(e.what)}"` : ""}><time>${esc(dayTime(e.at))}</time><ha-icon icon="${icon}"></ha-icon><span>${esc(text)}</span>${btn2}</div>`;
       }).join("");
       const more = all.length > max ? `<button class="pbtn" data-log-all>${esc(this._logAll ? s.logLess : fmtText(s.logAll, [all.length]))}</button>` : "";
       return `<div class="ehint">${esc(s.logHint)}</div><div class="secloglist">${rows}</div>

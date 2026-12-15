@@ -84,16 +84,13 @@ export const renderMixin = {
     }
   },
 
-  // Header of every edit page: the shared page header. Back = cancel (asks first, restores the state from when the page was opened) where the mode has it,
-  // close = done (info and profiles: nothing to cancel, close only).
+  // Header of the modes on the card (favourites, actions, info, profiles): back = leave the page without discarding (to the settings page it was
+  // opened from, else out of the mode), close = leave the mode. The settings draw their own head on each page (settings-editor.js, _setHead).
   _editTool(t) {
-    if (!this._edit) return "";
+    if (!this._edit || this._editMode === "settings") return "";
     const m = this._editMode;
-    const askRow = `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`;
-    const plain = m === "info" || m === "profiles";
-    const back = plain ? undefined : { attr: 'data-edit="cancel"', label: t.cancelTip };
-    const close = { attr: 'data-edit="off"', label: plain ? t.winClose : t.done };
-    return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
+    const back = this._retPage || m === "favs" || m === "actions" ? { attr: 'data-edit="back"', label: t.navBack } : undefined;
+    return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close: { attr: 'data-edit="off"', label: t.winClose } })}</div>`;
   },
 
   // To the very start of the remote (below the Home Assistant header, see scroll-margin-top in the style).
@@ -175,7 +172,8 @@ export const renderMixin = {
           <div class="pane" data-pane="1">${this._devicesView(h, cur, t, "list")}</div></div></div>
         <div class="below">${this._edit ? "" : this._seqPanel(h, t)}${mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below")}${this._edit ? "" : this._actionsBlock(h, cur, t)}</div>`;
     }
-    if (this._edit) return `<section class="editview"><div class="hdr">${tabs}</div>${this._editBody(h, t, body)}</section>`;
+    // Settings: the room is chosen under "Räume und Geräte", so no room tabs above the pages.
+    if (this._edit) return `<section class="editview">${this._editMode === "settings" ? "" : `<div class="hdr">${tabs}</div>`}${this._editBody(h, t, body)}</section>`;
     const cap = hasDevices && !this._edit ? `<div class="stripcap">${mode === "devices" ? t.devicesTab : t.activities}</div>` : "";
     // Big remote open and auto-collapse on: show only a slim line (room, what is open, arrow) plus the remote.
     const open = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;

@@ -1762,10 +1762,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (fitOverflows(below.getBoundingClientRect().height, avail)) {
         const t = this._t();
         below.insertAdjacentHTML("afterend", `<div class="fithint">${esc(t.fitHintLead)} <button type="button" class="fitlink" data-fitset>${esc(t.fitHintLink)}</button></div>`);
-        this.shadowRoot.querySelector("[data-fitset]")?.addEventListener("click", () => {
-          this._etab = "behave";
-          this._onEdit("settings");
-        });
+        this.shadowRoot.querySelector("[data-fitset]")?.addEventListener("click", () => this._onEdit("settings", "look"));
       }
     },
     _fitListen(on3) {
@@ -5947,8 +5944,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     _physCmd(hub, dev, e) {
       const cmds = this._devicesOf(hub)[dev] || [];
-      const canon = (x) => String(x).toLowerCase().replace(/command|\u2318/g, "cmd").replace(/control/g, "ctrl").replace(/option/g, "alt").replace(/escape/g, "esc");
-      const byCanon = (name2) => cmds.find((c) => canon(c) === name2);
+      const canon2 = (x) => String(x).toLowerCase().replace(/command|\u2318/g, "cmd").replace(/control/g, "ctrl").replace(/option/g, "alt").replace(/escape/g, "esc");
+      const byCanon = (name2) => cmds.find((c) => canon2(c) === name2);
       const first = (list) => {
         for (const n of list) {
           const c = cmds.find((x) => x.toLowerCase() === n.toLowerCase());
@@ -6279,16 +6276,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         } else if (Date.now() - (this._scrollAt || 0) > 8e3) this._scrollRemote = false;
       }
     },
-    // Header of every edit page: the shared page header. Back = cancel (asks first, restores the state from when the page was opened) where the mode has it,
-    // close = done (info and profiles: nothing to cancel, close only).
+    // Header of the modes on the card (favourites, actions, info, profiles): back = leave the page without discarding (to the settings page it was
+    // opened from, else out of the mode), close = leave the mode. The settings draw their own head on each page (settings-editor.js, _setHead).
     _editTool(t) {
-      if (!this._edit) return "";
+      if (!this._edit || this._editMode === "settings") return "";
       const m = this._editMode;
-      const askRow = `<div class="askq">${t.cancelAsk}</div><div class="editrow"><button class="editcancel" data-edit="cancelno"><span>${t.cancelBack}</span></button><button class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${t.cancelDo}</span></button></div>`;
-      const plain = m === "info" || m === "profiles";
-      const back = plain ? void 0 : { attr: 'data-edit="cancel"', label: t.cancelTip };
-      const close = { attr: 'data-edit="off"', label: plain ? t.winClose : t.done };
-      return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close })}${this._cancelAsk && m !== "info" ? askRow : ""}</div>`;
+      const back = this._retPage || m === "favs" || m === "actions" ? { attr: 'data-edit="back"', label: t.navBack } : void 0;
+      return `<div class="edittool">${pageHead(this._edModeHtml(t), { back, close: { attr: 'data-edit="off"', label: t.winClose } })}</div>`;
     },
     // To the very start of the remote (below the Home Assistant header, see scroll-margin-top in the style).
     _scrollToRemote() {
@@ -6390,7 +6384,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           <div class="pane" data-pane="1">${this._devicesView(h, cur, t, "list")}</div></div></div>
         <div class="below">${this._edit ? "" : this._seqPanel(h, t)}${mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below")}${this._edit ? "" : this._actionsBlock(h, cur, t)}</div>`;
       }
-      if (this._edit) return `<section class="editview"><div class="hdr">${tabs}</div>${this._editBody(h, t, body)}</section>`;
+      if (this._edit) return `<section class="editview">${this._editMode === "settings" ? "" : `<div class="hdr">${tabs}</div>`}${this._editBody(h, t, body)}</section>`;
       const cap = hasDevices && !this._edit ? `<div class="stripcap">${mode === "devices" ? t.devicesTab : t.activities}</div>` : "";
       const open = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;
       if (!this._edit && !compact && open && this._hdrCollapsed?.[h.id]) {
@@ -6698,11 +6692,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _bindNg(root, h) {
       if (!this._edit || !h) return;
       if (this._ng === void 0 && !this._ngLoading && this._etabNow() === "misc") this._ngLoad();
-      root.querySelectorAll("[data-hubsub]").forEach((b) => b.addEventListener("click", () => {
-        this._ngEdit = null;
-        this._ngErr = "";
-      }));
-      if (this._hubSub !== "conn") return;
+      if (this._rsub !== "conn") return;
       const val = (sel) => root.querySelector(sel)?.value ?? "";
       const go = (act) => {
         const set = (edit) => {
@@ -6932,11 +6922,59 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/settings-nav.js
+  var SETTINGS_ENTRIES = [
+    { id: "look", icon: "mdi:palette-outline", title: "setLook", info: "setLookInfo" },
+    { id: "behave", icon: "mdi:gesture-tap", title: "setBehave", info: "setBehaveInfo" },
+    { id: "rooms", icon: "mdi:sofa-outline", title: "setRooms", info: "setRoomsInfo" },
+    { id: "keys", icon: "mdi:gamepad-variant-outline", title: "setKeys", info: "setKeysInfo" },
+    { id: "profiles", icon: "mdi:account-circle-outline", title: "setProfiles", info: "" }
+  ];
+  var SETTINGS_SECURITY = { id: "security", icon: "mdi:lock-outline", title: "setSecurity", info: "setSecurityInfo" };
+  var SETTINGS_FOOTER = { id: "info", icon: "mdi:information-outline", title: "setInfo", info: "setInfoInfo" };
+  var ROOM_ROWS = [
+    ["disp", "hubDispTitle", "hubDispInfo"],
+    ["acts", "roomActsTitle", "roomActsInfo"],
+    ["devs", "roomDevsTitle", "roomDevsInfo"],
+    ["dd", "roomDdTitle", "roomDdInfo"],
+    ["keys", "routingTitle", "hubKeysInfo"],
+    ["setup", "setupTitle", "hubSetupInfo"],
+    ["src", "srcTitle", "hubSrcInfo"],
+    ["conn", "ngTitle", "ngRowInfo"]
+  ];
+  var MISC_SUBS = ["disp", "keys", "setup", "src", "conn"];
+  function settingsList({ admin = true, profiles = null } = {}) {
+    const prof = profiles || { active: "", names: [] };
+    const more = Math.max(0, (prof.names || []).length - 1);
+    const main = SETTINGS_ENTRIES.map((e) => e.id === "profiles" ? { ...e, infoArgs: [prof.active, more], info: more ? "setProfilesMore" : "setProfilesOne" } : { ...e });
+    return { main, security: admin ? [{ ...SETTINGS_SECURITY }] : [], footer: [{ ...SETTINGS_FOOTER }] };
+  }
+  function settingsTab({ page = null, sub = null } = {}) {
+    if (page === "look" || page === "behave") return page;
+    if (page === "rooms" && sub) return MISC_SUBS.includes(sub) ? "misc" : sub;
+    return "nav";
+  }
+  function navUp(state, rooms) {
+    const s = { page: null, room: null, sub: null, ...state };
+    if (s.page === "rooms" && s.sub) return { ...s, sub: null };
+    if (s.page === "rooms" && s.room && rooms > 1) return { ...s, room: null };
+    return { page: null, room: null, sub: null };
+  }
+  var canon = (v) => {
+    if (Array.isArray(v)) return v.map(canon);
+    if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])]));
+    return v;
+  };
+  function settingsChanged(snap, now) {
+    if (!snap) return false;
+    return JSON.stringify(canon(snap)) !== JSON.stringify(canon(now || {}));
+  }
+
   // src/deck/settings-editor.js
   var settingsEditorMixin = {
+    // Section tag of the page shown: in the settings it follows the page (settings-nav.js), the other modes show no settings sections.
     _etabNow() {
-      const k = this._etab || "look";
-      return (this._t().tabs || {})[k] ? k : "look";
+      return this._editMode === "settings" ? settingsTab({ page: this._spage, sub: this._rsub }) : "look";
     },
     _edModeHtml(t) {
       const m = this._editMode;
@@ -6946,6 +6984,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // Edit view: only the tabs of the rooms and the edited area (no status line, tiles or info above it).
     _editBody(h, t, body) {
+      if (this._editMode === "settings") return this._setPage(h, t, body);
       if (this._editMode === "profiles") return `<div class="editbox">${this._profilesEdit(t)}</div>`;
       if (this._editMode === "actions") return `<div class="editbox">${this._actionsEdit(h, t)}</div>`;
       if (this._editMode === "info") return `<div class="editbox infoarea">${this._infoArea(h, t)}</div>`;
@@ -6966,54 +7005,139 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _grp(title, rows) {
       return `<div class="egrp">${title ? `<div class="esub">${title}</div>` : ""}${rows}</div>`;
     },
-    // Settings tab "Hub": an overview of rows; a tap opens one subpage (this._hubSub) with a back button.
-    _hubMisc(t, h, shown) {
-      const hub = this._info?.hubs?.[h.id] || {};
-      const sub = this._hubSub;
-      if (!sub) {
-        const acts = [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
-        const own = Object.keys(this._settings().setupEdit?.[h.id] || {}).length;
-        const src = hub.routingSource === "core" ? t.srcCore : t.srcPublic;
-        const rows = [
-          ["disp", t.hubDispTitle, t.hubDispInfo],
-          ["keys", t.routingTitle, t.hubKeysInfo],
-          ["setup", t.setupTitle, fmtText(t.hubSetupInfo, [acts.length, own])],
-          ["src", t.srcTitle, fmtText(t.hubSrcInfo, [src, (this._info?.diagnostics?.sources || []).length])],
-          ["conn", t.ngTitle, t.ngRowInfo]
-        ];
-        return `<div class="hubsec" data-t="misc"><div class="hubrows">${rows.map(([k, title, info]) => `<button type="button" class="hubrow" data-hubsub="${k}"><span><b>${esc(title)}</b><small>${esc(info)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div></div>`;
+    // A link row (leading icon, title, one short line, arrow); attrs carry the data attribute its handler listens for.
+    _linkRow(attrs, icon, title, info, cls = "") {
+      return `<button type="button" class="hubrow ${cls}" ${attrs}><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(title)}</b>${info ? `<small>${esc(info)}</small>` : ""}</span><i aria-hidden="true">&rsaquo;</i></button>`;
+    },
+    // ---- Settings (0.40): main list -> entry page -> sub page. Every page has the same head: back = one level up, close = keep (leave the settings).
+    _setRoomPicked() {
+      return this._hubs().length <= 1 || !!this._sroom;
+    },
+    _setHead(t, h) {
+      const close = { attr: 'data-edit="off"', label: t.keepBtn };
+      const back = { attr: 'data-snav="up"', label: t.navBack };
+      const p = this._spage;
+      if (!p) return pageHead(esc(t.editSettings), { close });
+      const entry = [...SETTINGS_ENTRIES, SETTINGS_SECURITY, SETTINGS_FOOTER].find((e) => e.id === p);
+      let title = esc(t[entry?.title] || "");
+      if (p === "rooms") {
+        const sub = this._rsub;
+        const many = this._hubs().length > 1;
+        if (sub === "dd" && this._ddPage?.hub === h.id) return "";
+        if (sub === "conn") title = esc(fmtText(t.ngPage, [h.name]));
+        else if (sub) title = `${esc(t[ROOM_ROWS.find((r) => r[0] === sub)?.[1]] || "")}${many ? ` <small>· ${esc(h.name)}</small>` : ""}`;
+        else if (this._setRoomPicked()) title = many ? esc(h.name) : title;
       }
-      const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle, conn: fmtText(t.ngPage, [h.name]) };
+      return pageHead(title, { back, close });
+    },
+    // Scope line under the head (the old tab hints): which part of the settings a page holds and for whom it applies.
+    _setHint(t, tab) {
+      const key = tab === "misc" ? this._rsub === "disp" ? "misc" : "" : tab === "nav" ? this._spage === "info" ? "info" : "" : tab;
+      const txt = key && t.tabHints?.[key];
+      return txt ? `<div class="ehint tabhint">${esc(txt)}</div>` : "";
+    },
+    _setPage(h, t, body) {
+      const tab = this._etabNow();
+      if (tab !== "nav") return body;
+      const p = this._spage;
+      let inner = "";
+      if (!p) inner = this._setListHtml(t);
+      else if (p === "rooms") inner = this._setRoomsHtml(h, t);
+      else if (p === "keys") inner = this._setKeysHtml(t);
+      else if (p === "profiles") inner = this._profilesEdit(t);
+      else if (p === "security") inner = this._setSecHtml(t);
+      else if (p === "info") inner = `<div class="esec">${this._grp("", this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog))}</div>${this._infoArea(h, t)}`;
+      return `<div class="editbox edset ${p === "info" ? "infoarea" : ""}">${this._setHead(t, h)}${this._setHint(t, tab)}${inner}</div>`;
+    },
+    // Did the settings change since they were opened? A profile switched meanwhile is the new starting point (its settings are not "changes").
+    _setChanged() {
+      const active = this._prof().active;
+      if (this._snap && this._snapProf !== active) {
+        this._snap = JSON.parse(JSON.stringify(this._settings()));
+        this._snapProf = active;
+      }
+      return settingsChanged(this._snap, this._settings());
+    },
+    _setListHtml(t) {
+      const m = settingsList({ admin: this._hass?.user?.is_admin !== false, profiles: this._prof() });
+      const row2 = (e) => this._linkRow(`data-spage="${e.id}"`, e.icon, t[e.title], fmtText(t[e.info] || "", e.infoArgs || []), "setrow");
+      let foot;
+      if (this._cancelAsk) {
+        foot = `<div class="askq">${esc(t.cancelAsk)}</div><div class="editrow"><button type="button" class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editcancel" data-edit="cancelno"><span>${esc(t.cancelBack)}</span></button></div>`;
+      } else {
+        const discard = this._setChanged() ? `<button type="button" class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button>` : "";
+        foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
+      }
+      return `<div class="hubrows setlist">${m.main.map(row2).join("")}</div>${m.security.length ? `<div class="hubrows setsec">${m.security.map(row2).join("")}</div>` : ""}<div class="hubrows setfoot">${m.footer.map(row2).join("")}</div><div class="setbtns">${foot}</div>`;
+    },
+    // "Räume und Geräte": with several rooms first the list of rooms, then the page of one room (rows to its sub pages).
+    _setRoomsHtml(h, t) {
+      if (!this._setRoomPicked()) {
+        const hidden = new Set(this._settings().hiddenHubs || []);
+        return `<div class="hubrows">${this._hubs().map((x) => this._linkRow(
+          `data-sroom="${esc(x.id)}"`,
+          hubIcon({ icon: x.areaIcon }, x.name),
+          x.name,
+          hidden.has(x.id) ? t.roomHiddenInfo : fmtText(t.roomRowInfo, [x.list.filter((n) => n !== "PowerOff").length, Object.keys(this._devicesOf(x.id)).length]),
+          "setrow"
+        )).join("")}</div>`;
+      }
+      const hub = this._info?.hubs?.[h.id] || {};
+      const acts = [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
+      const own = Object.keys(this._settings().setupEdit?.[h.id] || {}).length;
+      const src = hub.routingSource === "core" ? t.srcCore : t.srcPublic;
+      const args = { setup: [acts.length, own], src: [src, (this._info?.diagnostics?.sources || []).length] };
+      const icons = { disp: "mdi:tag-outline", acts: "mdi:remote", devs: "mdi:devices", dd: "mdi:lan", keys: "mdi:swap-horizontal", setup: "mdi:power-plug-outline", src: "mdi:database-outline", conn: "mdi:transit-connection-variant" };
+      return `<div class="hubsec"><div class="hubrows">${ROOM_ROWS.map(([k, title, info]) => this._linkRow(`data-rsub="${k}"`, icons[k], t[title], fmtText(t[info] || "", args[k] || []))).join("")}</div></div>`;
+    },
+    // "Tasten und Aktionen": the modes on the card (stars and keys right on the remote), the actions; the help window keeps its own options.
+    _setKeysHtml(t) {
+      const rows = [
+        ["favs:dev", "mdi:star-outline", t.editFavs, t.keysFavInfo],
+        ["favs:act", "mdi:remote", t.actFavs, t.keysActFavInfo],
+        ["favs:hide", "mdi:eye-off-outline", t.hideKeys, t.keysHideInfo],
+        ["favs:order", "mdi:swap-horizontal", t.orderKeys, t.keysOrderInfo],
+        ["actions", "mdi:flash", t.actions, t.keysActInfo]
+      ];
+      return `<div class="hubrows">${rows.map(([k, icon, title, info]) => this._linkRow(`data-sgo="${k}"`, icon, title, info)).join("")}</div><div class="ehint keyshelp">${esc(t.keysHelpNote)}</div>`;
+    },
+    // "Sicherheit" (admins): the lock lives in its own card; this page explains it and opens that card's dashboard page (card option security_path).
+    _setSecHtml(t) {
+      const path = this._config.security_path;
+      const open = path ? `<div class="hubrows">${this._linkRow('data-secnav role="link"', "mdi:shield-lock-outline", t.setSecOpen, path)}</div>` : `<div class="ehint">${esc(t.setSecNoPath)}</div>`;
+      return `<div class="esec secpage"><div class="ehint">${esc(t.setSecIntro)}</div>${open}</div>`;
+    },
+    // Sub pages of a room that were the "Hub" tab: name and display, key routing, setup, sources, connection. The head comes from _setHead.
+    _hubSubBody(t, h, shown) {
+      const sub = this._rsub;
       const disp = () => `<div class="esec" data-t="misc">${this._grp("", `
         <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
         ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
-        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}
-        ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
-        ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>`;
-      const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t), conn: () => this._ngConnHtml(h, t) }[sub]();
-      return `<div class="hubsub" data-t="misc">${pageHead(esc(titles[sub]), { back: { attr: 'data-hubsub=""', label: t.secHub }, close: { attr: 'data-edit="off"', label: t.winClose } })}${body}</div>`;
+        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}`)}</div>`;
+      const make = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t), conn: () => this._ngConnHtml(h, t) }[sub];
+      return make ? `<div class="hubsub" data-t="misc">${make()}</div>` : "";
     },
+    // The settings sections of one page (look, behave, a room's devices / activities / network devices / hub pages). Only the page's own section is built.
     _editHtml(t, h) {
+      const tab = this._etabNow();
+      const on3 = (k) => tab === k;
       const skin = this._skin();
       const shown = !(this._settings().hiddenHubs || []).includes(h.id);
       const skins = Object.fromEntries(skinGroups().map((k) => [k, t.skins[k] || k]));
       const palettes = Object.fromEntries(SCHEME_SKINS.map((k) => [k, t.skins[k] || k]));
       const roomOnly = this._settings().roomSkins?.[h.id] !== void 0;
       const plain = !this._trait("premium");
-      const etab = this._etabNow();
       const g = t.groups || {};
-      const tabsBar = `<div class="etabs">${Object.entries(t.tabs).map(([k, v]) => `<button class="${k === etab ? "sel" : ""}" data-etab="${k}">${esc(v)}</button>`).join("")}</div>`;
-      if (etab !== "misc" || this._hubSubFor !== h.id) {
-        this._hubSub = null;
-        this._hubSubFor = h.id;
-      }
-      const tabHint = t.tabHints?.[etab] && !(etab === "misc" && this._hubSub) ? `<div class="ehint tabhint">${esc(t.tabHints[etab])}</div>` : "";
-      return `<div class="editbox">${tabsBar}${tabHint}
-      ${this._hubMisc(t, h, shown)}
-      <div class="esec" data-t="look"><div class="etitle">${t.secLook}</div>
+      const many = this._hubs().length > 1;
+      const look = () => `<div class="esec" data-t="look"><div class="etitle">${t.setLook}</div>
+        ${this._grp(g.space, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
+          ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
+          ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
+          ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
+          <div class="ehint">${t.fitLocalNote}</div>`)}
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
-          ${this._hubs().length > 1 ? this._swRow(t.roomOnly, `data-roomonly data-hub="${esc(h.id)}"`, roomOnly) : ""}
+          ${many ? this._swRow(`${t.roomOnly} <small>(${esc(h.name)})</small>`, `data-roomonly data-hub="${esc(h.id)}"`, roomOnly) : ""}
           ${this._swRow(t.fillView, 'data-setting="fillView"', this._fillView())}
           ${this._trait("pebbleLook") ? this._selRow(t.pebblePaint, "data-pebblepaint", t.pebblePaints, this._pebblePaint()) : ""}
           ${this._trait("pebbleLook") ? this._selRow(t.pebbleFlaw, "data-pebbleflaw", t.pebbleFlaws, this._pebbleFlaw()) : ""}
@@ -7029,28 +7153,22 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ${plain ? this._selRow(t.activeStyle, "data-activestyle", t.activeStyles, this._activeStyle()) : ""}`)}
         ${this._grp(g.keys, `${plain ? this._selRow(t.keyStyle, "data-keystyle", t.keyStyles, this._keyStyle()) : ""}
           ${this._selRow(t.labels, "data-labels", t.labelOpts, this._labels())}
-          ${plain ? this._selRow(t.glow, "data-glow", t.glows, this._glow()) : ""}`)}</div>
-      <div class="esec" data-t="behave"><div class="etitle">${t.tabs.behave}</div>
+          ${plain ? this._selRow(t.glow, "data-glow", t.glows, this._glow()) : ""}`)}</div>`;
+      const behave = () => `<div class="esec" data-t="behave"><div class="etitle">${t.setBehave}</div>
         ${this._grp(g.touch, `${this._swRow(t.vibrate, 'data-setting="vibrate"', this._vibrateOn())}
           ${this._swRow(t.holdSwitch, 'data-setting="holdSwitch"', this._holdSwitchOn())}
           ${this._swRow(t.keyCtl, 'data-setting="keyboardControl"', !!(this._config.keyboard_control ?? this._settings().keyboardControl))}`)}
-        ${this._grp(g.view, `${this._swRow(t.collapseHeader, 'data-setting="collapseHeader"', this._collapseOn())}
-          ${this._swRow(t.jumpRunning, 'data-setting="jumpRunning"', this._jumpOn())}
+        ${this._grp(g.view, `${this._swRow(t.jumpRunning, 'data-setting="jumpRunning"', this._jumpOn())}
           ${this._selRow(t.rememberView, "data-remview", Object.fromEntries(VIEW_CHOICES.map((m) => [String(m), t.rememberViewOpts[m]])), String(this._viewMinutes()))}
-          ${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}`)}
-        ${this._grp(g.device, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
-          ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
-          ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
-          ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
-          <div class="ehint">${t.fitLocalNote}</div>`)}
-        ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>
-      <div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>
-      ${this._mpEditHtml(h, t)}
-      <div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>
-      ${this._linkEdit(h, t)}
-      ${this._directDevHtml(h, t)}
-      </div>
-      <div class="etitle outside" data-t="acts">${t.visible}</div>`;
+          ${this._swRow(t.collapseHeader, 'data-setting="collapseHeader"', this._collapseOn())}`)}
+        ${this._grp(g.help, `${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}
+          ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}`)}
+        ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
+      const devs = () => `<div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>`;
+      const acts = () => `${this._mpEditHtml(h, t)}<div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>${this._linkEdit(h, t)}`;
+      const part = { look, behave, devs, acts, dd: () => this._directDevHtml(h, t), misc: () => this._hubSubBody(t, h, shown) }[tab];
+      return `<div class="editbox edset">${this._setHead(t, h)}${this._setHint(t, tab)}${part ? part() : ""}</div>
+      ${on3("acts") ? `<div class="etitle outside" data-t="acts">${t.visible}</div>` : ""}`;
     },
     // Icon chooser for a device: shows the current symbol; tapping opens a grid of all symbols (a native select cannot show icons).
     _iconPicker(hubId, name2, t, kind = "dev") {
@@ -7259,8 +7377,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const hidden = [...this.shadowRoot.querySelectorAll(`input[data-vis][data-hub="${hubId}"]`)].filter((i) => !i.checked).map((i) => i.dataset.act);
       await this._saveSettings({ hidden: { ...this._settings().hidden || {}, [hubId]: hidden } });
     },
-    // Settings and favourites save on every change; "cancel" restores the state from when the edit mode was opened.
-    async _onEdit(act) {
+    // Settings and favourites save on every change. "Verwerfen" at the bottom of the main list ("cancel", asks first) restores the state from when
+    // the edit mode was opened; "off" (Übernehmen, the close cross) keeps everything; "back" leaves a mode on the card (favourites, actions, ...)
+    // without discarding: to the settings page it was opened from, else out of the edit mode. page: the settings page to open (else the main list).
+    async _onEdit(act, page = null) {
       if (act === "cancel") this._cancelAsk = true;
       else if (act === "cancelno") this._cancelAsk = false;
       else if (act === "cancelyes") {
@@ -7270,6 +7390,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const before = this._settings();
         this._editMode = null;
         this._snap = null;
+        this._retPage = null;
         if (snap) {
           this._info = { ...this._info || { hubs: {} }, settings: snap };
           try {
@@ -7284,18 +7405,54 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._editMode = null;
         this._snap = null;
         this._cancelAsk = false;
+        this._retPage = null;
+      } else if (act === "back") {
+        if (this._editMode === "actions") await this._actFlush();
+        this._cancelAsk = false;
+        if (this._retPage) {
+          this._editMode = "settings";
+          this._spage = this._retPage;
+          this._retPage = null;
+        } else {
+          this._editMode = null;
+          this._snap = null;
+        }
       } else {
-        if (!this._edit) this._snap = JSON.parse(JSON.stringify(this._settings()));
+        if (!this._edit) {
+          this._snap = JSON.parse(JSON.stringify(this._settings()));
+          this._snapProf = this._prof().active;
+        }
+        this._retPage = this._retNext || null;
+        this._retNext = null;
         this._editMode = act;
         this._winSet(this._hubSel, null);
+        if (act === "settings") {
+          this._spage = page;
+          this._sroom = null;
+          this._rsub = null;
+          this._cancelAsk = false;
+        }
       }
       if (act !== "cancel" && act !== "cancelno") {
         this._ddPage = null;
         this._iconOpen = null;
-        this._hubSub = null;
       }
       this._key = "";
       this.hass = this._hass;
+    },
+    // Moves inside the settings: a new page, then back to the top of the card when its head scrolled out of sight. Nothing is saved or discarded here.
+    _setGo(patch) {
+      Object.assign(this, patch);
+      this._cancelAsk = false;
+      this._ddPage = null;
+      this._iconOpen = null;
+      this._ngEdit = null;
+      this._ngErr = "";
+      this._rerender();
+      try {
+        if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" });
+      } catch (e) {
+      }
     },
     // Events of the settings mode.
     _bindSettings(root) {
@@ -7327,9 +7484,19 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
       root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
       root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
-      root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => {
-        this._etab = b.dataset.goetab || "look";
-        this._onEdit(b.dataset.edit);
+      root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this._onEdit(b.dataset.edit)));
+      root.querySelectorAll("[data-spage]").forEach((b) => b.addEventListener("click", () => this._setGo({ _spage: b.dataset.spage, _sroom: null, _rsub: null })));
+      root.querySelectorAll("[data-snav]").forEach((b) => b.addEventListener("click", () => {
+        const s = navUp({ page: this._spage, room: this._sroom, sub: this._rsub }, this._hubs().length);
+        this._setGo({ _spage: s.page, _sroom: s.room, _rsub: s.sub });
+      }));
+      root.querySelectorAll("[data-sroom]").forEach((b) => b.addEventListener("click", () => this._setGo({ _sroom: b.dataset.sroom, _hubSel: b.dataset.sroom, _rsub: null })));
+      root.querySelectorAll("[data-rsub]").forEach((b) => b.addEventListener("click", () => this._setGo({ _rsub: b.dataset.rsub })));
+      root.querySelectorAll("[data-sgo]").forEach((b) => b.addEventListener("click", () => {
+        const [mode, kind] = b.dataset.sgo.split(":");
+        if (kind) this._favKind = kind;
+        this._retNext = "keys";
+        this._onEdit(mode);
       }));
       root.querySelectorAll("input[data-vis]").forEach((i) => i.addEventListener("change", () => this._saveHidden(i.dataset.hub)));
       root.querySelector("select[data-tilestyle]")?.addEventListener("change", (e) => this._saveSettings({ tileStyle: e.target.value }));
@@ -7347,15 +7514,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._saveSettings({ [field]: all });
       }));
       root.querySelector("select[data-labels]")?.addEventListener("change", (e) => this._saveSettings({ labels: e.target.value }));
-      root.querySelectorAll("[data-etab]").forEach((b) => b.addEventListener("click", () => {
-        this._etab = b.dataset.etab;
-        this._hubSub = null;
-        this._rerender();
-      }));
-      root.querySelectorAll("[data-hubsub]").forEach((b) => b.addEventListener("click", () => {
-        this._hubSub = b.dataset.hubsub || null;
-        this._rerender();
-      }));
       root.querySelector("select[data-layout]")?.addEventListener("change", (e) => this._saveSettings({ layout: e.target.value }));
       root.querySelector("select[data-activestyle]")?.addEventListener("change", (e) => this._saveSettings({ activeStyle: e.target.value }));
       root.querySelector("select[data-keystyle]")?.addEventListener("change", (e) => this._saveSettings({ keyStyle: e.target.value }));
@@ -7828,6 +7986,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} .hlink.hsel :is(select, i) { color: #2b3032 !important; text-shadow: 0 1px 0 rgba(255,255,255,.45); }
       ${P} .hubrow small { opacity: .8; } ${P} .hubrow i { color: #2b3032 !important; opacity: .75; text-shadow: none; }
       ${on2(P, PBTN.map((s) => `${s} :is(span, small, b, ha-icon)`))} { color: #2b3032 !important; }
+      ${P} .hubrow small { opacity: 1; color: #161b1d !important; font-weight: 500; text-shadow: 0 1px 0 rgba(255,255,255,.35); } ${P} .hubrow > ha-icon { color: #1f2527 !important; opacity: 1; }
       ${on2(P, [...PRIMARY2, ".etabs button.sel", ".favkind button.sel", ".pitem.on", ".profrow.act"])} { --s1: #8fa9a8; --s2: #55706f; color: #e4fbf8 !important; text-shadow: 0 0 8px rgba(70,220,205,.6) !important;
         box-shadow: inset 0 2px 3px rgba(255,255,255,.25), inset 0 -4px 8px rgba(0,0,0,.45), 0 3px 5px rgba(0,0,0,.5), 0 0 14px rgba(60,200,190,.35) !important; }
       ${on2(P, [...PRIMARY2, ".etabs button.sel", ".favkind button.sel", ".pitem.on", ".profrow.act"].map((s) => `${s} :is(span, small, b, ha-icon)`))} { color: #e4fbf8 !important; }
@@ -8948,6 +9107,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-ok { --st-bg: #04220d; --st-fg: #6dffa0; --st-bd: #25b552; } :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-warn { --st-bg: #241800; --st-fg: #ffc857; --st-bd: #b07d0a; } :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-err { --st-bg: #2c0907; --st-fg: #ff9588; --st-bd: #c33f31; }
       ha-card[data-skin="pebble"] .nrow > .nl { color: #5f4a20 !important; opacity: 1; } ha-card[data-skin="pebble"] .nrow > .nv, ha-card[data-skin="pebble"] .nrow > .nv > span:not(.stchip):not(.ehint) { color: #33260b !important; }
       @container (max-width: 519px) { .nrow { flex-direction: column; align-items: stretch; gap: 3px; } .nrow > .nl { flex: none; font-size: 0.85em; padding-top: 0; } .nrow > .nv { align-items: flex-start; text-align: left; } .nrow .nact { justify-content: flex-start; } }
+      .hubrow > ha-icon { flex: none; --mdc-icon-size: 22px; color: inherit; opacity: .9; } .setrow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+      .edset > .phead { margin-bottom: -4px; } .setsec { padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--hr-text) 22%, transparent); }
+      .setbtns { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; } .setbtns .editrow > button { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .et-nav [data-t] { display: none; } .edset > .esec[data-t="look"] > .etitle, .edset > .esec[data-t="behave"] > .etitle { display: none; } .erow > span small { color: var(--hr-muted); font-weight: 400; }
       .hubsub details.esec > summary.etitle { display: none; } .hubmore { display: block; width: 100%; box-sizing: border-box; min-height: 40px; margin: 6px 0; padding: 8px 12px; font: inherit; border-radius: 12px; border: 1px dashed var(--divider-color, #666); background: none; color: var(--hr-muted); cursor: pointer; }
       ha-card:not(.ed).hl-auto .block.dkeys > .dname, ha-card:not(.ed).hl-auto .block.favs > .dname, ha-card:not(.ed).hl-auto .block.actions > .dname { display: none; }
       ha-card:not(.ed).hl-never .block > .dname { display: none; }

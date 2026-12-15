@@ -166,6 +166,7 @@ export const SKIN_CSS_023 = `
       ${P} .hlink.hsel :is(select, i) { color: #2b3032 !important; text-shadow: 0 1px 0 rgba(255,255,255,.45); }
       ${P} .hubrow small { opacity: .8; } ${P} .hubrow i { color: #2b3032 !important; opacity: .75; text-shadow: none; }
       ${on(P, PBTN.map((s) => `${s} :is(span, small, b, ha-icon)`))} { color: #2b3032 !important; }
+      ${P} .hubrow small { opacity: 1; color: #161b1d !important; font-weight: 500; text-shadow: 0 1px 0 rgba(255,255,255,.35); } ${P} .hubrow > ha-icon { color: #1f2527 !important; opacity: 1; }
       ${on(P, [...PRIMARY, ".etabs button.sel", ".favkind button.sel", ".pitem.on", ".profrow.act"])} { --s1: #8fa9a8; --s2: #55706f; color: #e4fbf8 !important; text-shadow: 0 0 8px rgba(70,220,205,.6) !important;
         box-shadow: inset 0 2px 3px rgba(255,255,255,.25), inset 0 -4px 8px rgba(0,0,0,.45), 0 3px 5px rgba(0,0,0,.5), 0 0 14px rgba(60,200,190,.35) !important; }
       ${on(P, [...PRIMARY, ".etabs button.sel", ".favkind button.sel", ".pitem.on", ".profrow.act"].map((s) => `${s} :is(span, small, b, ha-icon)`))} { color: #e4fbf8 !important; }

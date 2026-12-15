@@ -1,4 +1,4 @@
-// Settings mode: tabs, look, icons, links, hints; edit mode start / cancel.
+// Settings mode: main list and pages (0.40), look, icons, links, hints; edit mode start / discard.
 import { SCHEME_SKINS, skinGroup, skinGroups } from "../shared/skins.js";
 import { FIT_MINS } from "../shared/fit.js";
 import { VIEW_CHOICES } from "./viewstate.js";
@@ -6,9 +6,12 @@ import { activityIcon, ACTION_ICONS, DEVICE_ICONS } from "../shared/icons.js";
 import { esc } from "../shared/util.js";
 import { pageHead } from "../shared/head.js";
 import { fmtText } from "../shared/i18n.js";
+import { hubIcon } from "../shared/hubs.js";
+import { SETTINGS_ENTRIES, SETTINGS_SECURITY, SETTINGS_FOOTER, ROOM_ROWS, settingsList, settingsTab, settingsChanged, navUp } from "./settings-nav.js";
 
 export const settingsEditorMixin = {
-  _etabNow() { const k = this._etab || "look"; return (this._t().tabs || {})[k] ? k : "look"; },
+  // Section tag of the page shown: in the settings it follows the page (settings-nav.js), the other modes show no settings sections.
+  _etabNow() { return this._editMode === "settings" ? settingsTab({ page: this._spage, sub: this._rsub }) : "look"; },
 
   _edModeHtml(t) {
     const m = this._editMode;
@@ -19,6 +22,7 @@ export const settingsEditorMixin = {
 
   // Edit view: only the tabs of the rooms and the edited area (no status line, tiles or info above it).
   _editBody(h, t, body) {
+    if (this._editMode === "settings") return this._setPage(h, t, body);
     if (this._editMode === "profiles") return `<div class="editbox">${this._profilesEdit(t)}</div>`;
     if (this._editMode === "actions") return `<div class="editbox">${this._actionsEdit(h, t)}</div>`;
     if (this._editMode === "info") return `<div class="editbox infoarea">${this._infoArea(h, t)}</div>`;
@@ -34,53 +38,138 @@ export const settingsEditorMixin = {
   _swRow(label, attrs, on) { return `<label class="erow swrow"><span>${label}</span><span class="sw"><input type="checkbox" ${attrs} ${on ? "checked" : ""}><i></i></span></label>`; },
   _selRow(label, attrs, items, cur) { return `<label class="erow"><span>${label}</span><select ${attrs}>${Object.entries(items).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`; },
   _grp(title, rows) { return `<div class="egrp">${title ? `<div class="esub">${title}</div>` : ""}${rows}</div>`; },
+  // A link row (leading icon, title, one short line, arrow); attrs carry the data attribute its handler listens for.
+  _linkRow(attrs, icon, title, info, cls = "") { return `<button type="button" class="hubrow ${cls}" ${attrs}><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(title)}</b>${info ? `<small>${esc(info)}</small>` : ""}</span><i aria-hidden="true">&rsaquo;</i></button>`; },
 
-  // Settings tab "Hub": an overview of rows; a tap opens one subpage (this._hubSub) with a back button.
-  _hubMisc(t, h, shown) {
-    const hub = this._info?.hubs?.[h.id] || {};
-    const sub = this._hubSub;
-    if (!sub) {
-      const acts = [...new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
-      const own = Object.keys(this._settings().setupEdit?.[h.id] || {}).length;
-      const src = hub.routingSource === "core" ? t.srcCore : t.srcPublic;
-      const rows = [
-        ["disp", t.hubDispTitle, t.hubDispInfo],
-        ["keys", t.routingTitle, t.hubKeysInfo],
-        ["setup", t.setupTitle, fmtText(t.hubSetupInfo, [acts.length, own])],
-        ["src", t.srcTitle, fmtText(t.hubSrcInfo, [src, (this._info?.diagnostics?.sources || []).length])],
-        ["conn", t.ngTitle, t.ngRowInfo],
-      ];
-      return `<div class="hubsec" data-t="misc"><div class="hubrows">${rows.map(([k, title, info]) => `<button type="button" class="hubrow" data-hubsub="${k}"><span><b>${esc(title)}</b><small>${esc(info)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div></div>`;
+  // ---- Settings (0.40): main list -> entry page -> sub page. Every page has the same head: back = one level up, close = keep (leave the settings).
+  _setRoomPicked() { return this._hubs().length <= 1 || !!this._sroom; },
+
+  _setHead(t, h) {
+    const close = { attr: 'data-edit="off"', label: t.keepBtn };
+    const back = { attr: 'data-snav="up"', label: t.navBack };
+    const p = this._spage;
+    if (!p) return pageHead(esc(t.editSettings), { close });
+    const entry = [...SETTINGS_ENTRIES, SETTINGS_SECURITY, SETTINGS_FOOTER].find((e) => e.id === p);
+    let title = esc(t[entry?.title] || "");
+    if (p === "rooms") {
+      const sub = this._rsub;
+      const many = this._hubs().length > 1;
+      if (sub === "dd" && this._ddPage?.hub === h.id) return "";   // the page of one network device has its own head
+      if (sub === "conn") title = esc(fmtText(t.ngPage, [h.name]));
+      else if (sub) title = `${esc(t[ROOM_ROWS.find((r) => r[0] === sub)?.[1]] || "")}${many ? ` <small>· ${esc(h.name)}</small>` : ""}`;
+      else if (this._setRoomPicked()) title = many ? esc(h.name) : title;
     }
-    const titles = { disp: t.hubDispTitle, keys: t.routingTitle, setup: t.setupTitle, src: t.srcTitle, conn: fmtText(t.ngPage, [h.name]) };
+    return pageHead(title, { back, close });
+  },
+
+  // Scope line under the head (the old tab hints): which part of the settings a page holds and for whom it applies.
+  _setHint(t, tab) {
+    const key = tab === "misc" ? (this._rsub === "disp" ? "misc" : "") : tab === "nav" ? (this._spage === "info" ? "info" : "") : tab;
+    const txt = key && t.tabHints?.[key];
+    return txt ? `<div class="ehint tabhint">${esc(txt)}</div>` : "";
+  },
+
+  _setPage(h, t, body) {
+    const tab = this._etabNow();
+    if (tab !== "nav") return body;   // pages with settings sections: _editHtml (head included) plus, for activities, the visibility tiles
+    const p = this._spage;
+    let inner = "";
+    if (!p) inner = this._setListHtml(t);
+    else if (p === "rooms") inner = this._setRoomsHtml(h, t);
+    else if (p === "keys") inner = this._setKeysHtml(t);
+    else if (p === "profiles") inner = this._profilesEdit(t);
+    else if (p === "security") inner = this._setSecHtml(t);
+    else if (p === "info") inner = `<div class="esec">${this._grp("", this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog))}</div>${this._infoArea(h, t)}`;
+    return `<div class="editbox edset ${p === "info" ? "infoarea" : ""}">${this._setHead(t, h)}${this._setHint(t, tab)}${inner}</div>`;
+  },
+
+  // Did the settings change since they were opened? A profile switched meanwhile is the new starting point (its settings are not "changes").
+  _setChanged() {
+    const active = this._prof().active;
+    if (this._snap && this._snapProf !== active) { this._snap = JSON.parse(JSON.stringify(this._settings())); this._snapProf = active; }
+    return settingsChanged(this._snap, this._settings());
+  },
+
+  _setListHtml(t) {
+    const m = settingsList({ admin: this._hass?.user?.is_admin !== false, profiles: this._prof() });
+    const row = (e) => this._linkRow(`data-spage="${e.id}"`, e.icon, t[e.title], fmtText(t[e.info] || "", e.infoArgs || []), "setrow");
+    let foot;
+    if (this._cancelAsk) {
+      foot = `<div class="askq">${esc(t.cancelAsk)}</div><div class="editrow"><button type="button" class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editcancel" data-edit="cancelno"><span>${esc(t.cancelBack)}</span></button></div>`;
+    } else {
+      const discard = this._setChanged() ? `<button type="button" class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button>` : "";
+      foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
+    }
+    return `<div class="hubrows setlist">${m.main.map(row).join("")}</div>${m.security.length ? `<div class="hubrows setsec">${m.security.map(row).join("")}</div>` : ""}<div class="hubrows setfoot">${m.footer.map(row).join("")}</div><div class="setbtns">${foot}</div>`;
+  },
+
+  // "Räume und Geräte": with several rooms first the list of rooms, then the page of one room (rows to its sub pages).
+  _setRoomsHtml(h, t) {
+    if (!this._setRoomPicked()) {
+      const hidden = new Set(this._settings().hiddenHubs || []);
+      return `<div class="hubrows">${this._hubs().map((x) => this._linkRow(`data-sroom="${esc(x.id)}"`, hubIcon({ icon: x.areaIcon }, x.name), x.name,
+        hidden.has(x.id) ? t.roomHiddenInfo : fmtText(t.roomRowInfo, [x.list.filter((n) => n !== "PowerOff").length, Object.keys(this._devicesOf(x.id)).length]), "setrow")).join("")}</div>`;
+    }
+    const hub = this._info?.hubs?.[h.id] || {};
+    const acts = [...new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
+    const own = Object.keys(this._settings().setupEdit?.[h.id] || {}).length;
+    const src = hub.routingSource === "core" ? t.srcCore : t.srcPublic;
+    const args = { setup: [acts.length, own], src: [src, (this._info?.diagnostics?.sources || []).length] };
+    const icons = { disp: "mdi:tag-outline", acts: "mdi:remote", devs: "mdi:devices", dd: "mdi:lan", keys: "mdi:swap-horizontal", setup: "mdi:power-plug-outline", src: "mdi:database-outline", conn: "mdi:transit-connection-variant" };
+    return `<div class="hubsec"><div class="hubrows">${ROOM_ROWS.map(([k, title, info]) => this._linkRow(`data-rsub="${k}"`, icons[k], t[title], fmtText(t[info] || "", args[k] || []))).join("")}</div></div>`;
+  },
+
+  // "Tasten und Aktionen": the modes on the card (stars and keys right on the remote), the actions; the help window keeps its own options.
+  _setKeysHtml(t) {
+    const rows = [
+      ["favs:dev", "mdi:star-outline", t.editFavs, t.keysFavInfo],
+      ["favs:act", "mdi:remote", t.actFavs, t.keysActFavInfo],
+      ["favs:hide", "mdi:eye-off-outline", t.hideKeys, t.keysHideInfo],
+      ["favs:order", "mdi:swap-horizontal", t.orderKeys, t.keysOrderInfo],
+      ["actions", "mdi:flash", t.actions, t.keysActInfo],
+    ];
+    return `<div class="hubrows">${rows.map(([k, icon, title, info]) => this._linkRow(`data-sgo="${k}"`, icon, title, info)).join("")}</div><div class="ehint keyshelp">${esc(t.keysHelpNote)}</div>`;
+  },
+
+  // "Sicherheit" (admins): the lock lives in its own card; this page explains it and opens that card's dashboard page (card option security_path).
+  _setSecHtml(t) {
+    const path = this._config.security_path;
+    const open = path ? `<div class="hubrows">${this._linkRow('data-secnav role="link"', "mdi:shield-lock-outline", t.setSecOpen, path)}</div>` : `<div class="ehint">${esc(t.setSecNoPath)}</div>`;
+    return `<div class="esec secpage"><div class="ehint">${esc(t.setSecIntro)}</div>${open}</div>`;
+  },
+
+  // Sub pages of a room that were the "Hub" tab: name and display, key routing, setup, sources, connection. The head comes from _setHead.
+  _hubSubBody(t, h, shown) {
+    const sub = this._rsub;
     const disp = () => `<div class="esec" data-t="misc">${this._grp("", `
         <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
         ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
-        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}
-        ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}
-        ${this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog)}`)}</div>`;
-    const body = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t), conn: () => this._ngConnHtml(h, t) }[sub]();
-    return `<div class="hubsub" data-t="misc">${pageHead(esc(titles[sub]), { back: { attr: 'data-hubsub=""', label: t.secHub }, close: { attr: 'data-edit="off"', label: t.winClose } })}${body}</div>`;
+        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}`)}</div>`;
+    const make = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t), conn: () => this._ngConnHtml(h, t) }[sub];
+    return make ? `<div class="hubsub" data-t="misc">${make()}</div>` : "";
   },
 
+  // The settings sections of one page (look, behave, a room's devices / activities / network devices / hub pages). Only the page's own section is built.
   _editHtml(t, h) {
+    const tab = this._etabNow();
+    const on = (k) => tab === k;
     const skin = this._skin();
     const shown = !(this._settings().hiddenHubs || []).includes(h.id);
     const skins = Object.fromEntries(skinGroups().map((k) => [k, t.skins[k] || k]));
     const palettes = Object.fromEntries(SCHEME_SKINS.map((k) => [k, t.skins[k] || k]));
     const roomOnly = this._settings().roomSkins?.[h.id] !== undefined;
     const plain = !this._trait("premium");
-    const etab = this._etabNow();
     const g = t.groups || {};
-    const tabsBar = `<div class="etabs">${Object.entries(t.tabs).map(([k, v]) => `<button class="${k === etab ? "sel" : ""}" data-etab="${k}">${esc(v)}</button>`).join("")}</div>`;
-    if (etab !== "misc" || this._hubSubFor !== h.id) { this._hubSub = null; this._hubSubFor = h.id; }
-    const tabHint = t.tabHints?.[etab] && !(etab === "misc" && this._hubSub) ? `<div class="ehint tabhint">${esc(t.tabHints[etab])}</div>` : "";
-    return `<div class="editbox">${tabsBar}${tabHint}
-      ${this._hubMisc(t, h, shown)}
-      <div class="esec" data-t="look"><div class="etitle">${t.secLook}</div>
+    const many = this._hubs().length > 1;
+    const look = () => `<div class="esec" data-t="look"><div class="etitle">${t.setLook}</div>
+        ${this._grp(g.space, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
+          ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
+          ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
+          ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
+          <div class="ehint">${t.fitLocalNote}</div>`)}
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
-          ${this._hubs().length > 1 ? this._swRow(t.roomOnly, `data-roomonly data-hub="${esc(h.id)}"`, roomOnly) : ""}
+          ${many ? this._swRow(`${t.roomOnly} <small>(${esc(h.name)})</small>`, `data-roomonly data-hub="${esc(h.id)}"`, roomOnly) : ""}
           ${this._swRow(t.fillView, 'data-setting="fillView"', this._fillView())}
           ${this._trait("pebbleLook") ? this._selRow(t.pebblePaint, "data-pebblepaint", t.pebblePaints, this._pebblePaint()) : ""}
           ${this._trait("pebbleLook") ? this._selRow(t.pebbleFlaw, "data-pebbleflaw", t.pebbleFlaws, this._pebbleFlaw()) : ""}
@@ -96,28 +185,22 @@ export const settingsEditorMixin = {
           ${plain ? this._selRow(t.activeStyle, "data-activestyle", t.activeStyles, this._activeStyle()) : ""}`)}
         ${this._grp(g.keys, `${plain ? this._selRow(t.keyStyle, "data-keystyle", t.keyStyles, this._keyStyle()) : ""}
           ${this._selRow(t.labels, "data-labels", t.labelOpts, this._labels())}
-          ${plain ? this._selRow(t.glow, "data-glow", t.glows, this._glow()) : ""}`)}</div>
-      <div class="esec" data-t="behave"><div class="etitle">${t.tabs.behave}</div>
+          ${plain ? this._selRow(t.glow, "data-glow", t.glows, this._glow()) : ""}`)}</div>`;
+    const behave = () => `<div class="esec" data-t="behave"><div class="etitle">${t.setBehave}</div>
         ${this._grp(g.touch, `${this._swRow(t.vibrate, 'data-setting="vibrate"', this._vibrateOn())}
           ${this._swRow(t.holdSwitch, 'data-setting="holdSwitch"', this._holdSwitchOn())}
           ${this._swRow(t.keyCtl, 'data-setting="keyboardControl"', !!(this._config.keyboard_control ?? this._settings().keyboardControl))}`)}
-        ${this._grp(g.view, `${this._swRow(t.collapseHeader, 'data-setting="collapseHeader"', this._collapseOn())}
-          ${this._swRow(t.jumpRunning, 'data-setting="jumpRunning"', this._jumpOn())}
+        ${this._grp(g.view, `${this._swRow(t.jumpRunning, 'data-setting="jumpRunning"', this._jumpOn())}
           ${this._selRow(t.rememberView, "data-remview", Object.fromEntries(VIEW_CHOICES.map((m) => [String(m), t.rememberViewOpts[m]])), String(this._viewMinutes()))}
-          ${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}`)}
-        ${this._grp(g.device, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
-          ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
-          ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
-          ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
-          <div class="ehint">${t.fitLocalNote}</div>`)}
-        ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>
-      <div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>
-      ${this._mpEditHtml(h, t)}
-      <div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>
-      ${this._linkEdit(h, t)}
-      ${this._directDevHtml(h, t)}
-      </div>
-      <div class="etitle outside" data-t="acts">${t.visible}</div>`;
+          ${this._swRow(t.collapseHeader, 'data-setting="collapseHeader"', this._collapseOn())}`)}
+        ${this._grp(g.help, `${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}
+          ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}`)}
+        ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
+    const devs = () => `<div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>`;
+    const acts = () => `${this._mpEditHtml(h, t)}<div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>${this._linkEdit(h, t)}`;
+    const part = { look, behave, devs, acts, dd: () => this._directDevHtml(h, t), misc: () => this._hubSubBody(t, h, shown) }[tab];
+    return `<div class="editbox edset">${this._setHead(t, h)}${this._setHint(t, tab)}${part ? part() : ""}</div>
+      ${on("acts") ? `<div class="etitle outside" data-t="acts">${t.visible}</div>` : ""}`;
   },
 
   // Icon chooser for a device: shows the current symbol; tapping opens a grid of all symbols (a native select cannot show icons).
@@ -260,8 +343,10 @@ export const settingsEditorMixin = {
     await this._saveSettings({ hidden: { ...(this._settings().hidden || {}), [hubId]: hidden } });
   },
 
-  // Settings and favourites save on every change; "cancel" restores the state from when the edit mode was opened.
-  async _onEdit(act) {
+  // Settings and favourites save on every change. "Verwerfen" at the bottom of the main list ("cancel", asks first) restores the state from when
+  // the edit mode was opened; "off" (Übernehmen, the close cross) keeps everything; "back" leaves a mode on the card (favourites, actions, ...)
+  // without discarding: to the settings page it was opened from, else out of the edit mode. page: the settings page to open (else the main list).
+  async _onEdit(act, page = null) {
     if (act === "cancel") this._cancelAsk = true;
     else if (act === "cancelno") this._cancelAsk = false;
     else if (act === "cancelyes") {
@@ -269,7 +354,7 @@ export const settingsEditorMixin = {
       this._actClose();
       const snap = this._snap;
       const before = this._settings();
-      this._editMode = null; this._snap = null;
+      this._editMode = null; this._snap = null; this._retPage = null;
       if (snap) {
         this._info = { ...(this._info || { hubs: {} }), settings: snap };
         try { await this._hass.callWS({ type: "harmony_deck/save_settings", settings: snap, profile: this._prof().active }); } catch (e) { /* kept for this session only */ }
@@ -277,12 +362,30 @@ export const settingsEditorMixin = {
         const differs = (k) => JSON.stringify(snap[k] || {}) !== JSON.stringify(before[k] || {});
         if (differs("routing") || differs("setupEdit")) this._loadInfo();
       }
-    } else if (act === "off") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snap = null; this._cancelAsk = false; }
-    else { if (!this._edit) this._snap = JSON.parse(JSON.stringify(this._settings())); this._editMode = act; this._winSet(this._hubSel, null); }
-    // Leaving or entering settings: no device page of the network tab stays open (the tab starts at its overview).
-    if (act !== "cancel" && act !== "cancelno") { this._ddPage = null; this._iconOpen = null; this._hubSub = null; }
+    } else if (act === "off") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snap = null; this._cancelAsk = false; this._retPage = null; }
+    else if (act === "back") {
+      if (this._editMode === "actions") await this._actFlush();
+      this._cancelAsk = false;
+      if (this._retPage) { this._editMode = "settings"; this._spage = this._retPage; this._retPage = null; }
+      else { this._editMode = null; this._snap = null; }
+    } else {
+      if (!this._edit) { this._snap = JSON.parse(JSON.stringify(this._settings())); this._snapProf = this._prof().active; }
+      this._retPage = this._retNext || null; this._retNext = null;
+      this._editMode = act; this._winSet(this._hubSel, null);
+      if (act === "settings") { this._spage = page; this._sroom = null; this._rsub = null; this._cancelAsk = false; }
+    }
+    // Leaving or entering a mode: no device page of the network devices stays open (it starts at its overview).
+    if (act !== "cancel" && act !== "cancelno") { this._ddPage = null; this._iconOpen = null; }
     this._key = "";
     this.hass = this._hass;
+  },
+
+  // Moves inside the settings: a new page, then back to the top of the card when its head scrolled out of sight. Nothing is saved or discarded here.
+  _setGo(patch) {
+    Object.assign(this, patch);
+    this._cancelAsk = false; this._ddPage = null; this._iconOpen = null; this._ngEdit = null; this._ngErr = "";
+    this._rerender();
+    try { if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" }); } catch (e) { /* no layout */ }
   },
 
   // Events of the settings mode.
@@ -303,7 +406,21 @@ export const settingsEditorMixin = {
     root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
     root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
     root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
-    root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => { this._etab = b.dataset.goetab || "look"; this._onEdit(b.dataset.edit); }));
+    root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this._onEdit(b.dataset.edit)));
+    root.querySelectorAll("[data-spage]").forEach((b) => b.addEventListener("click", () => this._setGo({ _spage: b.dataset.spage, _sroom: null, _rsub: null })));
+    root.querySelectorAll("[data-snav]").forEach((b) => b.addEventListener("click", () => {
+      const s = navUp({ page: this._spage, room: this._sroom, sub: this._rsub }, this._hubs().length);
+      this._setGo({ _spage: s.page, _sroom: s.room, _rsub: s.sub });
+    }));
+    root.querySelectorAll("[data-sroom]").forEach((b) => b.addEventListener("click", () => this._setGo({ _sroom: b.dataset.sroom, _hubSel: b.dataset.sroom, _rsub: null })));
+    root.querySelectorAll("[data-rsub]").forEach((b) => b.addEventListener("click", () => this._setGo({ _rsub: b.dataset.rsub })));
+    // "Tasten und Aktionen": the modes on the card; their back arrow returns to this page.
+    root.querySelectorAll("[data-sgo]").forEach((b) => b.addEventListener("click", () => {
+      const [mode, kind] = b.dataset.sgo.split(":");
+      if (kind) this._favKind = kind;
+      this._retNext = "keys";
+      this._onEdit(mode);
+    }));
     root.querySelectorAll("input[data-vis]").forEach((i) => i.addEventListener("change", () => this._saveHidden(i.dataset.hub)));
     root.querySelector("select[data-tilestyle]")?.addEventListener("change", (e) => this._saveSettings({ tileStyle: e.target.value }));
     root.querySelectorAll("[data-iconopen]").forEach((b) => b.addEventListener("click", () => { this._iconOpen = this._iconOpen === b.dataset.iconopen ? null : b.dataset.iconopen; this._rerender(); }));
@@ -316,8 +433,6 @@ export const settingsEditorMixin = {
       this._saveSettings({ [field]: all });
     }));
     root.querySelector("select[data-labels]")?.addEventListener("change", (e) => this._saveSettings({ labels: e.target.value }));
-    root.querySelectorAll("[data-etab]").forEach((b) => b.addEventListener("click", () => { this._etab = b.dataset.etab; this._hubSub = null; this._rerender(); }));
-    root.querySelectorAll("[data-hubsub]").forEach((b) => b.addEventListener("click", () => { this._hubSub = b.dataset.hubsub || null; this._rerender(); }));
     root.querySelector("select[data-layout]")?.addEventListener("change", (e) => this._saveSettings({ layout: e.target.value }));
     root.querySelector("select[data-activestyle]")?.addEventListener("change", (e) => this._saveSettings({ activeStyle: e.target.value }));
     root.querySelector("select[data-keystyle]")?.addEventListener("change", (e) => this._saveSettings({ keyStyle: e.target.value }));

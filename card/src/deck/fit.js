@@ -90,7 +90,7 @@ export const fitMixin = {
     if (fitOverflows(below.getBoundingClientRect().height, avail)) {
       const t = this._t();
       below.insertAdjacentHTML("afterend", `<div class="fithint">${esc(t.fitHintLead)} <button type="button" class="fitlink" data-fitset>${esc(t.fitHintLink)}</button></div>`);
-      this.shadowRoot.querySelector("[data-fitset]")?.addEventListener("click", () => { this._etab = "behave"; this._onEdit("settings"); });
+      this.shadowRoot.querySelector("[data-fitset]")?.addEventListener("click", () => this._onEdit("settings", "look"));
     }
   },
 

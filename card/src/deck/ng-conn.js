@@ -1,4 +1,4 @@
-// Settings > Hub > "Verbindung": the NG connection of one hub (type, data source, status, access token, address).
+// Settings > Räume und Geräte > room > "Verbindung": the NG connection of one hub (type, data source, status, access token, address).
 // Backend: harmony_deck/ng_get (everyone), ng_set and ng_check (administrators). The token is NEVER returned by the backend and
 // is never kept here: it exists only in the password field while it is open and is cleared after saving.
 import { esc } from "../shared/util.js";
@@ -146,8 +146,7 @@ export const ngConnMixin = {
   _bindNg(root, h) {
     if (!this._edit || !h) return;
     if (this._ng === undefined && !this._ngLoading && this._etabNow() === "misc") this._ngLoad();
-    root.querySelectorAll("[data-hubsub]").forEach((b) => b.addEventListener("click", () => { this._ngEdit = null; this._ngErr = ""; }));
-    if (this._hubSub !== "conn") return;
+    if (this._rsub !== "conn") return;
     const val = (sel) => root.querySelector(sel)?.value ?? "";
     const go = (act) => {
       const set = (edit) => { this._ngEdit = edit; this._ngErr = ""; this._rerender(); };

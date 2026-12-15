@@ -166,7 +166,7 @@ export const settingsEditorMixin = {
           ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
           ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
           ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
-          <div class="ehint">${t.fitLocalNote}</div>`)}
+          <div class="ehint">${t.profPerDevice}</div>`)}
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
           ${many ? this._swRow(`${t.roomOnly} <small>(${esc(h.name)})</small>`, `data-roomonly data-hub="${esc(h.id)}"`, roomOnly) : ""}
@@ -400,10 +400,10 @@ export const settingsEditorMixin = {
     });
     root.querySelectorAll(".linkbox").forEach((box) => box.addEventListener("change", () => this._saveLink(box)));
     root.querySelector("select[data-remview]")?.addEventListener("change", (e) => { const m = Number(e.target.value); if (!m) this._viewForget(); this._saveSettings({ rememberView: m }); });
-    root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("mode", e.target.value));
-    root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("min", e.target.value));
-    root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compact", e.target.checked ? "1" : "0"));
-    root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
+    root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("fitMode", e.target.value));
+    root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("fitMin", e.target.value));
+    root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compactBar", e.target.checked));
+    root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipeRows", e.target.checked));
     root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
     root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
     root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this._onEdit(b.dataset.edit)));

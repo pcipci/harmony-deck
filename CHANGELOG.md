@@ -11,10 +11,12 @@
 - Registered sources (Extras) are asked for Logitech hubs only; NG hubs use the built-in layer. `iot_class` is now `local_polling`.
 - **Settings are a list of pages instead of tabs:** Appearance, Behaviour, Rooms and devices, Keys and actions, Profiles; apart from them Security (administrators) and the footer row Info and diagnostics. Each row has an icon and one short line. Every page has the same head: back (one level up, nothing is discarded) and close (= Keep).
 - **Keep / Discard at the bottom of the list** replace Cancel and Done. Discard only appears when something changed since the settings were opened and asks once before it restores that state. Favourites, actions, info and profile management keep their own head; their back arrow leaves the page without discarding.
-- **Appearance** starts with the group "Space" (size, smallest size, compact status bar, swipe rows; still stored in this browser). **Behaviour** groups "On opening" (jump to the running activity, remember the view, collapse the header) and "Help" (device names, devices switched on by hand).
+- **Appearance** starts with the group "Space" (size, smallest size, compact status bar, swipe rows). **Behaviour** groups "On opening" (jump to the running activity, remember the view, collapse the header) and "Help" (device names, devices switched on by hand).
 - **Rooms and devices > room:** name and display, activities, devices, network devices, key routing, inputs and power-on, sources and Connection as rows of one room page. With several rooms a list of rooms comes first; the room tabs no longer show in the settings.
 - **Keys and actions** opens favourites, favourites per activity, hide keys, customise keys and actions directly. "Write requests to the HA log" moved to Info and diagnostics.
 - **Security** explains the security card and opens its dashboard page when the card has `security_path`.
+- **"Space" is part of the profile:** size, smallest size, compact status bar and swipe rows are stored in the active profile (keys `fitMode`, `fitMin`, `compactBar`, `swipeRows`) instead of this browser. A profile without them keeps the old defaults (100 %, 70 %, off, off). Discard restores them like every other setting. Create one profile per device if phone and tablet should look different; the profile window, the Profiles page and the Space group say so.
+- **First start:** the values this browser stored before are copied once into the active profile (one write, administrators only), unless the profile already has its own; then they are removed from the browser. The fold states of the compact bar stay in the browser.
 
 ### Notes
 - Not tested on real devices.

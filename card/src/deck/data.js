@@ -25,6 +25,7 @@ export const dataMixin = {
     this._key = "";
     this.hass = this._hass;
     this._prune();
+    this._platzMove();
   },
 
   // Removes settings that point to activities, devices or commands the hub no longer has.
@@ -186,13 +187,16 @@ export const dataMixin = {
     return cfg ? Object.fromEntries(Object.entries(cfg).map(([d, c]) => [d, c.map((x) => (typeof x === "string" ? x : x.command))])) : {};
   },
 
+  // Returns whether the integration stored them (false: kept for this session only, e.g. not an administrator).
   async _saveSettings(patch) {
     const settings = { ...this._settings(), ...patch };
     this._info = { ...(this._info || { hubs: {} }), settings };
-    try { await this._hass.callWS({ type: "harmony_deck/save_settings", settings, profile: this._prof().active }); } catch (e) { /* kept for this session only */ }
+    let ok = true;
+    try { await this._hass.callWS({ type: "harmony_deck/save_settings", settings, profile: this._prof().active }); } catch (e) { ok = false; }
     // Other Harmony Deck cards on the page (security card) pick the new look up at once.
     try { window.dispatchEvent(new CustomEvent("harmony-deck-settings")); } catch (e) { /* no window */ }
     this._key = "";
     this.hass = this._hass;
+    return ok;
   },
 };

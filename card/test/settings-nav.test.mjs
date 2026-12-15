@@ -36,6 +36,12 @@ assert.equal(settingsChanged({ a: 1, b: { x: 1, y: [1, 2] } }, { b: { y: [1, 2],
 assert.equal(settingsChanged({ a: 1 }, { a: 2 }), true);
 assert.equal(settingsChanged({ a: [1, 2] }, { a: [2, 1] }), true);
 assert.equal(settingsChanged({}, { vibrate: true }), true);
+// Platz values (in the profile since 0.40): a default equals a missing key, anything else is a change.
+assert.equal(settingsChanged({}, { fitMode: "100", fitMin: 70, compactBar: false, swipeRows: false }), false);
+assert.equal(settingsChanged({ compactBar: false }, {}), false);
+assert.equal(settingsChanged({}, { compactBar: true }), true);
+assert.equal(settingsChanged({ fitMode: "auto" }, { fitMode: "100" }), true);
+assert.equal(settingsChanged({ fitMode: "auto" }, {}), true);
 
 // --- every key of the inventory (plan/PLAN_Einstellungen_Struktur.md, section 1) has a place
 const INVENTORY = [
@@ -47,7 +53,7 @@ const INVENTORY = [
   "directDevices", "directSuggest", "direct",
   "favorites", "activityFavs", "hideKeys", "hideGroups", "keyEdit", "keyIcons", "helpHide", "layoutMode",
   "actions", "profiles", "assign", "harmony_deck_profile",
-  "harmony_deck_fit", "harmony_deck_fit_min", "harmony_deck_swipe", "harmony_deck_compact",
+  "fitMode", "fitMin", "swipeRows", "compactBar",
   "connection", "security", "info",
 ];
 assert.deepEqual(INVENTORY.filter((k) => !SETTINGS_MAP[k]), [], "inventory keys without a place");
@@ -93,6 +99,41 @@ assert.deepEqual(missing, [], "settings not found on their page");
 const list = page(card("homebase", 2), null);
 assert.ok(!/data-setting=|<select/.test(list), "main list has no settings rows");
 assert.ok(!page(card("homebase", 1), "behave").includes("data-fit"), "Platz is on Darstellung only");
+
+// Platz rows show the profile values; the hint "one profile per device" is under the group and on the profile page.
+{
+  const c = card("homebase", 1);
+  c._info.settings = { ...c._info.settings, fitMode: "auto", fitMin: 60, compactBar: true, swipeRows: true };
+  const html = page(c, "look");
+  assert.ok(/data-compactbar[^>]*checked/.test(html) && /data-swipe[^>]*checked/.test(html), "switches follow the profile");
+  assert.ok(/<option value="auto" selected/.test(html) && /<option value="60" selected/.test(html), "selects follow the profile");
+  assert.ok(html.includes(texts.de.profPerDevice), "hint under Platz");
+  assert.ok(page(card("homebase", 1), "profiles").includes(texts.de.profPerDevice), "hint on the profile page");
+}
+
+// Verwerfen restores the Platz values too: they are part of the settings snapshot (and sent back to the integration).
+{
+  const c = card("homebase", 1);
+  const sent = [];
+  c._hass.callWS = async (m) => { sent.push(m); return {}; };
+  c._rerender = () => {}; c._actClose = () => {}; c._winSet = () => {};
+  Object.defineProperty(c, "hass", { set() {}, get() { return c._hass; }, configurable: true });
+  await c._onEdit("settings", "look");
+  assert.equal(c._setChanged(), false);
+  await c._saveSettings({ compactBar: true, fitMode: "80" });
+  assert.equal(c._compactOn(), true);
+  assert.equal(c._fitMode(), "80");
+  assert.equal(c._setChanged(), true, "a Platz change is a change");
+  await c._saveSettings({ compactBar: false, fitMode: "100" });
+  assert.equal(c._setChanged(), false, "back to the defaults is no change");
+  await c._saveSettings({ swipeRows: true });
+  await c._onEdit("cancelyes");
+  assert.equal(c._swipeOn(), false, "discarded");
+  assert.equal(c._compactOn(), false);
+  const last = sent.at(-1);
+  assert.equal(last.type, "harmony_deck/save_settings");
+  assert.ok(!("swipeRows" in last.settings), "the snapshot without the Platz keys is stored again");
+}
 
 // Every text the pages name through a table exists in all three languages.
 const keys = [...SETTINGS_ENTRIES.flatMap((e) => [e.title, e.info]), "setSecurity", "setSecurityInfo", "setInfo", "setInfoInfo", "setProfilesOne", "setProfilesMore", ...ROOM_ROWS.flatMap((r) => [r[1], r[2]])].filter(Boolean);

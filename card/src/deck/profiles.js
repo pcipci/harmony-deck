@@ -61,7 +61,7 @@ export const profilesMixin = {
     const fixed = this._config.profile;
     const chosen = fixed ? pr.active : this._choiceGet();
     const item = (v, label, on, icon, off = false) => `<button type="button" class="mentry pitem ${on ? "on" : ""}" data-profpick="${esc(v)}" ${off ? "disabled" : ""}><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(label)}</span></button>`;
-    return `<div class="plist">${fixed ? "" : item("", t.profAutoOpt, !chosen, "mdi:auto-fix")}${pr.names.map((n) => item(n, n, n === chosen, "mdi:account-circle-outline", !!fixed)).join("")}${admin ? item("__new", t.profNewEntry, false, "mdi:plus") + item("__edit", t.profEditEntry, false, "mdi:pencil-outline") : ""}</div>`;
+    return `<div class="plist">${fixed ? "" : item("", t.profAutoOpt, !chosen, "mdi:auto-fix")}${pr.names.map((n) => item(n, n, n === chosen, "mdi:account-circle-outline", !!fixed)).join("")}${admin ? item("__new", t.profNewEntry, false, "mdi:plus") + item("__edit", t.profEditEntry, false, "mdi:pencil-outline") : ""}</div>${admin ? `<div class="ehint phint">${esc(t.profPerDevice)}</div>` : ""}`;
   },
 
   // Profiles tab: which profile is edited, load / rename / delete, save as new, assign users. Dangerous steps ask first.
@@ -88,6 +88,7 @@ export const profilesMixin = {
     const assignRows = users.map((u) => `<label class="erow"><span>${esc(u.name)}</span><select data-prof-assign="${esc(u.id)}"><option value="">${t.profAutoOpt}</option>${pr.names.map((n) => `<option value="${esc(n)}" ${assign[u.id] === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`).join("");
     return `<div class="esec"><div class="etitle">${t.profTitle}</div>
       <div class="ehint">${t.profIntro}</div>
+      <div class="ehint">${t.profPerDevice}</div>
       <div class="profnow"><ha-icon icon="mdi:account-circle"></ha-icon><span>${t.profEditing}: <b>${esc(pr.active)}</b><small>${esc(why)}</small></span>
         ${!fixed && this._choiceGet() ? `<button class="pbtn" data-prof-auto><ha-icon icon="mdi:auto-fix"></ha-icon><span>${t.profAutoBtn}</span></button>` : ""}</div>
       ${fixed ? `<div class="ehint profwarn"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(fmtText(t.profFixedHint, [fixed]))}</span></div>` : ""}

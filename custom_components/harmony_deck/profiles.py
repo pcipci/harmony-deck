@@ -22,6 +22,27 @@ MAX_NAME = 40
 # (which devices an activity switches on, with which input).
 GLOBAL_KEYS = ("names", "devices", "links", "direct", "actions", "irVolume", "volumeCap", "directDevices", "directSuggest", "trafficLog", "activityPlayers", "routing", "setupEdit")
 
+# "Platz" (0.40): size on the screen, per profile (one profile per device when phone and tablet should differ).
+# A missing key means this default (the behaviour before 0.40, when the values lived in the browser).
+PLATZ_DEFAULTS: dict[str, Any] = {"fitMode": "100", "fitMin": 70, "compactBar": False, "swipeRows": False}
+FIT_MODES = ("auto", "100", "90", "80", "70")
+FIT_MINS = (60, 70, 80)
+
+
+def clean_platz(settings: dict[str, Any]) -> dict[str, Any]:
+    """Drop Platz values that are not valid (the card then uses the default); other keys pass unchanged."""
+    out = dict(settings)
+    checks = {
+        "fitMode": lambda v: isinstance(v, str) and v in FIT_MODES,
+        "fitMin": lambda v: isinstance(v, int) and not isinstance(v, bool) and v in FIT_MINS,
+        "compactBar": lambda v: isinstance(v, bool),
+        "swipeRows": lambda v: isinstance(v, bool),
+    }
+    for key, ok in checks.items():
+        if key in out and not ok(out[key]):
+            out.pop(key)
+    return out
+
 
 def _clean(settings: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
     return {k: v for k, v in settings.items() if k in keys}

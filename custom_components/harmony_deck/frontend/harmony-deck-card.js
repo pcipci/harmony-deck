@@ -1651,12 +1651,40 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var fitAvail = (innerHeight, header, fullscreen, above = 0) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28 - Math.max(0, above || 0));
   var fitNatural = (shown, scale) => shown > 0 && scale > 0 && scale <= 1 ? shown / scale : 0;
   var fitKeep = (last) => last > 0 && last < 0.995 ? Math.min(1, last) : 1;
+  var PLATZ_DEFAULTS = { fitMode: "100", fitMin: 70, compactBar: false, swipeRows: false };
+  var PLATZ_KEYS = Object.keys(PLATZ_DEFAULTS);
+  function platzRead(settings) {
+    const s = settings || {};
+    const mode = String(s.fitMode ?? "");
+    const min = Number(s.fitMin);
+    return {
+      fitMode: FIT_MODES.includes(mode) ? mode : PLATZ_DEFAULTS.fitMode,
+      fitMin: FIT_MINS.includes(min) ? min : PLATZ_DEFAULTS.fitMin,
+      compactBar: s.compactBar === true,
+      swipeRows: s.swipeRows === true
+    };
+  }
+  function platzStrip(settings) {
+    const out = { ...settings || {} };
+    const now = platzRead(out);
+    for (const k of PLATZ_KEYS) if (k in out && now[k] === PLATZ_DEFAULTS[k]) delete out[k];
+    return out;
+  }
+  function platzMigrate(settings, local) {
+    const s = settings || {};
+    if (PLATZ_KEYS.some((k) => k in s)) return null;
+    const l = local || {};
+    const patch = {};
+    if (l.fit != null && FIT_MODES.includes(String(l.fit))) patch.fitMode = String(l.fit);
+    if (l.min != null && FIT_MINS.includes(Number(l.min))) patch.fitMin = Number(l.min);
+    if (l.compact != null && (l.compact === "1" || l.compact === "0")) patch.compactBar = l.compact === "1";
+    if (l.swipe != null && (l.swipe === "1" || l.swipe === "0")) patch.swipeRows = l.swipe === "1";
+    return Object.keys(patch).length ? patch : null;
+  }
 
   // src/deck/fit.js
-  var K_FIT = "harmony_deck_fit";
-  var K_MIN = "harmony_deck_fit_min";
-  var K_SWIPE = "harmony_deck_swipe";
-  var K_COMPACT = "harmony_deck_compact";
+  var OLD = { fit: "harmony_deck_fit", min: "harmony_deck_fit_min", swipe: "harmony_deck_swipe", compact: "harmony_deck_compact" };
+  var K_DONE = "harmony_deck_platz_done";
   var lsGet = (k) => {
     try {
       return localStorage.getItem(k);
@@ -1670,28 +1698,48 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     } catch (e) {
     }
   };
+  var lsDel = (k) => {
+    try {
+      localStorage.removeItem(k);
+    } catch (e) {
+    }
+  };
   var fitMixin = {
+    _platz() {
+      return platzRead(this._settings());
+    },
     _fitMode() {
-      const v = this._fitTmp?.mode ?? lsGet(K_FIT);
-      return FIT_MODES.includes(v) ? v : "100";
+      return this._platz().fitMode;
     },
     _fitMin() {
-      const v = Number(this._fitTmp?.min ?? lsGet(K_MIN));
-      return FIT_MINS.includes(v) ? v : 70;
+      return this._platz().fitMin;
     },
     _swipeOn() {
-      return (this._fitTmp?.swipe ?? lsGet(K_SWIPE)) === "1";
+      return this._platz().swipeRows;
     },
     // Compact status bar (0.37): one slim row instead of the status block and the tile list while an activity runs. Default off.
     _compactOn() {
-      return (this._fitTmp?.compact ?? lsGet(K_COMPACT)) === "1";
+      return this._platz().compactBar;
     },
-    // Settings rows write here (and keep the value in memory when storage is blocked), then the card is drawn again.
+    // Settings rows write into the profile; saving draws the card again, so the fit runs again.
     _fitSave(key, value) {
-      const k = { mode: K_FIT, min: K_MIN, swipe: K_SWIPE, compact: K_COMPACT }[key];
-      this._fitTmp = { ...this._fitTmp || {}, [key]: String(value) };
-      lsSet(k, String(value));
-      this._rerender();
+      const v = key === "fitMode" ? String(value) : key === "fitMin" ? Number(value) : !!value;
+      if (!PLATZ_KEYS.includes(key) || key === "fitMode" && !FIT_MODES.includes(v)) return;
+      this._saveSettings({ [key]: v });
+    },
+    // First start after 0.40 (once per browser): the old browser values go into the active profile, unless it has its own already.
+    // Only administrators can write settings; for others nothing happens and the old values stay where they are.
+    async _platzMove() {
+      if (lsGet(K_DONE) || this._hass?.user?.is_admin === false || !this._info?.profile) return;
+      const local = Object.fromEntries(Object.entries(OLD).map(([k, key]) => [k, lsGet(key)]));
+      if (Object.values(local).every((v) => v == null)) {
+        lsSet(K_DONE, "1");
+        return;
+      }
+      const patch = platzMigrate(this._settings(), local);
+      if (patch && !await this._saveSettings(patch)) return;
+      Object.values(OLD).forEach(lsDel);
+      lsSet(K_DONE, "1");
     },
     // Called after every draw: scale the remote, show the hint, watch for size changes.
     _fitApply() {
@@ -2045,6 +2093,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._key = "";
       this.hass = this._hass;
       this._prune();
+      this._platzMove();
     },
     // Removes settings that point to activities, devices or commands the hub no longer has.
     async _prune() {
@@ -2228,12 +2277,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const cfg = this._config.devices?.[hubId];
       return cfg ? Object.fromEntries(Object.entries(cfg).map(([d, c]) => [d, c.map((x) => typeof x === "string" ? x : x.command)])) : {};
     },
+    // Returns whether the integration stored them (false: kept for this session only, e.g. not an administrator).
     async _saveSettings(patch) {
       const settings = { ...this._settings(), ...patch };
       this._info = { ...this._info || { hubs: {} }, settings };
+      let ok = true;
       try {
         await this._hass.callWS({ type: "harmony_deck/save_settings", settings, profile: this._prof().active });
       } catch (e) {
+        ok = false;
       }
       try {
         window.dispatchEvent(new CustomEvent("harmony-deck-settings"));
@@ -2241,6 +2293,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }
       this._key = "";
       this.hass = this._hass;
+      return ok;
     }
   };
 
@@ -6060,7 +6113,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const fixed = this._config.profile;
       const chosen = fixed ? pr.active : this._choiceGet();
       const item = (v, label, on3, icon, off = false) => `<button type="button" class="mentry pitem ${on3 ? "on" : ""}" data-profpick="${esc(v)}" ${off ? "disabled" : ""}><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(label)}</span></button>`;
-      return `<div class="plist">${fixed ? "" : item("", t.profAutoOpt, !chosen, "mdi:auto-fix")}${pr.names.map((n) => item(n, n, n === chosen, "mdi:account-circle-outline", !!fixed)).join("")}${admin ? item("__new", t.profNewEntry, false, "mdi:plus") + item("__edit", t.profEditEntry, false, "mdi:pencil-outline") : ""}</div>`;
+      return `<div class="plist">${fixed ? "" : item("", t.profAutoOpt, !chosen, "mdi:auto-fix")}${pr.names.map((n) => item(n, n, n === chosen, "mdi:account-circle-outline", !!fixed)).join("")}${admin ? item("__new", t.profNewEntry, false, "mdi:plus") + item("__edit", t.profEditEntry, false, "mdi:pencil-outline") : ""}</div>${admin ? `<div class="ehint phint">${esc(t.profPerDevice)}</div>` : ""}`;
     },
     // Profiles tab: which profile is edited, load / rename / delete, save as new, assign users. Dangerous steps ask first.
     _profilesEdit(t) {
@@ -6086,6 +6139,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const assignRows = users.map((u) => `<label class="erow"><span>${esc(u.name)}</span><select data-prof-assign="${esc(u.id)}"><option value="">${t.profAutoOpt}</option>${pr.names.map((n) => `<option value="${esc(n)}" ${assign[u.id] === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`).join("");
       return `<div class="esec"><div class="etitle">${t.profTitle}</div>
       <div class="ehint">${t.profIntro}</div>
+      <div class="ehint">${t.profPerDevice}</div>
       <div class="profnow"><ha-icon icon="mdi:account-circle"></ha-icon><span>${t.profEditing}: <b>${esc(pr.active)}</b><small>${esc(why)}</small></span>
         ${!fixed && this._choiceGet() ? `<button class="pbtn" data-prof-auto><ha-icon icon="mdi:auto-fix"></ha-icon><span>${t.profAutoBtn}</span></button>` : ""}</div>
       ${fixed ? `<div class="ehint profwarn"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(fmtText(t.profFixedHint, [fixed]))}</span></div>` : ""}
@@ -6967,7 +7021,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   };
   function settingsChanged(snap, now) {
     if (!snap) return false;
-    return JSON.stringify(canon(snap)) !== JSON.stringify(canon(now || {}));
+    return JSON.stringify(canon(platzStrip(snap))) !== JSON.stringify(canon(platzStrip(now)));
   }
 
   // src/deck/settings-editor.js
@@ -7134,7 +7188,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
           ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
           ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
-          <div class="ehint">${t.fitLocalNote}</div>`)}
+          <div class="ehint">${t.profPerDevice}</div>`)}
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
           ${many ? this._swRow(`${t.roomOnly} <small>(${esc(h.name)})</small>`, `data-roomonly data-hub="${esc(h.id)}"`, roomOnly) : ""}
@@ -7478,10 +7532,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         if (!m) this._viewForget();
         this._saveSettings({ rememberView: m });
       });
-      root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("mode", e.target.value));
-      root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("min", e.target.value));
-      root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compact", e.target.checked ? "1" : "0"));
-      root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipe", e.target.checked ? "1" : "0"));
+      root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("fitMode", e.target.value));
+      root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("fitMin", e.target.value));
+      root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compactBar", e.target.checked));
+      root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipeRows", e.target.checked));
       root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
       root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
       root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this._onEdit(b.dataset.edit)));

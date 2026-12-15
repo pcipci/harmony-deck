@@ -1,25 +1,41 @@
-// Size on this device (0.36): "fit to screen" and "swipe activities and apps sideways". Both are per browser
-// (localStorage), not part of the shared settings, because they depend on the screen in your hand.
-import { FIT_MINS, FIT_MODES, fitAvail, fitKeep, fitNatural, fitOverflows, fitScale } from "../shared/fit.js";
+// Size on this device (0.36): "fit to screen", "swipe activities and apps sideways" and the compact status bar.
+// Since 0.40 the four "Platz" values live in the profile (one profile per device when phone and tablet should differ);
+// the values of older versions in this browser are moved into the active profile once (_platzMove).
+import { FIT_MODES, PLATZ_KEYS, fitAvail, fitKeep, fitNatural, fitOverflows, fitScale, platzMigrate, platzRead } from "../shared/fit.js";
 import { esc } from "../shared/util.js";
 
-const K_FIT = "harmony_deck_fit", K_MIN = "harmony_deck_fit_min", K_SWIPE = "harmony_deck_swipe", K_COMPACT = "harmony_deck_compact";
+// Storage keys of the browser values before 0.40 (only read once, by the move into the profile) and the "moved" mark.
+const OLD = { fit: "harmony_deck_fit", min: "harmony_deck_fit_min", swipe: "harmony_deck_swipe", compact: "harmony_deck_compact" };
+const K_DONE = "harmony_deck_platz_done";
 export const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 export const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: the choice lasts until reload */ } };
+const lsDel = (k) => { try { localStorage.removeItem(k); } catch (e) { /* storage blocked */ } };
 
 export const fitMixin = {
-  _fitMode() { const v = this._fitTmp?.mode ?? lsGet(K_FIT); return FIT_MODES.includes(v) ? v : "100"; },
-  _fitMin() { const v = Number(this._fitTmp?.min ?? lsGet(K_MIN)); return FIT_MINS.includes(v) ? v : 70; },
-  _swipeOn() { return (this._fitTmp?.swipe ?? lsGet(K_SWIPE)) === "1"; },
+  _platz() { return platzRead(this._settings()); },
+  _fitMode() { return this._platz().fitMode; },
+  _fitMin() { return this._platz().fitMin; },
+  _swipeOn() { return this._platz().swipeRows; },
   // Compact status bar (0.37): one slim row instead of the status block and the tile list while an activity runs. Default off.
-  _compactOn() { return (this._fitTmp?.compact ?? lsGet(K_COMPACT)) === "1"; },
+  _compactOn() { return this._platz().compactBar; },
 
-  // Settings rows write here (and keep the value in memory when storage is blocked), then the card is drawn again.
+  // Settings rows write into the profile; saving draws the card again, so the fit runs again.
   _fitSave(key, value) {
-    const k = { mode: K_FIT, min: K_MIN, swipe: K_SWIPE, compact: K_COMPACT }[key];
-    this._fitTmp = { ...(this._fitTmp || {}), [key]: String(value) };
-    lsSet(k, String(value));
-    this._rerender();
+    const v = key === "fitMode" ? String(value) : key === "fitMin" ? Number(value) : !!value;
+    if (!PLATZ_KEYS.includes(key) || (key === "fitMode" && !FIT_MODES.includes(v))) return;
+    this._saveSettings({ [key]: v });
+  },
+
+  // First start after 0.40 (once per browser): the old browser values go into the active profile, unless it has its own already.
+  // Only administrators can write settings; for others nothing happens and the old values stay where they are.
+  async _platzMove() {
+    if (lsGet(K_DONE) || this._hass?.user?.is_admin === false || !this._info?.profile) return;
+    const local = Object.fromEntries(Object.entries(OLD).map(([k, key]) => [k, lsGet(key)]));
+    if (Object.values(local).every((v) => v == null)) { lsSet(K_DONE, "1"); return; }
+    const patch = platzMigrate(this._settings(), local);
+    if (patch && !(await this._saveSettings(patch))) return;   // not saved: try again next time
+    Object.values(OLD).forEach(lsDel);
+    lsSet(K_DONE, "1");
   },
 
   // Called after every draw: scale the remote, show the hint, watch for size changes.

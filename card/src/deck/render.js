@@ -159,7 +159,7 @@ export const renderMixin = {
     // Status chips only for what runs (Harmony activity, Fire TV, linked network devices); nothing runs = no chip line.
     const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
     const boxes = "";
-    // Compact status bar (option of this browser): one slim row while an activity runs.
+    // Compact status bar (option of the profile): one slim row while an activity runs.
     if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
       return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index });
     }

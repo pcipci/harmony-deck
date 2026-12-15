@@ -1,5 +1,6 @@
 // Settings (0.40): the main list, the way back through the pages and "did anything change since opening".
 // Pure functions and tables only (tested in card/test/settings-nav.test.mjs); the card renders what they say.
+import { platzStrip } from "../shared/fit.js";
 
 // The five entries of the main list, then (admins) "Security" apart, then the footer row "Info and diagnostics".
 // title / info are text keys; the info of "profiles" is built from the profile names (see settingsList).
@@ -53,6 +54,7 @@ export function navUp(state, rooms) {
 }
 
 // Deep comparison that ignores the order of object keys (the integration may return the settings in another order).
+// A Platz value equal to its default counts as missing (switched on and off again is no change).
 const canon = (v) => {
   if (Array.isArray(v)) return v.map(canon);
   if (v && typeof v === "object") return Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])]));
@@ -60,7 +62,7 @@ const canon = (v) => {
 };
 export function settingsChanged(snap, now) {
   if (!snap) return false;
-  return JSON.stringify(canon(snap)) !== JSON.stringify(canon(now || {}));
+  return JSON.stringify(canon(platzStrip(snap))) !== JSON.stringify(canon(platzStrip(now)));
 }
 
 // Where every setting of the inventory (plan/PLAN_Einstellungen_Struktur.md, section 1) lives now.
@@ -87,11 +89,11 @@ export const SETTINGS_MAP = {
   glassAccent: { page: "look", mark: "data-glassacc", skin: "glass" },
   glassPress: { page: "look", mark: "data-glasspress", skin: "glass" },
   glassActColors: { page: "look", mark: "data-glassac", skin: "glass" },
-  // I Platz (still in this browser's storage; step B moves it into the profile)
-  harmony_deck_fit: { page: "look", mark: "data-fit" },
-  harmony_deck_fit_min: { page: "look", mark: "data-fitmin" },
-  harmony_deck_swipe: { page: "look", mark: "data-swipe" },
-  harmony_deck_compact: { page: "look", mark: "data-compactbar" },
+  // I Platz (in the profile since 0.40)
+  fitMode: { page: "look", mark: "data-fit" },
+  fitMin: { page: "look", mark: "data-fitmin" },
+  swipeRows: { page: "look", mark: "data-swipe" },
+  compactBar: { page: "look", mark: "data-compactbar" },
   // B Bedienung
   vibrate: { page: "behave", mark: 'data-setting="vibrate"' },
   holdSwitch: { page: "behave", mark: 'data-setting="holdSwitch"' },

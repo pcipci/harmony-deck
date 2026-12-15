@@ -7,8 +7,8 @@
   "dependencies": ["frontend", "http", "websocket_api"],
   "documentation": "https://github.com/pcipci/harmony-deck",
   "integration_type": "service",
-  "iot_class": "calculated",
+  "iot_class": "local_polling",
   "issue_tracker": "https://github.com/pcipci/harmony-deck/issues",
   "single_config_entry": true,
-  "version": "0.39.2"
+  "version": "0.40.0"
 }

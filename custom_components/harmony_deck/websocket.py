@@ -19,7 +19,7 @@ from . import profiles as prof, traffic
 from .hub import clean_routing, clean_setup_edit, combine_hub_info, hub_info, merge_conf_commands
 from .lockws import lock_overview
 from .public import cached_commands, conf_key, load_confs, public_info
-from .sources import hub_config_with_source, registered_sources
+from .sources import hub_config_with_source, registered_sources, source_skipped
 from . import ngwire
 from .ng_layer import ng_layer
 
@@ -90,9 +90,9 @@ def collect_hubs(
     ``routing``, default: the stored one); ``setup_edit`` = the user's setup lists (setting ``setupEdit``, default:
     the stored one). Every hub with a remote appears, also without a registered hub source.
 
-    Layers, first hit wins per field: user ``routing`` / ``setupEdit`` > registered hub source (sources.py) >
-    built-in NG layer (ng_layer.py, only when no registered source answered and the NG data of the hub matched; it
-    is read from memory, see ngwire.py) > public data.
+    Layers, first hit wins per field: user ``routing`` / ``setupEdit`` > registered hub source (sources.py; asked
+    only for hubs that are not Harmony NG hubs) > built-in NG layer (ng_layer.py, only when no registered source
+    answered and the NG data of the hub matched; it is read from memory, see ngwire.py) > public data.
     """
     registry = er.async_get(hass)
     if confs is None:
@@ -105,12 +105,14 @@ def collect_hubs(
         setup_edit = stored.get("setupEdit")
     setup_edit = setup_edit if isinstance(setup_edit, dict) else {}
     hubs: dict[str, Any] = {}
-    diag: dict[str, Any] = {"entries": 0, "readable": 0, "core": 0, "errors": [], "confFiles": len(confs or {}), "sources": registered_sources(hass), "ng": 0}
+    diag: dict[str, Any] = {"entries": 0, "readable": 0, "core": 0, "errors": [], "confFiles": len(confs or {}), "sources": registered_sources(hass), "sourcesSkipped": 0, "ng": 0}
     for entry in hass.config_entries.async_entries(HARMONY_DOMAIN):
         diag["entries"] += 1
         remotes = [ent for ent in er.async_entries_for_config_entry(registry, entry.entry_id) if ent.domain == "remote"]
         source = None
         source_name = None
+        if diag["sources"] and source_skipped(hass, entry):
+            diag["sourcesSkipped"] += 1         # an NG hub: the NG layer fills it, no double enrichment
         try:
             config, source_name = hub_config_with_source(hass, entry)
             source = hub_info(config) if config is not None else None

@@ -6,6 +6,9 @@ that asks for sign-in, ``enabled`` false switches the NG layer off for this hub 
 
 The token is kept only here. ``public_view`` is the only form that leaves this module: it says ``has_token`` and
 never the token. Nothing here logs.
+
+``async_import_ng`` is public (see docs/PROVIDERS.md): another integration (Harmony Deck Extras 0.3 and newer) hands
+its NG settings over once, so that tokens live in one place only.
 """
 
 from __future__ import annotations
@@ -13,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from .const import DOMAIN
+from .const import DOMAIN, HARMONY_DOMAIN
 from .ng.client import normalize_host
 
 OPTIONS_KEY = "ng_hubs"
@@ -89,3 +92,53 @@ def async_set_hub(hass: Any, hub_id: str, *, host: Any = UNSET, token: Any = UNS
         options[OPTIONS_KEY] = hubs
     hass.config_entries.async_update_entry(entry, options=options)
     return hub_settings(hass, hub_id)
+
+
+def _text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+def async_import_ng(hass: Any, hubs: Mapping[str, Mapping[str, Any]]) -> int:
+    """Take over NG settings handed over by another integration (public; Harmony Deck Extras 0.3 and newer).
+
+    ``hubs``: ``{entry id of a Harmony hub: {"token": str, "host": str}}``, both keys optional. Only non-empty values
+    of existing Harmony entries are taken, and only where Harmony Deck has none yet: a token or address already set
+    here is never overwritten. An invalid address is skipped. Stored like ``async_set_hub`` (``options["ng_hubs"]``).
+
+    Returns the number of hubs whose settings changed (0 when Harmony Deck is not set up or nothing was new). Nothing
+    is logged and nothing of the given values is returned.
+    """
+    entry = deck_entry(hass)
+    if entry is None or not isinstance(hubs, Mapping):
+        return 0
+    stored = _all(entry)
+    changed: list[str] = []
+    for hub_id, given in hubs.items():
+        if not isinstance(hub_id, str) or not isinstance(given, Mapping):
+            continue
+        harmony = hass.config_entries.async_get_entry(hub_id)
+        if harmony is None or harmony.domain != HARMONY_DOMAIN:
+            continue
+        item = dict(stored.get(hub_id, {}))
+        new = False
+        token = _text(given.get("token"))
+        if token and not _text(item.get("token")):
+            item["token"] = token
+            new = True
+        host = _text(given.get("host"))
+        if host and normalize_host(host) is not None and not _text(item.get("host")):
+            item["host"] = host
+            new = True
+        if new:
+            stored[hub_id] = item
+            changed.append(hub_id)
+    if not changed:
+        return 0
+    options = {k: v for k, v in (entry.options or {}).items() if k != OPTIONS_KEY}
+    options[OPTIONS_KEY] = stored
+    hass.config_entries.async_update_entry(entry, options=options)
+    from . import ngwire
+
+    for hub_id in changed:
+        ngwire.forget(hass, hub_id)         # detected again with the new settings on the next refresh
+    return len(changed)

@@ -4,6 +4,9 @@ Harmony Deck builds its hub data from public information (remote attributes and 
 file). Another integration may add a richer source, for example the exact key routing of every activity. Such a
 source registers here and is asked first; if none is registered or none answers, the public data is used.
 
+Sources are asked only for hubs that are not Harmony NG hubs (``source_skipped``): an NG hub gets its data from the
+built-in NG layer (``ngwire.py``), so nothing is enriched twice. A hub whose kind is not known yet is still asked.
+
 A source is any object with a ``name`` (str) and a method ``hub_config(entry) -> dict | None`` that returns the hub
 configuration of a Harmony config entry in the hub's own layout (keys ``device``, ``activity`` with ``controlGroup``
 and ``fixit``), or None.
@@ -54,11 +57,28 @@ def registered_sources(hass: Any) -> list[str]:
     return [str(getattr(s, "name", "?")) for s in _sources(hass)]
 
 
+def source_skipped(hass: Any, entry: Any) -> bool:
+    """True when the registered sources are not asked for this Harmony entry: the built-in NG detection found a
+    Harmony NG hub there and the NG layer is not switched off for it. Unknown or not yet detected: False (asked)."""
+    try:
+        from . import hubsettings, ngwire
+
+        hub_id = getattr(entry, "entry_id", None)
+        state = ngwire.state_of(hass, hub_id) if hub_id else None
+        return state is not None and state.kind == "ng" and hubsettings.hub_settings(hass, hub_id)["enabled"]
+    except Exception:  # noqa: BLE001 - when in doubt, ask the sources as before
+        return False
+
+
 def hub_config_with_source(hass: Any, entry: Any) -> tuple[dict[str, Any] | None, str | None]:
     """(hub configuration, name of the source) from the first source that returns a dict, else (None, None).
 
-    A failing source is skipped: it must never break the card.
+    Not asked at all for a Harmony NG hub (``source_skipped``). A failing source is skipped: it must never break the
+    card.
     """
+    if _sources(hass) and source_skipped(hass, entry):
+        _LOGGER.debug("source skipped: NG hub (%s)", getattr(entry, "entry_id", "?"))
+        return None, None
     for source in list(_sources(hass)):
         try:
             config = source.hub_config(entry)

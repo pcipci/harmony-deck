@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.40.0
+
+### Added
+- **Harmony NG hubs are read by Harmony Deck itself** (no add-on needed): inputs from the start sequence of each activity and key roles per activity. User settings still win. The token is only needed if the NG hub has a login; it is your own token, stored in Home Assistant, never shown again and never logged.
+- **Settings > Hub > room > Connection:** type, data source, status (ok, token missing, token rejected, wrong address, not reachable), token (set, change, delete), address and "check again". Status chips and password fields work in all skins.
+- `harmony_deck.hubsettings.async_import_ng()` for the hand-over of tokens from Harmony Deck Extras 0.3.
+
+### Changed
+- Registered sources (Extras) are asked for Logitech hubs only; NG hubs use the built-in layer. `iot_class` is now `local_polling`.
+
+### Notes
+- Not tested on real devices.
+
 ## 0.39.2
 
 ### Changed

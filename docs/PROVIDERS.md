@@ -38,7 +38,10 @@ Each field is taken from the first layer that has it (highest first):
    without a device, no entry means automatic. The user always wins.
 2. **Registered hub source** (optional, `sources.py`): the full hub configuration from a registered source, for
    example the *Harmony Deck Extras* integration. Gives the exact routing per activity plus `setup`, `fixit`,
-   `deviceMeta`. Its rules are unchanged: sources are asked for every Harmony hub, the first dict wins.
+   `deviceMeta`. Sources are asked only for hubs that are **not** Harmony NG hubs (original Logitech hubs, and
+   hubs whose kind is not known yet); the first dict wins. For an NG hub (detected by `ngwire.py`, NG layer not
+   switched off) they are skipped, so a hub is never enriched twice: debug log `source skipped: NG hub`, diagnostics
+   `ng.<entry id>.sources = "source skipped: NG hub"` and the count `diagnostics.sourcesSkipped`.
 3. **Built-in NG layer** (`ng_layer.py`, run time in `ngwire.py`): only for a Harmony NG hub, only when **no**
    registered source answered for that hub, and only when the NG data passed the data check. It fills
    `fixit[activity][device] = {"Power": "On", "Input": …}` from the activity's `startSequence` (`InputHdmi1` →
@@ -52,10 +55,9 @@ Each field is taken from the first layer that has it (highest first):
    player; channels to a SAT/cable box, else the TV. A role stays empty only when no device has its commands. The
    guess is the same for every activity.
 
-Why this order (the plan, section 3.3, asks sources only for Logitech hubs and does not say where the NG layer sits
-when a source still answers for an NG hub): until Extras 0.3 is out, a registered source keeps its old precedence, so
-nothing changes for people who use Extras 0.2.x; the NG layer only replaces the public guess. Asking sources only for
-Logitech hubs is left for the step that moves the hub loops to `detect.hubs()`.
+Why this order (plan, section 3.3 and 6): on a Logitech hub a registered source has the hub's real configuration,
+which is better than any guess; on an NG hub the Core configuration of the compatibility mode has no inputs and
+routes every key to the TV, so the NG layer is used instead. The NG layer only replaces the public guess.
 
 The card works completely with layers 1 and 4. The pure functions are in `hub.py` (`public_hub_info`,
 `suggest_roles`, `auto_roles`, `clean_routing`, `merge_routing`, `combine_hub_info`).
@@ -97,6 +99,22 @@ breaks the info call.
 
 A view is `{entry_id, title, kind, host, host_override, has_token, enabled, login_required, version, status,
 last_error, same_host_as, match}`; `last_error` is only an error kind (`timeout`, `auth`, …).
+
+**Hand-over from another integration** (public, for Harmony Deck Extras 0.3 and newer, which used to keep NG tokens
+itself):
+
+```python
+from custom_components.harmony_deck.hubsettings import async_import_ng
+
+changed: int = async_import_ng(hass, {harmony_entry_id: {"token": "...", "host": "..."}})
+```
+
+A plain function (not a coroutine), to be called in the event loop. Keys are entry ids of Harmony config entries;
+`token` and `host` are both optional. Only non-empty values of existing Harmony entries are taken, and only where
+Harmony Deck has none yet: a token or address already set in Harmony Deck is never overwritten; an invalid address is
+skipped. The values are stored like `ng_set` does (`options["ng_hubs"]`). Returns the number of hubs whose settings
+changed; 0 when Harmony Deck's own entry does not exist or nothing was new. Nothing is logged and the values are not
+returned. The caller may delete its own copy afterwards.
 
 ## Registering a hub source
 

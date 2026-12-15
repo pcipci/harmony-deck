@@ -246,7 +246,8 @@ async def test_enrichment_fills_inputs_and_roles_user_wins(hass: HomeAssistant, 
     assert len(session.calls) == calls, "a second info call within the cache time asks the hub nothing"
 
 
-async def test_registered_source_wins_over_ng(hass: HomeAssistant, tmp_path, monkeypatch):
+async def test_registered_source_skipped_for_ng_hub(hass: HomeAssistant, tmp_path, monkeypatch):
+    """Step 5 (plan 6.1): registered sources are asked only for hubs that are not NG hubs; before, the source won."""
     from test_hub import CONFIG
 
     _, (entry,), _, _ = await _setup(hass, tmp_path, monkeypatch, ng_routes(HOST_A))
@@ -263,11 +264,14 @@ async def test_registered_source_wins_over_ng(hass: HomeAssistant, tmp_path, mon
     sources.register_source(hass, src)
     try:
         hubs, diag = collect_hubs(hass)
-        assert hubs[REMOTE_A]["routingSource"] == "core" and hubs[REMOTE_A]["sourceName"] == "extras" and diag["ng"] == 0
+        assert hubs[REMOTE_A]["routingSource"] == "ng" and hubs[REMOTE_A]["sourceName"] is None and diag["ng"] == 1
+        assert diag["sourcesSkipped"] == 1
+        # with the NG layer switched off for this hub the source is asked again
+        hubsettings.async_set_hub(hass, entry.entry_id, enabled=False)
+        hubs, diag = collect_hubs(hass)
+        assert hubs[REMOTE_A]["routingSource"] == "core" and hubs[REMOTE_A]["sourceName"] == "extras" and diag["sourcesSkipped"] == 0
     finally:
         sources.unregister_source(hass, src)
-    hubs, diag = collect_hubs(hass)
-    assert hubs[REMOTE_A]["routingSource"] == "ng" and diag["ng"] == 1
 
 
 async def test_mismatch_and_same_host(hass: HomeAssistant, tmp_path, monkeypatch):

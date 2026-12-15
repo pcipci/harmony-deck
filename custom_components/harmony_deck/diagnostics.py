@@ -12,6 +12,7 @@ from . import direct, ngwire
 from .const import DOMAIN
 from .ng.inputs import activity_inputs, device_meta
 from .providers.ng import _store
+from .sources import registered_sources, source_skipped
 from .websocket import collect_hubs, load_confs
 
 TO_REDACT = {"host", "macs", "token"}
@@ -20,7 +21,8 @@ TO_REDACT = {"host", "macs", "token"}
 def ng_section(hass: HomeAssistant, hubs: dict[str, Any]) -> dict[str, Any]:
     """NG state per Harmony hub: status, kind, address (the user's own LAN host, kept as is), counts, cache age.
 
-    The token only as ``***`` or ``not set``.
+    The token only as ``***`` or ``not set``. ``sources``: whether the registered hub sources (Harmony Deck Extras)
+    are asked for this hub ("asked"), skipped because it is an NG hub ("source skipped: NG hub") or "none registered".
     """
     cache = _store(hass)["cache"]
     out: dict[str, Any] = {}
@@ -28,6 +30,10 @@ def ng_section(hass: HomeAssistant, hubs: dict[str, Any]) -> dict[str, Any]:
         view = ngwire.hub_view(hass, entry)
         has_token = view.pop("has_token")
         item: dict[str, Any] = {**view, "token": "***" if has_token else "not set"}
+        if not registered_sources(hass):
+            item["sources"] = "none registered"
+        else:
+            item["sources"] = "source skipped: NG hub" if source_skipped(hass, entry) else "asked"
         st = ngwire.state_of(hass, entry.entry_id)
         if st is not None and st.data is not None:
             inputs = activity_inputs(st.data)

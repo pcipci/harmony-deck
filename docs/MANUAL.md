@@ -25,15 +25,15 @@ type: custom:harmony-deck-card
 Every hub becomes a tab (room). At the top you see what is running, below the activities as tiles, below them the remote of the running activity.
 
 The **gear** (top right, next to the room tabs) opens a small window with the three ways to edit and **Info**. Since 0.16 it also carries the hints: when something needs attention (hub not reachable, a linked player runs another activity than Harmony, a target/actual difference) the gear takes the colour of the most serious hint (red = error, orange = difference, blue = notice), pulses until you have looked and shows the count; the window then lists the hints with their action (e.g. "Match Harmony") above the entries. It lies over the card, so nothing moves. **One window (0.16.2):** gear, help and profile open in the same frame and only one at a time; the same symbol closes it, another symbol switches. **Info** (since 0.16.1 its own area, no longer a Settings tab) shows technical data of each hub (IP, firmware, MAC, …), the network devices linked to Harmony devices (platform, address for administrators, state, capabilities), the key assignment of the running activity (direct or over Harmony), the status symbols and the raw data. Commands go straight to a reachable linked player where it can do them (Off, Mute, Play, Pause, Stop); On always goes over Harmony.
-- **Settings**: look, behaviour, devices, activities, network control (with the Fire TV), hub, info. Every tab starts with one sentence about what it is for. Each option is one row: tap anywhere on the row to switch it.
+- **Settings** (since 0.40 a list of pages instead of tabs): **Appearance** (look; the group "Space": size, smallest size, compact bar, swipe rows), **Behaviour** (groups "On opening" and "Help"), **Rooms and devices** (per room: name and display, activities, devices, network devices, key routing, inputs and power-on, sources and **Connection**), **Keys and actions** (favourites, hide keys, customise keys, actions) and **Profiles**. Apart from them there is **Security** (administrators; explains the security card) and the footer row **Info and diagnostics**. Every row has an icon and one short line, every page has the same head (back, title, close), and rarely used settings sit in the collapsed group **Advanced** (block labels, blur off, volume cap for actions, technical details of devices, user assignment). Each option is one row: tap anywhere on the row to switch it.
 - **Favorites**: mark keys with a star, per device or per activity. The third button, **Hide keys**, hides keys you never use (see section 6).
 - **Actions**: own buttons and sequences of Harmony keys, pauses and Home Assistant entities, in an edit mode of their own.
 
-**Done** saves, **Cancel** drops every change of this session. Settings are stored in Home Assistant and apply on all devices.
+At the bottom of the list, **Keep** saves and **Discard** drops every change since you opened Settings (it only appears when something changed and asks once). **Back** leaves a page one level up without discarding anything, **close** counts as Keep. Settings are stored in Home Assistant and apply on all devices. Windows (gear menu, help, profiles, room menu) close with a tap outside or Esc.
 
-**Key assignment and inputs (0.32 / 0.33, Settings > Hub):** the section "Inputs and power-on" does the same for switching devices on and choosing their inputs.
+**Key assignment and inputs (0.32 / 0.33, Settings > Rooms and devices > room):** the section "Inputs and power-on" does the same for switching devices on and choosing their inputs.
 
-**Key assignment (0.32, Settings > Hub):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice a role is guessed per hub from the key lists of the devices (volume: amplifier or soundbar before the TV; navigation: player, streamer or console before the TV; channel: a box with channel keys; playback: a player); "automatic" is shown with the value in brackets and a revert arrow. Inputs and power-on per activity are set by hand in "Inputs and power-on" and stored permanently. The optional add-on *Harmony Deck Extras* (separate repository `pcipci/harmony-deck-extras`, domain `harmony_deck_extras`, installed through HACS as a custom repository) is an additional source: for original Logitech hubs it reads the hub configuration (exact routing, inputs, power-on); for Harmony NG hubs (community firmware iranl/harmony-ng, compatibility mode) it fills the inputs from the NG REST API (port 8089; a token is only needed if login is enabled on the NG hub) and picks the key roles per activity. Without it, activities, devices, commands, favourites, actions and the lock work in full. The infrared state of devices cannot be read; the running activity is read from the hub and is correct even when the physical remote is used.
+**Key assignment (0.32, Settings > Rooms and devices > room):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice a role is guessed per hub from the key lists of the devices (volume: amplifier or soundbar before the TV; navigation: player, streamer or console before the TV; channel: a box with channel keys; playback: a player); "automatic" is shown with the value in brackets and a revert arrow. Inputs and power-on per activity are set by hand in "Inputs and power-on" and stored permanently. **Harmony NG hubs** (community firmware iranl/harmony-ng, compatibility mode with the core Harmony integration) are read by Harmony Deck itself, without an add-on: the inputs come from the start sequence of each activity and the key roles are picked per activity (see section 15). The optional add-on *Harmony Deck Extras* 0.3 (separate repository `pcipci/harmony-deck-extras`, domain `harmony_deck_extras`, installed through HACS as a custom repository, needs Deck 0.40) is only for original Logitech hubs: it reads the hub configuration (exact routing, inputs, power-on) and hands tokens it kept earlier over to Deck at its first start. Order of the layers: your own settings > registered sources (Extras, original hubs only) > built-in NG layer > public data. Without either, activities, devices, commands, favourites, actions and the lock work in full. The infrared state of devices cannot be read; the running activity is read from the hub and is correct even when the physical remote is used.
 
 ## 3. Activities and remote
 
@@ -149,8 +149,8 @@ Settings › **Activities** › Link: connect an activity with another entity (f
 
 ## 10. Look and profiles
 
-- Settings › **Look**: skin (15), skin per room, tile style, layout, running-activity style, key shape, labels, glow, coloured icons.
-- Settings › **Behaviour**: vibration, hold to switch, keyboard control, collapse header, jump to the running activity, device names in the help.
+- Settings › **Appearance**: skin (15), skin per room, tile style, layout, running-activity style, key shape, labels, glow, coloured icons. The group **Space** at the top (size, smallest size, compact bar, swipe rows) belongs to the **profile** since 0.40: create one profile per device if phone and tablet should look different. Values this browser stored before are copied once into the active profile at the first start. In the compact bar one fold opens and closes status line and tile list together.
+- Settings › **Behaviour**: vibration, hold to switch, keyboard control; group "On opening" (jump to the running activity, remember the view, collapse the header), group "Help" (device names, devices switched on by hand).
 - **Symbols** for devices and activities in the tabs "Devices" and "Activities".
 - **Profiles** (profile button in the status line): different settings for different people or tablets. Profiles can be assigned to users or fixed with the card option `profile`.
 
@@ -187,6 +187,7 @@ Per hub: Lock, Lock mode, Release duration, Release, Lock active (with the allow
 | Fire TV "not reachable" | Fire TV on and on the network, ADB debugging on, reload the Android TV integration, then "Test connection" |
 | Activity starts but no picture or sound | Open the life ring, switch devices on or choose the input |
 | App stays dimmed in the lock list | "Read installed apps"; check the package name in the Debug section |
+| Inputs and power-on stay empty on a Harmony NG hub | Open Settings › Rooms and devices › room › Connection and follow the status (section 15) |
 | Diagnostics for a bug report | Settings › Devices & services › Harmony Deck › ⋮ › Download diagnostics |
 
 ## 14. Symbols
@@ -201,6 +202,27 @@ Per hub: Lock, Lock mode, Release duration, Release, Lock active (with the allow
 | Lock on a tile or key | locked (by the lock or a link) |
 | Red lock in the status line | Lock active |
 | Open lock with a time | released until that time |
+
+## 15. Connection (Harmony NG hubs)
+
+Settings › **Rooms and devices** › room › **Connection** (with several rooms pick the room first). The page shows the **type** (Harmony NG, Logitech hub, unknown), the **data source** (public data, or public data plus NG), a **status chip**, the **access token**, the **address** and **Check again**. Only administrators can change anything here.
+
+**Does my hub need a token?** Only if login is enabled on the Harmony NG hub. Harmony Deck asks the hub once without a token: answer 200 means no login (the page says "Not needed"), 401 means a token is needed. The token is your own: you create it on the NG hub. It is stored in Home Assistant, never shown again after saving (the page only says "set" or "not set") and never written to the log.
+
+**Setting a token:** tap the token row, enter the token and choose **Check and save**. Harmony Deck tests it at once and shows the new status. **Change** replaces it, **Delete** removes it after one question.
+
+**Address:** normally taken from your `harmony` or `harmony_ng` entry. Change it only if it differs (for example `192.0.2.10`). No network is scanned; the hub is found by these addresses and its `/health` page on port 8089.
+
+| Status | Meaning | What to do |
+|---|---|---|
+| Connected (ok) | Data read and matched; inputs and key roles come from the hub | Nothing |
+| Token missing | The hub asks for a login and no token is set | Create a token on the NG hub, enter it here |
+| Token rejected | The hub refused the token | Enter the current token again (it may have been renewed or mistyped) |
+| Data does not match (wrong address) | The data belongs to another hub | Check the address; swapped addresses of two hubs are the usual cause |
+| Same address as another hub | Two Harmony hubs share one address; nobody is asked until each has its own | Give each hub its own address |
+| Not reachable | No answer and no older data | Hub on and on the network? Then "Check again". Older data may be used meanwhile ("Older data") |
+
+For an original Logitech hub the page says that no login is needed and Extras are optional. Without a working connection everything else keeps working: activities, devices and keys, with the key roles guessed and inputs and power-on set by hand. NG without any Home Assistant integration (no `harmony` or `harmony_ng` entry) is not supported yet.
 
 ### 0.20.1
 Glass: new setting *Background* (black, black with texture, aluminium, circuit board). Plates are half transparent and lit by a lamp behind them. Rest, belongs to the running activity (weak violet) and selected (bright violet, white lettering with a halo) are the same for activities, devices and tabs. Keys fade out after you release them. Volume is ten lamps behind the glass. Clay: no dot on device tiles, room tab no longer clipped, settings and windows are dents and bubbles.
@@ -234,6 +256,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
+
+### 0.40.0
+Harmony NG hubs are read by Harmony Deck itself (inputs from the start sequence of each activity, key roles per activity); new page Connection per room with type, data source, status and token. Extras 0.3 is only for original Logitech hubs and hands old tokens over. Settings are a list of five pages plus Security and Info and diagnostics, with Keep / Discard at the bottom and a collapsed group Advanced; the group Space moved into the profile. The chip "Harmony: <activity>" is hidden when it only repeats the head, and the status chip of linked devices is gone.
 
 ### 0.39.2
 In the compact bar the arrow, the name and the free area open and close status line and tile list together. Device tiles no longer show key roles, the device page no longer has the "Active in ..." row, and the collapsed head in the device view has no all-off key.

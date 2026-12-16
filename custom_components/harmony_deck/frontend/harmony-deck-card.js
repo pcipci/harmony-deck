@@ -2862,7 +2862,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         return `<div class="egrp ddrow" data-hub="${esc(h.id)}"><div class="ddline"><span class="ddname"><ha-icon icon="${esc(this._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></span>${dot}<select data-ddent data-dev="${esc(d)}" title="${esc(cur ? name2(cur) : "")}">${opts}</select>${page}</div>${suggest}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
       });
       const sugSw = this._swRow(t.ddSuggestShow, "data-ddsugon", !this._ddSuggest().off);
-      return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddHint}</div>${sugSw}${cands.length ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${rows.join("")}</div>`;
+      return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddHint}</div>${cands.length ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${rows.join("")}${this._advFold("dd", t, sugSw)}</div>`;
     },
     // The page of one linked device: Fire TV = its own settings (apps, keys, connection), everything else = what the player can do.
     _ddPageHtml(h, t) {
@@ -3299,17 +3299,17 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       <div class="hint" style="padding:6px 0;text-align:left;font-size:12px">${t.directReq}</div>
       <div class="adbstat">${this._adbStatus(cur, t, own)}</div>
       ${this._grp(g.conn, `${own ? `<input type="hidden" data-direct="entity" value="${esc(cur.entity || "")}"><input type="hidden" data-direct="device" value="${esc(cur.device || "")}">` : `<label class="erow"><span>${t.directEntity}</span>${this._entSelect("data-direct", this._fireCandidates(), cur.entity || "", t)}</label>
-        <label class="erow"><span>${t.directDevice}</span><select data-direct="device">${dopts}</select></label>`}
-        <label class="erow"><span>${t.directModel}</span><select data-direct="model">${Object.entries(t.models).map(([k, v]) => `<option value="${k}" ${(cur.model || "all") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
-        <label class="erow"><span>${t.directPrefer}</span><select data-direct="prefer"><option value="">${t.preferH}</option><option value="adb" ${cur.prefer === "adb" || cur.prefer === void 0 ? "selected" : ""}>${t.preferA}</option></select></label>
-        <div class="hint" style="padding:0 0 6px;text-align:left;font-size:12px">${t.preferHint}</div>
-        ${(cur.model || "all") === "cube" ? `<label class="erow"><span>${t.irVolume}</span><select data-direct="irvol"><option value="">${t.irVolumeOff}</option><option value="cube" ${cur.irVolume === "cube" ? "selected" : ""}>${t.irVolumeCube}</option></select></label>` : ""}`)}
-      ${this._grp(g.fireAct, `${this._swRow(t.directAct, 'data-direct="inact"', cur.inActivities)}
-        ${this._swRow(t.offlineLock, 'data-direct="offlock"', cur.lockOffline)}`)}
+        <label class="erow"><span>${t.directDevice}</span><select data-direct="device">${dopts}</select></label>`}`)}
+      ${this._grp(g.fireAct, this._swRow(t.directAct, 'data-direct="inact"', cur.inActivities))}
       <div class="dname">${t.directShow}</div><div class="ehint pkgleg"><b>${t.pkgLegendLabel}</b> <ha-icon class="abadge s-unv" icon="mdi:help-circle-outline"></ha-icon>${t.unvChip} <ha-icon class="abadge s-ok" icon="mdi:check-circle-outline"></ha-icon>${t.instChip} <ha-icon class="abadge s-bad" icon="mdi:alert-circle-outline"></ha-icon>${t.missChip}</div><div class="cells">${allApps.map((a) => `<label class="erow approw"><input type="checkbox" data-hide-app="${esc(a.name)}" ${(cur.hiddenApps || []).includes(a.name) ? "" : "checked"}><span class="appname" title="${esc(a.pkg || "")}">${esc(a.name)}${this._appBadge(a, t)}</span>${!a.custom && cur.pkgs?.[a.name] ? `<button class="mini" data-pkgunmap="${esc(a.name)}" data-hub="${esc(h.id)}" title="${esc(fmtText(t.pkgUnmap, [cur.pkgs[a.name]]))}"><ha-icon icon="mdi:link-variant-off"></ha-icon></button>` : ""}${a.custom ? `<button class="mini" data-pkgdel="${esc(a.name)}" data-hub="${esc(h.id)}" title="${esc(t.pkgRemove)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</label>`).join("")}</div>
       ${this._appsEdit(h.id, cur, allApps, t)}
       <div class="dname">${t.lockApps}</div><div class="ehint">${t.lockAppsMoved}</div>
-      <div class="dname">${t.directShowKeys}</div><div class="cells">${FIRE_KEYS.filter(([, , c]) => !Object.values(ADB_KEYS).includes(c)).map(([l]) => `<label class="erow approw"><input type="checkbox" data-hide-key="${esc(l)}" ${(cur.hiddenKeys || []).includes(l) ? "" : "checked"}><span>${esc(t.fireKeys?.[l] || l)}</span></label>`).join("")}</div></div>`;
+      ${this._advFold("fire", t, `${this._grp(g.conn, `<label class="erow"><span>${t.directModel}</span><select data-direct="model">${Object.entries(t.models).map(([k, v]) => `<option value="${k}" ${(cur.model || "all") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+        <label class="erow"><span>${t.directPrefer}</span><select data-direct="prefer"><option value="">${t.preferH}</option><option value="adb" ${cur.prefer === "adb" || cur.prefer === void 0 ? "selected" : ""}>${t.preferA}</option></select></label>
+        <div class="hint" style="padding:0 0 6px;text-align:left;font-size:12px">${t.preferHint}</div>
+        ${(cur.model || "all") === "cube" ? `<label class="erow"><span>${t.irVolume}</span><select data-direct="irvol"><option value="">${t.irVolumeOff}</option><option value="cube" ${cur.irVolume === "cube" ? "selected" : ""}>${t.irVolumeCube}</option></select></label>` : ""}`)}
+        ${this._swRow(t.offlineLock, 'data-direct="offlock"', cur.lockOffline)}
+      <div class="dname">${t.directShowKeys}</div><div class="cells">${FIRE_KEYS.filter(([, , c]) => !Object.values(ADB_KEYS).includes(c)).map(([l]) => `<label class="erow approw"><input type="checkbox" data-hide-key="${esc(l)}" ${(cur.hiddenKeys || []).includes(l) ? "" : "checked"}><span>${esc(t.fireKeys?.[l] || l)}</span></label>`).join("")}</div>`)}</div>`;
     },
     // Events of the settings tab Fire TV.
     _bindFireEditor(root) {
@@ -6150,9 +6150,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       <div class="dname">${t.profSaveAs}</div>
       <div class="profnew"><input type="text" data-prof-name maxlength="40" placeholder="${esc(t.profNamePh)}" value="${esc(this._profName || "")}"><button class="pbtn pri" data-prof-ask="save"><ha-icon icon="mdi:content-save-outline"></ha-icon><span>${t.profSave}</span></button></div>
       ${dlg && dlg.kind !== "rename" ? this._profDialog(t, dlg, pr) : ""}
-      ${assignRows ? `<div class="dname">${t.profUsers}</div><div class="ehint">${t.profUsersHint}</div>${assignRows}` : ""}
-      ${moreUsers ? `<label class="erow"><span>${t.profAllUsers}</span><span class="sw"><input type="checkbox" data-prof-all ${this._profAll ? "checked" : ""}><i></i></span></label>` : ""}
-      ${assignRows && !this._profAll ? `<div class="ehint">${t.profPersonNote}</div>` : ""}</div>`;
+      ${assignRows || moreUsers ? this._advFold("prof", t, `${assignRows ? `<div class="dname">${t.profUsers}</div><div class="ehint">${t.profUsersHint}</div>${assignRows}` : ""}
+        ${moreUsers ? `<label class="erow"><span>${t.profAllUsers}</span><span class="sw"><input type="checkbox" data-prof-all ${this._profAll ? "checked" : ""}><i></i></span></label>` : ""}
+        ${assignRows && !this._profAll ? `<div class="ehint">${t.profPersonNote}</div>` : ""}`) : ""}</div>`;
     },
     // Confirmation panel for saving, renaming and deleting a profile (the text says what it means for everyone).
     _profDialog(t, dlg, pr) {
@@ -6419,12 +6419,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const openNow = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;
       const collapseBtn = !this._edit && !compact ? `<button class="ib subtle" data-hdrcollapse="${esc(h.id)}" title="${esc(openNow ? t.collapseNow : t.collapseOff)}" ${openNow ? "" : "disabled"}><ha-icon icon="mdi:chevron-up"></ha-icon></button>` : "";
       const nameTxt = this._config.title ?? h.name;
-      const parts = this._statusParts(h, t, cur, busy);
+      const parts = this._statusParts(h, t, cur, busy, pend);
       const collapsedNow = !this._edit && !compact && !!openNow && !!this._hdrCollapsed?.[h.id];
       const toggleBtn = this._edit || compact ? "" : collapsedNow ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>` : collapseBtn;
       const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
       const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
-      const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
+      const chips = parts.map((x) => x.html).filter(Boolean).join("");
+      const bar = chips ? `<div class="bar"><div class="chips">${chips}</div></div>` : "";
       const boxes = "";
       if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
         return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index });
@@ -6451,12 +6452,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }
       return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;
     },
-    // What runs in a room, as chips (expanded) and short texts (collapsed): Harmony activity, Fire TV, linked network devices with their source.
-    _statusParts(h, t, cur, busy) {
+    // What runs in a room: short texts (collapsed head, "all off") and, where they add something, chips (html).
+    // The Harmony activity has a chip only while it starts or is switched off (the head already shows its name); linked network devices have texts only.
+    _statusParts(h, t, cur, busy, pend = false) {
       const out = [];
       if (busy || cur) {
         const st = busy ? fmtText(t.harmonyStarting, [h.starting]) : cur;
-        out.push({ text: st, html: `<span class="status chip active ${busy ? "busy" : ""}" title="${esc(busy ? t.starting(h.starting) : t.running(cur))}"><ha-icon icon="mdi:remote"></ha-icon><span class="ct">${esc(t.harmonyLabel)}: ${esc(st)}</span></span>` });
+        const chipText = busy ? st : pend ? t.switchingOff : "";
+        const html = chipText ? `<span class="status chip active ${busy ? "busy" : ""}" title="${esc(busy ? t.starting(h.starting) : t.running(cur))}"><ha-icon icon="mdi:remote"></ha-icon><span class="ct">${esc(t.harmonyLabel)}: ${esc(chipText)}</span></span>` : "";
+        out.push({ text: st, html });
       }
       const fi = this._fireInfo(h.id);
       const fbar = this._fireBar(h.id, t);
@@ -6466,8 +6470,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const st = this._hass?.states?.[link.entity];
         if (!st || ["off", "standby", "unavailable", "unknown"].includes(st.state)) continue;
         const src = st.attributes?.source;
-        const label = src ? `${dev} · ${src}` : dev;
-        out.push({ text: src ? `${dev} ${src}` : dev, html: `<button class="chip netchip" data-chipdev="${esc(dev)}" data-hub="${esc(h.id)}" title="${esc(label)}"><ha-icon icon="mdi:television"></ha-icon><span class="ct">${esc(label)}</span></button>` });
+        out.push({ text: src ? `${dev} ${src}` : dev, html: "" });
       }
       return out;
     },
@@ -6483,7 +6486,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           this._rerender();
         });
       }));
-      root.querySelectorAll("[data-chipdev]").forEach((b) => b.addEventListener("click", () => this._gotoDevice(b.dataset.hub, b.dataset.chipdev)));
       root.querySelectorAll("[data-hdr]").forEach((b) => b.addEventListener("click", () => {
         this._hdrCollapsed = { ...this._hdrCollapsed || {}, [b.dataset.hdr]: false };
         this._expandHub = b.dataset.hdr;
@@ -7056,6 +7058,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _selRow(label, attrs, items, cur) {
       return `<label class="erow"><span>${label}</span><select ${attrs}>${Object.entries(items).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
     },
+    // Shared "Advanced" fold at the end of a page: closed by default, remembers being opened across redraws (every change redraws the page).
+    _advFold(key, t, rows) {
+      return `<details class="esec fold adv" data-adv="${esc(key)}" ${this._advOpen?.[key] ? "open" : ""}><summary>${esc(t.advanced)}</summary>${rows}</details>`;
+    },
     _grp(title, rows) {
       return `<div class="egrp">${title ? `<div class="esub">${title}</div>` : ""}${rows}</div>`;
     },
@@ -7205,9 +7211,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ${this._grp(g.tiles, `${plain ? this._selRow(t.tileStyle, "data-tilestyle", t.tileStyles, this._tileStyle()) : ""}
           ${this._selRow(t.layout, "data-layout", t.layouts, this._layout())}
           ${plain ? this._selRow(t.activeStyle, "data-activestyle", t.activeStyles, this._activeStyle()) : ""}`)}
-        ${this._grp(g.keys, `${plain ? this._selRow(t.keyStyle, "data-keystyle", t.keyStyles, this._keyStyle()) : ""}
-          ${this._selRow(t.labels, "data-labels", t.labelOpts, this._labels())}
-          ${plain ? this._selRow(t.glow, "data-glow", t.glows, this._glow()) : ""}`)}</div>`;
+        ${plain ? this._grp(g.keys, `${this._selRow(t.keyStyle, "data-keystyle", t.keyStyles, this._keyStyle())}
+          ${this._selRow(t.glow, "data-glow", t.glows, this._glow())}`) : ""}
+        ${this._advFold("look", t, `${this._selRow(t.labels, "data-labels", t.labelOpts, this._labels())}
+          ${this._swRow(t.noBlur, 'data-setting="noBlur"', this._noBlur())}`)}</div>`;
       const behave = () => `<div class="esec" data-t="behave"><div class="etitle">${t.setBehave}</div>
         ${this._grp(g.touch, `${this._swRow(t.vibrate, 'data-setting="vibrate"', this._vibrateOn())}
           ${this._swRow(t.holdSwitch, 'data-setting="holdSwitch"', this._holdSwitchOn())}
@@ -7217,7 +7224,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           ${this._swRow(t.collapseHeader, 'data-setting="collapseHeader"', this._collapseOn())}`)}
         ${this._grp(g.help, `${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}
           ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}`)}
-        ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
+        ${this._advFold("behave", t, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
       const devs = () => `<div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>`;
       const acts = () => `${this._mpEditHtml(h, t)}<div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>${this._linkEdit(h, t)}`;
       const part = { look, behave, devs, acts, dd: () => this._directDevHtml(h, t), misc: () => this._hubSubBody(t, h, shown) }[tab];
@@ -7334,6 +7341,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         "[data-activestyle]": "active_style",
         "[data-keystyle]": "key_style",
         "[data-labels]": "labels",
+        '[data-setting="noBlur"]': "no_blur",
         "[data-glow]": "glow",
         "[data-glasslook]": "glass_look",
         "[data-glassbg]": "glass_bg",
@@ -7537,6 +7545,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compactBar", e.target.checked));
       root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipeRows", e.target.checked));
       root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
+      root.querySelectorAll("details[data-adv]").forEach((d) => d.addEventListener("toggle", () => {
+        this._advOpen = { ...this._advOpen || {}, [d.dataset.adv]: d.open };
+      }));
       root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
       root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this._onEdit(b.dataset.edit)));
       root.querySelectorAll("[data-spage]").forEach((b) => b.addEventListener("click", () => this._setGo({ _spage: b.dataset.spage, _sroom: null, _rsub: null })));
@@ -7736,7 +7747,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${G} .pwio { display: flex; gap: 10px; } ${G} .key.pwio { width: 52px; min-height: 44px; flex-direction: column; gap: 1px; padding: 0; }
       ${G} .pwknob { flex: none; width: 68px; height: 44px; position: relative; }
       ${G} .pwknob .knob { --gc: var(--gl-red); --k: 55; width: 100%; height: 100%; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 2px; background: ${SPOT}, var(--gl-base); border: 1px solid color-mix(in srgb, var(--gc) 60%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--gc) 30%, transparent); transition: box-shadow .4s ease-out; }
-      ${G} .pwknob.on .knob { --gc: var(--gl-green); animation: glflash .35s ease-out 1; }
+      ${G} .pwknob.on .knob { --gc: var(--gl-green); }
       ${G} .pwknob .knob ha-icon { display: none; } ${G} .pwknob.pend .knob { animation: glpend .6s ease-in-out infinite alternate; }
       @keyframes glpend { from { filter: brightness(.8); } to { filter: brightness(1.6); } }
       @media (prefers-reduced-motion: reduce) { ${G} *, ${G} *::after { animation: none !important; transition: none !important; } }
@@ -7824,7 +7835,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${C} .pwknob { flex: none; position: relative; width: 70px; height: 38px; border-radius: 999px; background: #a9c79f; box-shadow: inset 0 3px 6px rgba(40,70,35,.5), inset 0 -2px 3px rgba(255,255,255,.5); }
       ${C} .pwknob .knob { position: absolute; left: 3px; top: 3px; width: 32px; height: 32px; padding: 0; min-height: 0; border-radius: 50% !important; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
       ${C} .pwknob .knob ha-icon { --mdc-icon-size: 16px; }
-      ${C} .pwknob.on .knob { transform: translateX(32px); color: #fff !important; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.7) 0 12%, rgba(255,255,255,0) 40%), var(--cl-coral) !important; animation: claysw .35s ease-out 1; }
+      ${C} .pwknob.on .knob { transform: translateX(32px); color: #fff !important; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.7) 0 12%, rgba(255,255,255,0) 40%), var(--cl-coral) !important; }
       ${C} .pwknob.on .knob ha-icon { color: #fff !important; } ${C} .pwknob.pend .knob { animation: claypend .6s ease-in-out infinite alternate; }
       @keyframes claypend { from { filter: brightness(.9); } to { filter: brightness(1.2); } }
       @media (prefers-reduced-motion: reduce) { ${C} *, ${C} *::after { animation: none !important; transition: none !important; } }
@@ -9131,6 +9142,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .favhint { display: flex; align-items: center; gap: 8px; padding: 8px 12px; } .favhint ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent); flex: none; }
       .sexpl { min-height: 2.6em; } .sexpl b { color: var(--hr-text); }
       details.infobox > summary, details.esec > summary { cursor: pointer; }
+      /* shared "Advanced" fold at the end of a settings page: closed by default, no second card inside the page card */
+      details.esec.fold.adv { padding: 0; gap: 0; background: none !important; border: none !important; box-shadow: none !important; margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--hr-text) 14%, transparent) !important; border-radius: 0 !important; }
+      details.fold.adv > summary { display: flex; align-items: center; gap: 6px; padding: 12px 0; font-weight: 600; color: var(--hr-text); list-style: none; } details.fold.adv > summary::-webkit-details-marker { display: none; }
+      details.fold.adv > summary::after { content: "▸"; margin-left: auto; color: var(--hr-muted); } details.fold.adv[open] > summary::after { content: "▾"; }
+      details.fold.adv[open] > summary { padding-bottom: 8px; } details.fold.adv > .erow, details.fold.adv > .egrp, details.fold.adv > .ehint, details.fold.adv > .dname, details.fold.adv > .cells { margin-bottom: 8px; }
       @container (max-width: 519px) { .erow:has(> select + .krev) > select { flex: 1 1 0; min-width: 0; } }
       .erow.sfrow > select { flex: 1 1 0; min-width: 0; } @container (min-width: 520px) { .erow.sfrow > select { flex: 0 0 240px; } } .erow.sfauto { min-height: 0; } .erow.sfauto > .krev { flex: none; }
       .infoitem { display: flex; gap: 10px; padding: 6px 0; font-size: 0.85em; } .infoitem ha-icon { flex: none; color: var(--hr-accent); --mdc-icon-size: 20px; } .infoitem b { display: block; } .infoitem div > div { color: var(--hr-muted); }
@@ -9290,7 +9306,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .pager .pane { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 2px; }
       .toprow { display: flex; align-items: center; gap: 8px; min-width: 0; } .toprow > .hubtabs, .toprow > .hub { flex: 1 1 auto; min-width: 0; } .toprow > .hubtabs { margin-bottom: 0; } .toprow > .bbtns { flex: none; }
       .toprow .bbtns, .slimrow .bbtns { display: flex; align-items: center; gap: 2px; flex: none; } .bbtns .ib { width: 36px; height: 36px; } .bbtns .ib.subtle { width: 30px; } .bbtns .lockmark { margin: 0 4px; }
-      .bar .netchip { font: inherit; cursor: pointer; text-align: left; color: var(--hr-text); }
       .slimbar .sw.none { color: var(--hr-muted); text-align: left; } .slimbar .sw:first-child { text-align: left; }
       .bar { display: flex; align-items: flex-start; gap: 8px; padding: 6px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
       .bar .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; } .bar .bbtns { display: flex; gap: 6px; flex: none; }

@@ -112,6 +112,8 @@
   "adbWait": "waiting for answer …",
   "adbNoAnswer": "no answer (ADB debugging enabled on the Fire TV?)",
   "labels": "Block labels",
+  "advanced": "Advanced",
+  "noBlur": "Turn off blur",
   "labelOpts": {
     "auto": "Automatic (only where needed)",
     "always": "Always",

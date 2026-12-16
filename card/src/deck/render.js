@@ -148,7 +148,7 @@ export const renderMixin = {
     const openNow = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;
     const collapseBtn = !this._edit && !compact ? `<button class="ib subtle" data-hdrcollapse="${esc(h.id)}" title="${esc(openNow ? t.collapseNow : t.collapseOff)}" ${openNow ? "" : "disabled"}><ha-icon icon="mdi:chevron-up"></ha-icon></button>` : "";
     const nameTxt = this._config.title ?? h.name;
-    const parts = this._statusParts(h, t, cur, busy);
+    const parts = this._statusParts(h, t, cur, busy, pend);
     const collapsedNow = !this._edit && !compact && !!openNow && !!this._hdrCollapsed?.[h.id];
     const toggleBtn = this._edit || compact ? "" : collapsedNow
       ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>`
@@ -156,8 +156,9 @@ export const renderMixin = {
     // Tools (lock, profile, help, info, collapse) sit right in the row of the room tabs, apart from the device controls.
     const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
     const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
-    // Status chips only for what runs (Harmony activity, Fire TV, linked network devices); nothing runs = no chip line.
-    const bar = parts.length ? `<div class="bar"><div class="chips">${parts.map((x) => x.html).join("")}</div></div>` : "";
+    // Status chips only where they add to the head: starting / switching off, Fire TV. No chip = no bar.
+    const chips = parts.map((x) => x.html).filter(Boolean).join("");
+    const bar = chips ? `<div class="bar"><div class="chips">${chips}</div></div>` : "";
     const boxes = "";
     // Compact status bar (option of the profile): one slim row while an activity runs.
     if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
@@ -190,12 +191,15 @@ export const renderMixin = {
     return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;
   },
 
-  // What runs in a room, as chips (expanded) and short texts (collapsed): Harmony activity, Fire TV, linked network devices with their source.
-  _statusParts(h, t, cur, busy) {
+  // What runs in a room: short texts (collapsed head, "all off") and, where they add something, chips (html).
+  // The Harmony activity has a chip only while it starts or is switched off (the head already shows its name); linked network devices have texts only.
+  _statusParts(h, t, cur, busy, pend = false) {
     const out = [];
     if (busy || cur) {
       const st = busy ? fmtText(t.harmonyStarting, [h.starting]) : cur;
-      out.push({ text: st, html: `<span class="status chip active ${busy ? "busy" : ""}" title="${esc(busy ? t.starting(h.starting) : t.running(cur))}"><ha-icon icon="mdi:remote"></ha-icon><span class="ct">${esc(t.harmonyLabel)}: ${esc(st)}</span></span>` });
+      const chipText = busy ? st : pend ? t.switchingOff : "";
+      const html = chipText ? `<span class="status chip active ${busy ? "busy" : ""}" title="${esc(busy ? t.starting(h.starting) : t.running(cur))}"><ha-icon icon="mdi:remote"></ha-icon><span class="ct">${esc(t.harmonyLabel)}: ${esc(chipText)}</span></span>` : "";
+      out.push({ text: st, html });
     }
     const fi = this._fireInfo(h.id);
     const fbar = this._fireBar(h.id, t);
@@ -205,8 +209,7 @@ export const renderMixin = {
       const st = this._hass?.states?.[link.entity];
       if (!st || ["off", "standby", "unavailable", "unknown"].includes(st.state)) continue;
       const src = st.attributes?.source;
-      const label = src ? `${dev} · ${src}` : dev;
-      out.push({ text: src ? `${dev} ${src}` : dev, html: `<button class="chip netchip" data-chipdev="${esc(dev)}" data-hub="${esc(h.id)}" title="${esc(label)}"><ha-icon icon="mdi:television"></ha-icon><span class="ct">${esc(label)}</span></button>` });
+      out.push({ text: src ? `${dev} ${src}` : dev, html: "" });
     }
     return out;
   },
@@ -218,7 +221,6 @@ export const renderMixin = {
       const hub = b.dataset.hdrcollapse;
       this._animSection(hub, "collapse", () => { this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [hub]: true }; this._scrollRemote = true; this._scrollAt = Date.now(); this._rerender(); });
     }));
-    root.querySelectorAll("[data-chipdev]").forEach((b) => b.addEventListener("click", () => this._gotoDevice(b.dataset.hub, b.dataset.chipdev)));
     root.querySelectorAll("[data-hdr]").forEach((b) => b.addEventListener("click", () => { this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [b.dataset.hdr]: false }; this._expandHub = b.dataset.hdr; this._rerender(); }));
   },
 

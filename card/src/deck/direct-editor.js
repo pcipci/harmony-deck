@@ -117,7 +117,7 @@ export const directEditorMixin = {
       return `<div class="egrp ddrow" data-hub="${esc(h.id)}"><div class="ddline"><span class="ddname"><ha-icon icon="${esc(this._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></span>${dot}<select data-ddent data-dev="${esc(d)}" title="${esc(cur ? name(cur) : "")}">${opts}</select>${page}</div>${suggest}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
     });
     const sugSw = this._swRow(t.ddSuggestShow, "data-ddsugon", !this._ddSuggest().off);
-    return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddHint}</div>${sugSw}${cands.length ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${rows.join("")}</div>`;
+    return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddHint}</div>${cands.length ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${rows.join("")}${this._advFold("dd", t, sugSw)}</div>`;
   },
 
   // The page of one linked device: Fire TV = its own settings (apps, keys, connection), everything else = what the player can do.

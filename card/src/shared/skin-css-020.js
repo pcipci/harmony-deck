@@ -146,7 +146,7 @@ export const SKIN_CSS_020 = `
       ${G} .pwio { display: flex; gap: 10px; } ${G} .key.pwio { width: 52px; min-height: 44px; flex-direction: column; gap: 1px; padding: 0; }
       ${G} .pwknob { flex: none; width: 68px; height: 44px; position: relative; }
       ${G} .pwknob .knob { --gc: var(--gl-red); --k: 55; width: 100%; height: 100%; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 2px; background: ${SPOT}, var(--gl-base); border: 1px solid color-mix(in srgb, var(--gc) 60%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--gc) 30%, transparent); transition: box-shadow .4s ease-out; }
-      ${G} .pwknob.on .knob { --gc: var(--gl-green); animation: glflash .35s ease-out 1; }
+      ${G} .pwknob.on .knob { --gc: var(--gl-green); }
       ${G} .pwknob .knob ha-icon { display: none; } ${G} .pwknob.pend .knob { animation: glpend .6s ease-in-out infinite alternate; }
       @keyframes glpend { from { filter: brightness(.8); } to { filter: brightness(1.6); } }
       @media (prefers-reduced-motion: reduce) { ${G} *, ${G} *::after { animation: none !important; transition: none !important; } }
@@ -234,7 +234,7 @@ export const SKIN_CSS_020 = `
       ${C} .pwknob { flex: none; position: relative; width: 70px; height: 38px; border-radius: 999px; background: #a9c79f; box-shadow: inset 0 3px 6px rgba(40,70,35,.5), inset 0 -2px 3px rgba(255,255,255,.5); }
       ${C} .pwknob .knob { position: absolute; left: 3px; top: 3px; width: 32px; height: 32px; padding: 0; min-height: 0; border-radius: 50% !important; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
       ${C} .pwknob .knob ha-icon { --mdc-icon-size: 16px; }
-      ${C} .pwknob.on .knob { transform: translateX(32px); color: #fff !important; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.7) 0 12%, rgba(255,255,255,0) 40%), var(--cl-coral) !important; animation: claysw .35s ease-out 1; }
+      ${C} .pwknob.on .knob { transform: translateX(32px); color: #fff !important; background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.7) 0 12%, rgba(255,255,255,0) 40%), var(--cl-coral) !important; }
       ${C} .pwknob.on .knob ha-icon { color: #fff !important; } ${C} .pwknob.pend .knob { animation: claypend .6s ease-in-out infinite alternate; }
       @keyframes claypend { from { filter: brightness(.9); } to { filter: brightness(1.2); } }
       @media (prefers-reduced-motion: reduce) { ${C} *, ${C} *::after { animation: none !important; transition: none !important; } }

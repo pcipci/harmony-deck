@@ -16,7 +16,7 @@ Harmony Deck is a custom integration plus two dashboard cards. It reads the publ
 
 ## Why Harmony Deck
 
-- **No YAML.** Activities, devices and all their commands are read from public data. Which device handles volume, the D‑pad or channels is guessed from the key lists of your devices and shown in an editor where you can change it; inputs and power-on are set there too. An optional add-on fills this in automatically (see [What is automatic and what is not](#what-is-automatic-and-what-is-not)). Other Harmony cards ask you to write all of this in YAML.
+- **No YAML.** Activities, devices and all their commands are read from public data. Which device handles volume, the D‑pad or channels is guessed from the key lists of your devices and shown in an editor where you can change it; inputs and power-on are set there too. Harmony NG hubs get this automatically, for original Logitech hubs an optional add-on does (see [What is automatic and what is not](#what-is-automatic-and-what-is-not)). Other Harmony cards ask you to write all of this in YAML.
 - **Everything in the card.** Looks, icons, favourites, links, Fire TV and actions are set in a visual editor inside the card and stored in Home Assistant, so every phone and tablet shows the same remote.
 - **Harmony and Fire TV in one remote.** With the Android TV (ADB) integration the Fire TV gets apps, text input and the keys the hub does not know, right inside the Harmony activity.
 - **A real parental lock.** Per hub: allowed activities and Fire TV apps, schedules, timed release and a list of interventions. The integration enforces it in the background, also when no dashboard is open.
@@ -50,8 +50,8 @@ Harmony Deck is a custom integration plus two dashboard cards. It reads the publ
 | | Harmony Deck | Other Harmony cards | Universal Remote Card | HA‑Firemote |
 |---|---|---|---|---|
 | Activities and commands read automatically | yes | mostly YAML | no | no |
-| Key assignment | guessed per hub, editable; exact with the optional add-on | YAML | manual | manual |
-| Inputs and power-on per activity | set in an editor; automatic with the optional add-on | YAML | manual | no |
+| Key assignment | guessed per hub, editable; picked per activity on Harmony NG hubs, exact with the optional add-on on original hubs | YAML | manual | manual |
+| Inputs and power-on per activity | set in an editor; automatic on Harmony NG hubs, and with the optional add-on on original hubs | YAML | manual | no |
 | Visual editor | yes | mostly no | yes | partly |
 | Harmony and Fire TV in one remote | yes | no | no | Fire TV only |
 | Parental lock enforced by the integration | yes | no | no | no |
@@ -64,19 +64,24 @@ The Universal Remote Card supports many more platforms and is very flexible; HA�
 
 ## What is automatic and what is not
 
-Harmony Deck uses three kinds of data:
+Harmony Deck uses four kinds of data:
 
 1. **Public data:** the attributes of the hub's remote entity (`activity_list`, `current_activity`) and the `harmony_<id>.conf` files (devices and commands).
-2. **Your own settings:** key assignment per activity, inputs and power-on, edited in Settings > Hub. They are stored permanently and always win.
-3. **Optional additional sources** registered through `harmony_deck.sources`. The separate add-on **Harmony Deck Extras** ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), domain `harmony_deck_extras`, installed through HACS as a custom repository) reads the hub configuration of original Logitech hubs. For Harmony NG hubs (community firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), compatibility mode) it fills the inputs from the NG REST API (port 8089; a token is only needed if login is enabled on the NG hub) and picks the key roles per activity.
+2. **Your own settings:** key assignment per activity, inputs and power-on, edited in Settings > Rooms and devices. They are stored permanently and always win.
+3. **Registered sources** (optional, original Logitech hubs only), registered through `harmony_deck.sources`. The separate add-on **Harmony Deck Extras** 0.3 ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), domain `harmony_deck_extras`, installed through HACS as a custom repository, needs Harmony Deck 0.40) reads the hub configuration of original Logitech hubs. It hands tokens it kept earlier over to Harmony Deck at its first start.
+4. **Built-in NG layer:** Harmony NG hubs (community firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), compatibility mode with the core Harmony integration) are read by Harmony Deck itself, **no add-on needed**: the inputs come from the start sequence of each activity, and the key roles are picked per activity. Harmony Deck finds the hub from the addresses of your `harmony` and `harmony_ng` entries and its `/health` page (port 8089); nothing scans your network. A token is only needed if the NG hub has a login (answer 200 without a token = none needed, 401 = needed). It is your own token, stored in Home Assistant, never shown again and never logged.
+
+Order of the layers: your own settings > registered sources (Extras, original hubs only) > built-in NG layer > public data. A hub is never enriched twice.
 
 | | Activities, devices, commands | Key roles | Inputs and power-on |
 |---|---|---|---|
 | **Original hub with Extras** | automatic | exact, per activity | automatic |
-| **NG hub (compatibility mode) with Extras** | automatic | picked per activity | automatic, from the NG REST API |
-| **Any hub without Extras** (also NG) | automatic | guessed per hub, editable | set by hand in the editor |
+| **NG hub (compatibility mode)**, no add-on | automatic | picked per activity | automatic, from the start sequence of the activities |
+| **Original hub without Extras** | automatic | guessed per hub, editable | set by hand in the editor |
 
-Without the add-on, activities, devices, every command, favourites, actions and the lock all work. Key roles are guessed per hub from the key lists of the devices (volume: amplifier or soundbar before the TV; navigation: player, streamer or console before the TV; channel: a box with channel keys; playback: a player) and shown in the editor, where you can change them. Inputs and power-on per activity must be set by hand there; they are stored permanently.
+Harmony NG without any Home Assistant integration (no `harmony` or `harmony_ng` entry) is not supported yet. Where the NG layer cannot read a hub (no token yet, wrong address, not reachable), that hub behaves like an original hub without Extras. The page **Settings > Rooms and devices > room > Connection** shows type, data source and status (ok, token missing, token rejected, wrong address because the data does not match, same address as another hub, not reachable) and lets you set, change or delete the token, change the address and check again. Details: [manual](docs/MANUAL.md#15-connection-harmony-ng-hubs).
+
+Without an add-on and without NG data, activities, devices, every command, favourites, actions and the lock all work. Key roles are guessed per hub from the key lists of the devices (volume: amplifier or soundbar before the TV; navigation: player, streamer or console before the TV; channel: a box with channel keys; playback: a player) and shown in the editor, where you can change them. Inputs and power-on per activity must then be set by hand there; they are stored permanently.
 
 The infrared state of devices cannot be read (one-way infrared). The running activity is read from the hub and stays correct even when the physical remote is used.
 
@@ -111,7 +116,7 @@ The cards are served by the integration. You do not need to copy files to `www` 
    type: custom:harmony-deck-card
    ```
    All hubs appear as tabs. Tap an activity to start it.
-2. Tap **ⓘ** in the card and then **Settings**, **Favorites** or **Actions**. Every settings tab starts with a short explanation.
+2. Tap **ⓘ** in the card and then **Settings**, **Favorites** or **Actions**. Settings is a list of pages (Appearance, Behaviour, Rooms and devices, Keys and actions, Profiles); every page starts with a short explanation. At the bottom, **Keep** saves and **Discard** drops the changes since opening.
 3. Fire TV (optional): Settings → **Network control** → choose the `media_player` of the Android TV integration next to the Fire TV, tap the cog, then **Test connection**.
 4. Lock (optional): add the security card on a page only adults use:
    ```yaml
@@ -152,7 +157,7 @@ Eight of the 15 skins go further than colours: **Terminal** (green phosphor scre
 
 All own skins share one selection logic: in the profile window only one profile can be chosen and its whole row lights in the skin's selection style.
 
-To find out why a hub drops off the network there is an optional **request log** (Settings > Hub, off by default): every command sent to a hub or linked network device and every state change of those devices goes with the time into the normal Home Assistant log.
+To find out why a hub drops off the network there is an optional **request log** (Settings > Info and diagnostics, off by default): every command sent to a hub or linked network device and every state change of those devices goes with the time into the normal Home Assistant log.
 
 ## Actions and network control
 
@@ -220,7 +225,7 @@ Everything can also be set in the visual editors. YAML options win over the sett
 
 ## Privacy
 
-Everything runs locally in Home Assistant. Harmony Deck talks to the hubs only through the Harmony integration and to the Fire TV only through the Android TV integration. It sends nothing to the internet.
+Everything runs locally in Home Assistant. Harmony Deck talks to the hubs through the Harmony integration and, for Harmony NG hubs, to the hub's own local interface (port 8089); it talks to the Fire TV only through the Android TV integration. It sends nothing to the internet.
 
 ## Languages
 

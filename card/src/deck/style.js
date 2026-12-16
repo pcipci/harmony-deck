@@ -284,6 +284,11 @@ export const styleMixin = {
       .favhint { display: flex; align-items: center; gap: 8px; padding: 8px 12px; } .favhint ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent); flex: none; }
       .sexpl { min-height: 2.6em; } .sexpl b { color: var(--hr-text); }
       details.infobox > summary, details.esec > summary { cursor: pointer; }
+      /* shared "Advanced" fold at the end of a settings page: closed by default, no second card inside the page card */
+      details.esec.fold.adv { padding: 0; gap: 0; background: none !important; border: none !important; box-shadow: none !important; margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--hr-text) 14%, transparent) !important; border-radius: 0 !important; }
+      details.fold.adv > summary { display: flex; align-items: center; gap: 6px; padding: 12px 0; font-weight: 600; color: var(--hr-text); list-style: none; } details.fold.adv > summary::-webkit-details-marker { display: none; }
+      details.fold.adv > summary::after { content: "▸"; margin-left: auto; color: var(--hr-muted); } details.fold.adv[open] > summary::after { content: "▾"; }
+      details.fold.adv[open] > summary { padding-bottom: 8px; } details.fold.adv > .erow, details.fold.adv > .egrp, details.fold.adv > .ehint, details.fold.adv > .dname, details.fold.adv > .cells { margin-bottom: 8px; }
       @container (max-width: 519px) { .erow:has(> select + .krev) > select { flex: 1 1 0; min-width: 0; } }
       .erow.sfrow > select { flex: 1 1 0; min-width: 0; } @container (min-width: 520px) { .erow.sfrow > select { flex: 0 0 240px; } } .erow.sfauto { min-height: 0; } .erow.sfauto > .krev { flex: none; }
       .infoitem { display: flex; gap: 10px; padding: 6px 0; font-size: 0.85em; } .infoitem ha-icon { flex: none; color: var(--hr-accent); --mdc-icon-size: 20px; } .infoitem b { display: block; } .infoitem div > div { color: var(--hr-muted); }
@@ -443,7 +448,6 @@ export const styleMixin = {
       .pager .pane { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 2px; }
       .toprow { display: flex; align-items: center; gap: 8px; min-width: 0; } .toprow > .hubtabs, .toprow > .hub { flex: 1 1 auto; min-width: 0; } .toprow > .hubtabs { margin-bottom: 0; } .toprow > .bbtns { flex: none; }
       .toprow .bbtns, .slimrow .bbtns { display: flex; align-items: center; gap: 2px; flex: none; } .bbtns .ib { width: 36px; height: 36px; } .bbtns .ib.subtle { width: 30px; } .bbtns .lockmark { margin: 0 4px; }
-      .bar .netchip { font: inherit; cursor: pointer; text-align: left; color: var(--hr-text); }
       .slimbar .sw.none { color: var(--hr-muted); text-align: left; } .slimbar .sw:first-child { text-align: left; }
       .bar { display: flex; align-items: flex-start; gap: 8px; padding: 6px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
       .bar .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; } .bar .bbtns { display: flex; gap: 6px; flex: none; }

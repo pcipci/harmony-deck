@@ -25,13 +25,13 @@ type: custom:harmony-deck-card
 Jeder Hub erscheint als Reiter (Raum). Oben steht, was gerade läuft, darunter die Aktivitäten als Kacheln, darunter die Fernbedienung der laufenden Aktivität.
 
 Das **Zahnrad** (oben rechts neben den Raum-Reitern) öffnet ein kleines Fenster mit den drei Bearbeitungswegen und **Info**. Seit 0.16 trägt es auch die Hinweise: Braucht etwas Aufmerksamkeit (Hub nicht erreichbar, ein verknüpfter Player läuft anders als Harmony, eine Abweichung zwischen Soll und Ist), nimmt das Zahnrad die Farbe des schwersten Hinweises an (rot = Fehler, orange = Abweichung, blau = Hinweis), pulsiert, bis du hingesehen hast, und zeigt die Anzahl; das Fenster listet die Hinweise mit ihrer Aktion (z. B. „Harmony angleichen“) über den Einträgen. Es liegt über der Karte, nichts verschiebt sich. **Ein Fenster (0.16.2):** Zahnrad, Hilfe und Profil öffnen im selben Rahmen und immer nur eines; dasselbe Symbol schließt es, ein anderes wechselt dorthin. **Info** ist seit 0.16.1 ein eigener Bereich (kein Reiter der Einstellungen mehr): technische Angaben zu jedem Hub (IP, Firmware, MAC, …), die mit Harmony-Geräten verknüpften Netzwerkgeräte (Plattform, Adresse für Administratoren, Zustand, Fähigkeiten), die Tastenbelegung der laufenden Aktivität (direkt oder über Harmony), die Statussymbole und die Rohdaten. Befehle gehen direkt an einen erreichbaren verknüpften Player, wo er sie kann (Aus, Stumm, Play, Pause, Stop); Ein geht immer über Harmony.
-- **Einstellungen**: Darstellung, Bedienung, Geräte, Aktivitäten, Netzwerksteuerung (mit dem Fire TV), Hub. Jeder Reiter beginnt mit einem Satz, wofür er da ist. Jede Option ist eine Zeile: Du kannst irgendwo auf die Zeile tippen, um sie umzuschalten.
+- **Einstellungen** (seit 0.40 eine Liste von Seiten statt Reitern): **Darstellung** (Look; die Gruppe „Platz“: Größe, kleinste Größe, Kompaktzeile, Zeilen wischen), **Bedienung** (Gruppen „Beim Öffnen“ und „Hilfe“), **Räume und Geräte** (je Raum: Name und Anzeige, Aktivitäten, Geräte, Netzwerkgeräte, Tastenzuordnung, Eingänge und Einschalten, Quellen und **Verbindung**), **Tasten und Aktionen** (Favoriten, Tasten ausblenden, Tasten anpassen, Aktionen) und **Profile**. Dazu kommen **Sicherheit** (Administratoren; erklärt die Sicherheitskarte) und die Fußzeile **Info und Diagnose**. Jede Zeile hat ein Symbol und eine kurze Zeile Text, jede Seite denselben Kopf (zurück, Titel, schließen), und selten gebrauchte Einstellungen stehen in der eingeklappten Gruppe **Erweitert** (Blockbeschriftungen, Unschärfe aus, Lautstärke-Grenze für Aktionen, technische Angaben zu Geräten, Benutzerzuordnung). Jede Option ist eine Zeile: Du kannst irgendwo auf die Zeile tippen, um sie umzuschalten.
 - **Favoriten**: Tasten mit Stern markieren, pro Gerät oder pro Aktivität. Mit dem dritten Knopf **Tasten ausblenden** versteckst du Tasten, die du nie brauchst (siehe Abschnitt 6).
 - **Aktionen**: eigene Tasten und Sequenzen aus Harmony-Tasten, Pausen und Home-Assistant-Entitäten, als eigener Bearbeitungsmodus.
 
-Mit **Fertig** speicherst du, mit **Abbrechen** verwirfst du alle Änderungen dieser Sitzung. Die Einstellungen liegen in Home Assistant und gelten auf allen Geräten.
+Unten in der Liste speichert **Übernehmen**, und **Verwerfen** nimmt alle Änderungen seit dem Öffnen zurück (es erscheint nur, wenn sich etwas geändert hat, und fragt einmal nach). **Zurück** verlässt eine Seite eine Ebene höher ohne Verwerfen, **Schließen** gilt als Übernehmen. Die Einstellungen liegen in Home Assistant und gelten auf allen Geräten. Fenster (Zahnradmenü, Hilfe, Profile, Raummenü) schließen mit einem Tipp daneben oder Esc.
 
-**Tastenzuordnung (0.32, Einstellungen > Hub):** Je Aktivität wählst du, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt, oder "Kein Gerät". Ohne Auswahl wird eine Rolle pro Hub aus den Tastenlisten der Geräte geschätzt (Lautstärke: Verstärker oder Soundbar vor dem Fernseher; Navigation: Player, Streamer oder Konsole vor dem Fernseher; Kanal: eine Box mit Kanaltasten; Wiedergabe: ein Player). "Automatisch" steht mit dem Wert in Klammern und einem Rückwärtspfeil da. Eingänge und Einschalten je Aktivität stellst du von Hand unter "Eingänge und Einschalten" ein; sie werden dauerhaft gespeichert. Das optionale Zusatzpaket *Harmony Deck Extras* (eigenes Repository `pcipci/harmony-deck-extras`, Domain `harmony_deck_extras`, über HACS als benutzerdefiniertes Repository) ist eine zusätzliche Quelle: Bei originalen Logitech-Hubs liest es die Hub-Konfiguration (exaktes Routing, Eingänge, Einschalten); bei Harmony-NG-Hubs (Community-Firmware iranl/harmony-ng, Kompatibilitätsmodus) füllt es die Eingänge aus der NG-REST-API (Port 8089; ein Token ist nur nötig, wenn der NG-Hub eine Anmeldung verlangt) und wählt die Tastenrollen je Aktivität. Ohne es funktionieren Aktivitäten, Geräte, Befehle, Favoriten, Aktionen und Sperre vollständig. Der Infrarot-Zustand der Geräte ist nicht lesbar; die laufende Aktivität wird vom Hub gelesen und stimmt auch bei Benutzung der echten Fernbedienung.
+**Tastenzuordnung (0.32, Einstellungen > Räume und Geräte > Raum):** Je Aktivität wählst du, welches Gerät Lautstärke-, Navigations-, Kanal- und Wiedergabetasten bekommt, oder "Kein Gerät". Ohne Auswahl wird eine Rolle pro Hub aus den Tastenlisten der Geräte geschätzt (Lautstärke: Verstärker oder Soundbar vor dem Fernseher; Navigation: Player, Streamer oder Konsole vor dem Fernseher; Kanal: eine Box mit Kanaltasten; Wiedergabe: ein Player). "Automatisch" steht mit dem Wert in Klammern und einem Rückwärtspfeil da. Eingänge und Einschalten je Aktivität stellst du von Hand unter "Eingänge und Einschalten" ein; sie werden dauerhaft gespeichert. **Harmony-NG-Hubs** (Community-Firmware iranl/harmony-ng, Kompatibilitätsmodus mit der Core-Harmony-Integration) liest Harmony Deck selbst, ohne Zusatzpaket: Die Eingänge kommen aus der Startsequenz jeder Aktivität, die Tastenrollen werden je Aktivität gewählt (siehe Abschnitt 15). Das optionale Zusatzpaket *Harmony Deck Extras* 0.3 (eigenes Repository `pcipci/harmony-deck-extras`, Domain `harmony_deck_extras`, über HACS als benutzerdefiniertes Repository, braucht Deck 0.40) ist nur für originale Logitech-Hubs: Es liest die Hub-Konfiguration (exaktes Routing, Eingänge, Einschalten) und gibt früher gespeicherte Tokens beim ersten Start an Deck weiter. Reihenfolge der Schichten: deine eigenen Einstellungen > angemeldete Quellen (Extras, nur originale Hubs) > eingebaute NG-Schicht > öffentliche Daten. Ohne beides funktionieren Aktivitäten, Geräte, Befehle, Favoriten, Aktionen und Sperre vollständig. Der Infrarot-Zustand der Geräte ist nicht lesbar; die laufende Aktivität wird vom Hub gelesen und stimmt auch bei Benutzung der echten Fernbedienung.
 
 ## 3. Aktivitäten und Fernbedienung
 
@@ -147,8 +147,8 @@ Einstellungen › **Aktivitäten** › Verknüpfung: Eine Aktivität mit einer a
 
 ## 10. Aussehen und Profile
 
-- Einstellungen › **Darstellung**: Look (11 Stück), Kachelstil, Anordnung, Stil der laufenden Aktivität, Tastenform, Beschriftung, Aufleuchten, farbige Symbole.
-- Einstellungen › **Bedienung**: Vibration, Wechsel nur durch Halten, Tastatursteuerung, Kopf einklappen, zur laufenden Aktivität springen, Gerätenamen in der Hilfe.
+- Einstellungen › **Darstellung**: Look (15), Look pro Raum, Kachelstil, Anordnung, Stil der laufenden Aktivität, Tastenform, Beschriftung, Aufleuchten, farbige Symbole. Die Gruppe **Platz** oben (Größe, kleinste Größe, Kompaktzeile, Zeilen wischen) gehört seit 0.40 zum **Profil**: lege ein Profil pro Gerät an, wenn Handy und Tablet verschieden aussehen sollen. Werte, die dieser Browser vorher gespeichert hatte, werden beim ersten Start einmal ins aktive Profil übernommen. In der Kompaktzeile öffnet und schließt eine Falte Statuszeile und Kachelliste gemeinsam.
+- Einstellungen › **Bedienung**: Vibration, Wechsel nur durch Halten, Tastatursteuerung; Gruppe „Beim Öffnen“ (zur laufenden Aktivität springen, Ansicht merken, Kopf einklappen), Gruppe „Hilfe“ (Gerätenamen, von Hand eingeschaltete Geräte).
 - **Symbole** für Geräte und Aktivitäten unter den Reitern „Geräte" und „Aktivitäten".
 - **Profile** (Profil-Knopf in der Statuszeile): verschiedene Einstellungen für verschiedene Personen oder Tablets. Profile lassen sich Benutzern zuordnen oder per Kartenoption `profile` fest wählen.
 
@@ -185,6 +185,7 @@ Pro Hub: Sperre, Sperr-Modus, Freigabedauer, Freigeben, Sperre wirksam (mit erla
 | Fire TV „nicht erreichbar" | Fire TV an und im Netz, ADB-Debugging an, Android-TV-Integration neu laden, dann „Verbindung testen" |
 | Aktivität startet, aber Bild/Ton fehlt | Rettungsring öffnen, Geräte einschalten oder Eingang wählen |
 | App bleibt in der Sperrliste gedimmt | „Installierte Apps lesen"; Paketnamen im Abschnitt Debug prüfen |
+| Eingänge und Einschalten bleiben bei einem Harmony-NG-Hub leer | Einstellungen › Räume und Geräte › Raum › Verbindung öffnen und dem Status folgen (Abschnitt 15) |
 | Diagnose für einen Fehlerbericht | Einstellungen › Geräte & Dienste › Harmony Deck › ⋮ › Diagnose herunterladen |
 
 ## 14. Symbole
@@ -199,6 +200,27 @@ Pro Hub: Sperre, Sperr-Modus, Freigabedauer, Freigeben, Sperre wirksam (mit erla
 | Schloss auf Kachel oder Taste | gesperrt (Sperre oder Verknüpfung) |
 | Rotes Schloss in der Statuszeile | Sperre wirksam |
 | Offenes Schloss mit Uhrzeit | freigegeben bis zu dieser Zeit |
+
+## 15. Verbindung (Harmony-NG-Hubs)
+
+Einstellungen › **Räume und Geräte** › Raum › **Verbindung** (bei mehreren Räumen zuerst den Raum wählen). Die Seite zeigt den **Typ** (Harmony NG, Logitech-Hub, unbekannt), die **Datenquelle** (öffentlich, oder öffentlich plus NG), einen **Status-Chip**, das **Zugriffstoken**, die **Adresse** und **Neu prüfen**. Ändern können hier nur Administratoren.
+
+**Braucht mein Hub ein Token?** Nur wenn am Harmony-NG-Hub eine Anmeldung eingeschaltet ist. Harmony Deck fragt den Hub einmal ohne Token: Antwort 200 heißt keine Anmeldung (die Seite sagt „Nicht nötig“), 401 heißt Token nötig. Das Token ist dein eigenes, du erzeugst es am NG-Hub. Es liegt in Home Assistant, wird nach dem Speichern nie wieder angezeigt (die Seite sagt nur „gesetzt“ oder „nicht gesetzt“) und nie ins Log geschrieben.
+
+**Token setzen:** die Token-Zeile antippen, das Token eingeben und **Prüfen und speichern** wählen. Harmony Deck testet es sofort und zeigt den neuen Status. **Ändern** ersetzt es, **Löschen** entfernt es nach einer Rückfrage.
+
+**Adresse:** kommt normalerweise aus deinem `harmony`- oder `harmony_ng`-Eintrag. Ändere sie nur, wenn sie abweicht (zum Beispiel `192.0.2.10`). Es wird kein Netzwerk gescannt; der Hub wird über diese Adressen und seine `/health`-Seite auf Port 8089 gefunden.
+
+| Status | Bedeutung | Was tun |
+|---|---|---|
+| Verbunden (ok) | Daten gelesen und passend; Eingänge und Tastenrollen kommen vom Hub | Nichts |
+| Token fehlt | Der Hub verlangt eine Anmeldung, es ist kein Token gesetzt | Am NG-Hub ein Token erzeugen und hier eintragen |
+| Token abgelehnt | Der Hub hat das Token abgewiesen | Aktuelles Token erneut eintragen (vielleicht erneuert oder vertippt) |
+| Daten passen nicht (falsche Adresse) | Die Daten gehören zu einem anderen Hub | Adresse prüfen; meist sind die Adressen zweier Hubs vertauscht |
+| Gleiche Adresse wie ein anderer Hub | Zwei Harmony-Hubs teilen eine Adresse; keiner wird gefragt, bis jeder seine eigene hat | Jedem Hub eine eigene Adresse geben |
+| Nicht erreichbar | Keine Antwort und keine älteren Daten | Hub an und im Netz? Dann „Neu prüfen“. Zwischendurch können ältere Daten gelten („Ältere Daten“) |
+
+Bei einem originalen Logitech-Hub sagt die Seite, dass keine Anmeldung nötig und Extras optional sind. Ohne funktionierende Verbindung läuft alles andere weiter: Aktivitäten, Geräte und Tasten, mit geschätzten Tastenrollen und von Hand gesetzten Eingängen und Einschalten. NG ganz ohne Home-Assistant-Integration (kein `harmony`- oder `harmony_ng`-Eintrag) wird noch nicht unterstützt.
 
 ### 0.20.1
 Glas: neue Einstellung *Hintergrund* (Schwarz, Schwarz mit Textur, Aluminium, Platine). Die Platten sind halbtransparent und werden von einem Lämpchen dahinter angeleuchtet. Ruhe, gehört zur laufenden Aktivität (schwaches Violett) und gewählt (helles Violett, weiße Schrift mit Halo) gelten gleich für Aktivitäten, Geräte und Tabs. Tasten leuchten nach dem Loslassen aus. Die Lautstärke sind zehn Lämpchen hinter dem Glas. Knetmasse: kein Punkt mehr auf Gerätekacheln, Raum-Tab nicht mehr abgeschnitten, Einstellungen und Fenster sind Mulden und Blasen.
@@ -228,10 +250,13 @@ LG Netcast: Die Lautstärke-Zeiten und das optionale TV-Bild (mit Hauptfarbe und
 Die Optionen der Integration gelten jetzt pro Fernseher (LG Netcast): erst den Fernseher wählen, dann Abstand zwischen den Stufen (Standard 100 ms), Nachregelungen und längste Wartezeit. Nach der letzten Stufe wird der Pegel gelesen, bis er gleich bleibt, erst dann kommen fehlende Stufen. Neu, optional pro Fernseher: die Entitäten **TV-Bild**, **Hauptfarbe** und **Bild verfügbar** (in den Optionen des Fernsehers einschalten; das Bild kommt vom Media Player, neu bei Änderung oder alle paar Sekunden). Die Hauptfarbe kannst du in einer Automation für Farblampen nutzen; ohne Bilder geht sie nach der eingestellten Zeit auf unbekannt.
 
 ### 0.22.0
-Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (Einstellungen > Hub, standardmäßig aus): schreibt Befehle und Zustandswechsel von Hubs und verknüpften Geräten ins Home-Assistant-Log (Logger custom_components.harmony_deck.traffic). Das Fire-TV-Abzeichen ist in allen eigenen Skins nur noch ein leuchtendes Symbol. Clay und Glas haben richtige Fire-TV-App-Tasten, Clay eine Lautstärke-Blase. Die Home-Assistant-Warnungen zu veralteten Aufrufen sind behoben.
+Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (jetzt Einstellungen > Info und Diagnose, standardmäßig aus): schreibt Befehle und Zustandswechsel von Hubs und verknüpften Geräten ins Home-Assistant-Log (Logger custom_components.harmony_deck.traffic). Das Fire-TV-Abzeichen ist in allen eigenen Skins nur noch ein leuchtendes Symbol. Clay und Glas haben richtige Fire-TV-App-Tasten, Clay eine Lautstärke-Blase. Die Home-Assistant-Warnungen zu veralteten Aufrufen sind behoben.
 
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
+
+### 0.40.0
+Harmony-NG-Hubs liest Harmony Deck selbst (Eingänge aus der Startsequenz jeder Aktivität, Tastenrollen je Aktivität); neue Seite Verbindung je Raum mit Typ, Datenquelle, Status und Token. Extras 0.3 ist nur noch für originale Logitech-Hubs und übernimmt alte Tokens. Die Einstellungen sind eine Liste aus fünf Seiten plus Sicherheit und Info und Diagnose, mit Übernehmen / Verwerfen unten und einer eingeklappten Gruppe Erweitert; die Gruppe Platz ist ins Profil gewandert. Der Chip „Harmony: <Aktivität>“ entfällt, wenn er nur den Kopf wiederholt, der Status-Chip verknüpfter Geräte ist weg.
 
 ### 0.39.2
 In der Kompaktzeile klappen Pfeil, Name und freie Fläche Statuszeile und Kachelliste gemeinsam auf und zu. Gerätekacheln zeigen keine Tastenrollen mehr, die Geräteseite hat die Zeile „Aktiv in …“ nicht mehr, und der zugeklappte Kopf in der Geräteansicht hat keinen Alles-aus-Knopf.

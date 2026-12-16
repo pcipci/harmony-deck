@@ -99,9 +99,9 @@ export const profilesMixin = {
       <div class="dname">${t.profSaveAs}</div>
       <div class="profnew"><input type="text" data-prof-name maxlength="40" placeholder="${esc(t.profNamePh)}" value="${esc(this._profName || "")}"><button class="pbtn pri" data-prof-ask="save"><ha-icon icon="mdi:content-save-outline"></ha-icon><span>${t.profSave}</span></button></div>
       ${dlg && dlg.kind !== "rename" ? this._profDialog(t, dlg, pr) : ""}
-      ${assignRows ? `<div class="dname">${t.profUsers}</div><div class="ehint">${t.profUsersHint}</div>${assignRows}` : ""}
-      ${moreUsers ? `<label class="erow"><span>${t.profAllUsers}</span><span class="sw"><input type="checkbox" data-prof-all ${this._profAll ? "checked" : ""}><i></i></span></label>` : ""}
-      ${assignRows && !this._profAll ? `<div class="ehint">${t.profPersonNote}</div>` : ""}</div>`;
+      ${assignRows || moreUsers ? this._advFold("prof", t, `${assignRows ? `<div class="dname">${t.profUsers}</div><div class="ehint">${t.profUsersHint}</div>${assignRows}` : ""}
+        ${moreUsers ? `<label class="erow"><span>${t.profAllUsers}</span><span class="sw"><input type="checkbox" data-prof-all ${this._profAll ? "checked" : ""}><i></i></span></label>` : ""}
+        ${assignRows && !this._profAll ? `<div class="ehint">${t.profPersonNote}</div>` : ""}`) : ""}</div>`;
   },
 
   // Confirmation panel for saving, renaming and deleting a profile (the text says what it means for everyone).

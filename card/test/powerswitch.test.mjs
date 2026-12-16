@@ -63,3 +63,10 @@ clearTimeout(pp._pwrT);
 const confirmed = { ...pp, _hass: { ...pp._hass, states: { "media_player.tv": { state: "off", attributes: {} } } } };
 assert.equal(confirmed._powerPending("r", "TV"), null);
 console.log("powerswitch ok");
+
+// A switch that is already on must be drawn on at once: no one-shot animation on ".pwknob.on .knob" (it replayed on every redraw and looked like off, then on).
+import { readFileSync as rf } from "node:fs";
+for (const f of ["skin-css.js", "skin-css-020.js", "skin-css-023.js", "skin-css-new.js"]) {
+  const css = rf(new URL(`../src/shared/${f}`, import.meta.url), "utf8");
+  for (const m of css.matchAll(/\.pwknob\.on \.knob \{[^}]*\}/g)) assert.ok(!/animation:/.test(m[0]), `${f}: ${m[0].slice(0, 60)}`);
+}

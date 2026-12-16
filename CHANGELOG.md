@@ -18,6 +18,12 @@
 - **"Space" is part of the profile:** size, smallest size, compact status bar and swipe rows are stored in the active profile (keys `fitMode`, `fitMin`, `compactBar`, `swipeRows`) instead of this browser. A profile without them keeps the old defaults (100 %, 70 %, off, off). Discard restores them like every other setting. Create one profile per device if phone and tablet should look different; the profile window, the Profiles page and the Space group say so.
 - **First start:** the values this browser stored before are copied once into the active profile (one write, administrators only), unless the profile already has its own; then they are removed from the browser. The fold states of the compact bar stay in the browser.
 
+- **Status chips:** the chip line for linked network devices ("LG-Fernseher · Fire TV") is gone, and "Harmony: <activity>" only shows while the activity is starting or being switched off (the head already names it). No chip left = no status bar. The collapsed head and the compact bar still name what runs.
+- **"Advanced" fold** (closed, same on every page) at the end of Appearance (block labels, new switch "Turn off blur" = `noBlur`, works without YAML), Behaviour (highest volume for actions), Network devices (suggestions), the Fire TV device page (model and way, offline locks activity, hide Fire keys) and Profiles (assign users).
+
+### Fixed
+- **On/Off switch on a device page** (skins with a power knob, e.g. Knetmasse, Glas) was drawn "off" and then slid or flashed to "on" on every redraw; the one-shot animation now only runs on a press, an "on" switch is drawn on at once.
+
 ### Notes
 - Not tested on real devices.
 

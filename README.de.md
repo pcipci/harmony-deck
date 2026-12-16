@@ -16,7 +16,7 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 
 ## Warum Harmony Deck
 
-- **Kein YAML.** Aktivitäten, Geräte und alle Befehle werden aus öffentlichen Daten gelesen. Welches Gerät Lautstärke, Steuerkreuz oder Kanäle übernimmt, wird aus den Tastenlisten deiner Geräte geschätzt und in einem Editor angezeigt, wo du es ändern kannst; Eingänge und Einschalten stellst du dort ebenfalls ein. Ein optionales Zusatzpaket füllt das automatisch (siehe [Was automatisch ist und was nicht](#was-automatisch-ist-und-was-nicht)). Andere Harmony-Karten verlangen dafür alles in YAML.
+- **Kein YAML.** Aktivitäten, Geräte und alle Befehle werden aus öffentlichen Daten gelesen. Welches Gerät Lautstärke, Steuerkreuz oder Kanäle übernimmt, wird aus den Tastenlisten deiner Geräte geschätzt und in einem Editor angezeigt, wo du es ändern kannst; Eingänge und Einschalten stellst du dort ebenfalls ein. Harmony-NG-Hubs bekommen das automatisch, bei originalen Logitech-Hubs übernimmt es ein optionales Zusatzpaket (siehe [Was automatisch ist und was nicht](#was-automatisch-ist-und-was-nicht)). Andere Harmony-Karten verlangen dafür alles in YAML.
 - **Alles in der Karte.** Looks, Symbole, Favoriten, Verknüpfungen, Fire TV und Aktionen stellst du in einem Editor in der Karte ein. Gespeichert wird in Home Assistant, jedes Handy und Tablet zeigt dieselbe Fernbedienung.
 - **Harmony und Fire TV in einer Fernbedienung.** Mit der Android-TV-Integration (ADB) bekommt der Fire TV Apps, Texteingabe und die Tasten, die der Hub nicht kennt, direkt in der Harmony-Aktivität.
 - **Eine echte Kindersperre.** Pro Hub: erlaubte Aktivitäten und Fire-TV-Apps, Zeitplan, zeitliche Freigabe und Liste der Eingriffe. Die Integration setzt sie im Hintergrund durch, auch ohne offenes Dashboard.
@@ -49,8 +49,8 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 | | Harmony Deck | Andere Harmony-Karten | Universal Remote Card | HA‑Firemote |
 |---|---|---|---|---|
 | Aktivitäten und Befehle automatisch gelesen | ja | meist YAML | nein | nein |
-| Tastenzuordnung | pro Hub geschätzt, änderbar; exakt mit dem optionalen Zusatzpaket | YAML | manuell | manuell |
-| Eingänge und Einschalten je Aktivität | im Editor einstellbar; automatisch mit dem optionalen Zusatzpaket | YAML | manuell | nein |
+| Tastenzuordnung | pro Hub geschätzt, änderbar; bei Harmony-NG-Hubs je Aktivität gewählt, bei originalen Hubs exakt mit dem optionalen Zusatzpaket | YAML | manuell | manuell |
+| Eingänge und Einschalten je Aktivität | im Editor einstellbar; automatisch bei Harmony-NG-Hubs und bei originalen Hubs mit dem optionalen Zusatzpaket | YAML | manuell | nein |
 | Visueller Editor | ja | meist nein | ja | teilweise |
 | Harmony und Fire TV in einer Fernbedienung | ja | nein | nein | nur Fire TV |
 | Kindersperre durch die Integration | ja | nein | nein | nein |
@@ -63,19 +63,24 @@ Die Universal Remote Card unterstützt viel mehr Plattformen und ist sehr frei g
 
 ## Was automatisch ist und was nicht
 
-Harmony Deck nutzt drei Arten von Daten:
+Harmony Deck nutzt vier Arten von Daten:
 
 1. **Öffentliche Daten:** die Attribute der Remote-Entität des Hubs (`activity_list`, `current_activity`) und die Dateien `harmony_<id>.conf` (Geräte und Befehle).
-2. **Deine eigenen Einstellungen:** Tastenzuordnung je Aktivität, Eingänge und Einschalten, bearbeitet in Einstellungen > Hub. Sie werden dauerhaft gespeichert und haben immer Vorrang.
-3. **Optionale zusätzliche Quellen**, angemeldet über `harmony_deck.sources`. Das getrennte Zusatzpaket **Harmony Deck Extras** ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), Domain `harmony_deck_extras`, Installation über HACS als benutzerdefiniertes Repository) liest die Hub-Konfiguration bei originalen Logitech-Hubs. Bei Harmony-NG-Hubs (Community-Firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), Kompatibilitätsmodus) füllt es die Eingänge aus der NG-REST-API (Port 8089; ein Token ist nur nötig, wenn der NG-Hub eine Anmeldung verlangt) und wählt die Tastenrollen je Aktivität.
+2. **Deine eigenen Einstellungen:** Tastenzuordnung je Aktivität, Eingänge und Einschalten, bearbeitet in Einstellungen > Räume und Geräte. Sie werden dauerhaft gespeichert und haben immer Vorrang.
+3. **Angemeldete Quellen** (optional, nur originale Logitech-Hubs), angemeldet über `harmony_deck.sources`. Das getrennte Zusatzpaket **Harmony Deck Extras** 0.3 ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), Domain `harmony_deck_extras`, Installation über HACS als benutzerdefiniertes Repository, braucht Harmony Deck 0.40) liest die Hub-Konfiguration originaler Logitech-Hubs. Alte Tokens, die es gespeichert hatte, gibt es beim ersten Start an Harmony Deck weiter.
+4. **Eingebaute NG-Schicht:** Harmony-NG-Hubs (Community-Firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), Kompatibilitätsmodus mit der Core-Harmony-Integration) liest Harmony Deck selbst, **ohne Zusatzpaket**: Die Eingänge kommen aus der Startsequenz jeder Aktivität, die Tastenrollen werden je Aktivität gewählt. Harmony Deck findet den Hub über die Adressen deiner `harmony`- und `harmony_ng`-Einträge und seine `/health`-Seite (Port 8089); ein Netzwerk-Scan findet nicht statt. Ein Token ist nur nötig, wenn der NG-Hub eine Anmeldung verlangt (Antwort 200 ohne Token = nicht nötig, 401 = nötig). Es ist dein eigenes Token, es liegt in Home Assistant, wird nie wieder angezeigt und nie protokolliert.
+
+Reihenfolge der Schichten: deine eigenen Einstellungen > angemeldete Quellen (Extras, nur originale Hubs) > eingebaute NG-Schicht > öffentliche Daten. Ein Hub wird nie doppelt angereichert.
 
 | | Aktivitäten, Geräte, Befehle | Tastenrollen | Eingänge und Einschalten |
 |---|---|---|---|
 | **Originaler Hub mit Extras** | automatisch | exakt, je Aktivität | automatisch |
-| **NG-Hub (Kompatibilitätsmodus) mit Extras** | automatisch | je Aktivität gewählt | automatisch, aus der NG-REST-API |
-| **Jeder Hub ohne Extras** (auch NG) | automatisch | pro Hub geschätzt, änderbar | von Hand im Editor |
+| **NG-Hub (Kompatibilitätsmodus)**, ohne Zusatzpaket | automatisch | je Aktivität gewählt | automatisch, aus der Startsequenz der Aktivitäten |
+| **Originaler Hub ohne Extras** | automatisch | pro Hub geschätzt, änderbar | von Hand im Editor |
 
-Ohne das Zusatzpaket funktionieren Aktivitäten, Geräte, jeder Befehl, Favoriten, Aktionen und die Sperre. Die Tastenrollen werden pro Hub aus den Tastenlisten der Geräte geschätzt (Lautstärke: Verstärker oder Soundbar vor dem Fernseher; Navigation: Player, Streamer oder Konsole vor dem Fernseher; Kanal: eine Box mit Kanaltasten; Wiedergabe: ein Player) und im Editor angezeigt, wo du sie ändern kannst. Eingänge und Einschalten je Aktivität musst du dort von Hand setzen; sie werden dauerhaft gespeichert.
+Harmony NG ganz ohne Home-Assistant-Integration (kein `harmony`- oder `harmony_ng`-Eintrag) wird noch nicht unterstützt. Kann die NG-Schicht einen Hub nicht lesen (noch kein Token, falsche Adresse, nicht erreichbar), verhält er sich wie ein originaler Hub ohne Extras. Die Seite **Einstellungen > Räume und Geräte > Raum > Verbindung** zeigt Typ, Datenquelle und Status (verbunden, Token fehlt, Token abgelehnt, falsche Adresse weil die Daten nicht passen, gleiche Adresse wie ein anderer Hub, nicht erreichbar) und lässt dich das Token setzen, ändern oder löschen, die Adresse ändern und neu prüfen. Einzelheiten: [Handbuch](docs/HANDBUCH.md#15-verbindung-harmony-ng-hubs).
+
+Ohne Zusatzpaket und ohne NG-Daten funktionieren Aktivitäten, Geräte, jeder Befehl, Favoriten, Aktionen und die Sperre. Die Tastenrollen werden pro Hub aus den Tastenlisten der Geräte geschätzt (Lautstärke: Verstärker oder Soundbar vor dem Fernseher; Navigation: Player, Streamer oder Konsole vor dem Fernseher; Kanal: eine Box mit Kanaltasten; Wiedergabe: ein Player) und im Editor angezeigt, wo du sie ändern kannst. Eingänge und Einschalten je Aktivität musst du dann dort von Hand setzen; sie werden dauerhaft gespeichert.
 
 Der Infrarot-Zustand der Geräte ist nicht lesbar (Infrarot geht nur in eine Richtung). Die laufende Aktivität wird vom Hub gelesen und stimmt auch dann, wenn die echte Fernbedienung benutzt wird.
 
@@ -110,7 +115,7 @@ Die Karten liefert die Integration selbst aus. Nichts muss nach `www` kopiert od
    type: custom:harmony-deck-card
    ```
    Alle Hubs erscheinen als Reiter. Eine Aktivität antippen startet sie.
-2. In der Karte **ⓘ** antippen, dann **Einstellungen**, **Favoriten** oder **Aktionen**. Jeder Reiter beginnt mit einer kurzen Erklärung.
+2. In der Karte **ⓘ** antippen, dann **Einstellungen**, **Favoriten** oder **Aktionen**. Die Einstellungen sind eine Liste von Seiten (Darstellung, Bedienung, Räume und Geräte, Tasten und Aktionen, Profile); jede Seite beginnt mit einer kurzen Erklärung. Unten speichert **Übernehmen** und **Verwerfen** nimmt die Änderungen seit dem Öffnen zurück.
 3. Fire TV (optional): Einstellungen → **Netzwerksteuerung** → den `media_player` der Android-TV-Integration neben dem Fire TV wählen, das Zahnrad antippen, dann **Verbindung testen**.
 4. Sperre (optional): die Sicherheitskarte auf eine Seite nur für Erwachsene legen:
    ```yaml
@@ -184,7 +189,7 @@ Alles lässt sich auch in den Editoren einstellen. YAML-Optionen haben Vorrang v
 
 ## Datenschutz
 
-Alles läuft lokal in Home Assistant. Harmony Deck spricht mit den Hubs nur über die Harmony-Integration und mit dem Fire TV nur über die Android-TV-Integration. Es wird nichts ins Internet gesendet.
+Alles läuft lokal in Home Assistant. Harmony Deck spricht mit den Hubs über die Harmony-Integration und bei Harmony-NG-Hubs zusätzlich mit der eigenen lokalen Schnittstelle des Hubs (Port 8089); mit dem Fire TV spricht es nur über die Android-TV-Integration. Es wird nichts ins Internet gesendet.
 
 ## Sprachen
 

@@ -37,6 +37,11 @@ export const settingsEditorMixin = {
   // One row per option: label left, control right; the whole row is a <label>, so tapping anywhere switches or focuses.
   _swRow(label, attrs, on) { return `<label class="erow swrow"><span>${label}</span><span class="sw"><input type="checkbox" ${attrs} ${on ? "checked" : ""}><i></i></span></label>`; },
   _selRow(label, attrs, items, cur) { return `<label class="erow"><span>${label}</span><select ${attrs}>${Object.entries(items).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`; },
+  // Shared "Advanced" fold at the end of a page: closed by default, remembers being opened across redraws (every change redraws the page).
+  _advFold(key, t, rows) {
+    return `<details class="esec fold adv" data-adv="${esc(key)}" ${this._advOpen?.[key] ? "open" : ""}><summary>${esc(t.advanced)}</summary>${rows}</details>`;
+  },
+
   _grp(title, rows) { return `<div class="egrp">${title ? `<div class="esub">${title}</div>` : ""}${rows}</div>`; },
   // A link row (leading icon, title, one short line, arrow); attrs carry the data attribute its handler listens for.
   _linkRow(attrs, icon, title, info, cls = "") { return `<button type="button" class="hubrow ${cls}" ${attrs}><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(title)}</b>${info ? `<small>${esc(info)}</small>` : ""}</span><i aria-hidden="true">&rsaquo;</i></button>`; },
@@ -183,9 +188,10 @@ export const settingsEditorMixin = {
         ${this._grp(g.tiles, `${plain ? this._selRow(t.tileStyle, "data-tilestyle", t.tileStyles, this._tileStyle()) : ""}
           ${this._selRow(t.layout, "data-layout", t.layouts, this._layout())}
           ${plain ? this._selRow(t.activeStyle, "data-activestyle", t.activeStyles, this._activeStyle()) : ""}`)}
-        ${this._grp(g.keys, `${plain ? this._selRow(t.keyStyle, "data-keystyle", t.keyStyles, this._keyStyle()) : ""}
-          ${this._selRow(t.labels, "data-labels", t.labelOpts, this._labels())}
-          ${plain ? this._selRow(t.glow, "data-glow", t.glows, this._glow()) : ""}`)}</div>`;
+        ${plain ? this._grp(g.keys, `${this._selRow(t.keyStyle, "data-keystyle", t.keyStyles, this._keyStyle())}
+          ${this._selRow(t.glow, "data-glow", t.glows, this._glow())}`) : ""}
+        ${this._advFold("look", t, `${this._selRow(t.labels, "data-labels", t.labelOpts, this._labels())}
+          ${this._swRow(t.noBlur, 'data-setting="noBlur"', this._noBlur())}`)}</div>`;
     const behave = () => `<div class="esec" data-t="behave"><div class="etitle">${t.setBehave}</div>
         ${this._grp(g.touch, `${this._swRow(t.vibrate, 'data-setting="vibrate"', this._vibrateOn())}
           ${this._swRow(t.holdSwitch, 'data-setting="holdSwitch"', this._holdSwitchOn())}
@@ -195,7 +201,7 @@ export const settingsEditorMixin = {
           ${this._swRow(t.collapseHeader, 'data-setting="collapseHeader"', this._collapseOn())}`)}
         ${this._grp(g.help, `${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}
           ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}`)}
-        ${this._grp(g.actions, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
+        ${this._advFold("behave", t, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
     const devs = () => `<div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>`;
     const acts = () => `${this._mpEditHtml(h, t)}<div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>${this._linkEdit(h, t)}`;
     const part = { look, behave, devs, acts, dd: () => this._directDevHtml(h, t), misc: () => this._hubSubBody(t, h, shown) }[tab];
@@ -284,7 +290,7 @@ export const settingsEditorMixin = {
     const keys = {
       "select[data-skin], select[data-palette]": "skin", "[data-tilestyle]": "tile_style", '[data-setting="colorIcons"]': "colored_icons", '[data-setting="helpNames"]': "help_names",
       '[data-setting="keyboardControl"]': "keyboard_control", '[data-setting="vibrate"]': "vibrate", '[data-setting="collapseHeader"]': "collapse_header", '[data-setting="holdSwitch"]': "hold_switch", "[data-layout]": "layout", "[data-activestyle]": "active_style",
-      "[data-keystyle]": "key_style", "[data-labels]": "labels", "[data-glow]": "glow", "[data-glasslook]": "glass_look", "[data-glassbg]": "glass_bg", "[data-glassac]": "glass_act_colors", "[data-glassacc]": "glass_accent", "[data-glasspress]": "glass_press",
+      "[data-keystyle]": "key_style", "[data-labels]": "labels", '[data-setting="noBlur"]': "no_blur", "[data-glow]": "glow", "[data-glasslook]": "glass_look", "[data-glassbg]": "glass_bg", "[data-glassac]": "glass_act_colors", "[data-glassacc]": "glass_accent", "[data-glasspress]": "glass_press",
     };
     const locked = new Map();
     Object.entries(keys).forEach(([sel, key]) => {
@@ -405,6 +411,7 @@ export const settingsEditorMixin = {
     root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compactBar", e.target.checked));
     root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipeRows", e.target.checked));
     root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
+    root.querySelectorAll("details[data-adv]").forEach((d) => d.addEventListener("toggle", () => { this._advOpen = { ...(this._advOpen || {}), [d.dataset.adv]: d.open }; }));
     root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
     root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this._onEdit(b.dataset.edit)));
     root.querySelectorAll("[data-spage]").forEach((b) => b.addEventListener("click", () => this._setGo({ _spage: b.dataset.spage, _sroom: null, _rsub: null })));

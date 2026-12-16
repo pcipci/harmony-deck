@@ -50,7 +50,7 @@ const INVENTORY = [
   "vibrate", "holdSwitch", "keyboardControl", "collapseHeader", "jumpRunning", "rememberView", "helpNames", "volumeCap",
   "names", "hiddenHubs", "offRelated", "helpManual", "trafficLog", "routing", "setupEdit", "sources",
   "deviceIcons", "activityIcons", "hidden", "activityPlayers", "links",
-  "directDevices", "directSuggest", "direct",
+  "directDevices", "directSuggest", "direct", "fireModel", "fireWay", "fireOfflineLock", "fireHideKeys",
   "favorites", "activityFavs", "hideKeys", "hideGroups", "keyEdit", "keyIcons", "helpHide", "layoutMode",
   "actions", "profiles", "assign", "harmony_deck_profile",
   "fitMode", "fitMin", "swipeRows", "compactBar",
@@ -90,10 +90,35 @@ function page(c, p, sub) {
 const missing = [];
 for (const [key, m] of Object.entries(SETTINGS_MAP)) {
   if (m.yaml) continue;
-  const html = page(card(m.skin || "homebase", m.rooms || 1), m.page, m.sub);
-  if (!html.includes(m.mark)) missing.push(`${key} -> ${m.page}${m.sub ? `/${m.sub}` : ""} (${m.mark})`);
+  const c = card(m.skin || "homebase", m.rooms || 1);
+  if (m.firePage) {
+    c._dd.hubs["remote.wz"]["Fire TV"] = { entity: "media_player.fire", page: "firetv", caps: [] };
+    c._info.settings.directDevices["remote.wz"]["Fire TV"] = { entity: "media_player.fire" };
+    c._ddPage = { hub: "remote.wz", device: "Fire TV" };
+  }
+  const html = page(c, m.page, m.sub);
+  const at = html.indexOf(m.mark);
+  if (at < 0) { missing.push(`${key} -> ${m.page}${m.sub ? `/${m.sub}` : ""} (${m.mark})`); continue; }
+  if (m.adv) {
+    const fold = html.indexOf('<details class="esec fold adv"');
+    if (fold < 0 || fold > at) missing.push(`${key}: not inside the Advanced fold (${m.mark})`);
+    else assert.ok(!/^<details class="esec fold adv"[^>]*\sopen/.test(html.slice(fold)), "the fold is closed by default");
+  }
 }
 assert.deepEqual(missing, [], "settings not found on their page");
+
+// The shared fold: summary text in all languages, and it keeps being open after a redraw once the user opened it.
+for (const l of ["de", "en", "ru"]) assert.ok(texts[l].advanced && texts[l].noBlur, `fold texts in ${l}`);
+{
+  const c = card("homebase", 1);
+  assert.ok(page(c, "look").includes(`<summary>${texts.de.advanced}</summary>`));
+  c._advOpen = { look: true };
+  assert.ok(/<details class="esec fold adv" data-adv="look" open>/.test(page(c, "look")), "open state is kept");
+  assert.ok(/data-setting="noBlur"[^>]*>/.test(page(c, "look")) && !/data-setting="noBlur"[^>]*checked/.test(page(c, "look")), "noBlur off by default");
+  c._info.settings.noBlur = true;
+  assert.ok(/data-setting="noBlur"[^>]*checked/.test(page(c, "look")), "noBlur follows the setting");
+  assert.equal(c._noBlur(), true);
+}
 
 // Pages hold nothing of other pages (one page = one section), the main list holds no setting at all.
 const list = page(card("homebase", 2), null);

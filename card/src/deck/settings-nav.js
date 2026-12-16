@@ -67,19 +67,20 @@ export function settingsChanged(snap, now) {
 
 // Where every setting of the inventory (plan/PLAN_Einstellungen_Struktur.md, section 1) lives now.
 // page: entry of the main list; sub: sub page of a room; mark: a string the rendered page holds (checked by the test);
+// adv: lives in the shared closed "Advanced" fold at the end of the page (<details class="esec fold adv">); firePage: on the Fire TV device page;
 // via: reached through another mode or window (unchanged, the page links to it); yaml: card YAML only, no row.
 export const SETTINGS_MAP = {
   // A Darstellung
   skin: { page: "look", mark: "data-skin" },
   roomSkins: { page: "look", mark: "data-roomonly", rooms: 2 },
   fillView: { page: "look", mark: 'data-setting="fillView"' },
-  noBlur: { yaml: "no_blur" },
+  noBlur: { page: "look", mark: 'data-setting="noBlur"', adv: true },
   colorIcons: { page: "look", mark: 'data-setting="colorIcons"' },
   tileStyle: { page: "look", mark: "data-tilestyle" },
   layout: { page: "look", mark: "data-layout" },
   activeStyle: { page: "look", mark: "data-activestyle" },
   keyStyle: { page: "look", mark: "data-keystyle" },
-  labels: { page: "look", mark: "data-labels" },
+  labels: { page: "look", mark: "data-labels", adv: true },
   glow: { page: "look", mark: "data-glow" },
   pebblePaint: { page: "look", mark: "data-pebblepaint", skin: "pebble" },
   pebbleFlaw: { page: "look", mark: "data-pebbleflaw", skin: "pebble" },
@@ -103,7 +104,7 @@ export const SETTINGS_MAP = {
   rememberView: { page: "behave", mark: "data-remview" },
   helpNames: { page: "behave", mark: 'data-setting="helpNames"' },
   helpManual: { page: "behave", mark: 'data-setting="helpManual"' },
-  volumeCap: { page: "behave", mark: "data-volcap" },
+  volumeCap: { page: "behave", mark: "data-volcap", adv: true },
   // C Hub -> Räume und Geräte > room
   names: { page: "rooms", sub: "disp", mark: "data-hubname" },
   hiddenHubs: { page: "rooms", sub: "disp", mark: "data-hubvis" },
@@ -121,7 +122,12 @@ export const SETTINGS_MAP = {
   links: { page: "rooms", sub: "acts", mark: "linkbox" },
   // E Netzwerksteuerung -> room > Netzwerkgeräte (device page E2 to E11 behind the cog of a linked device, unchanged)
   directDevices: { page: "rooms", sub: "dd", mark: "data-ddent" },
-  directSuggest: { page: "rooms", sub: "dd", mark: "data-ddsugon" },
+  directSuggest: { page: "rooms", sub: "dd", mark: "data-ddsugon", adv: true },
+  // Fire TV device page: model and way (E6), E8, E10 in "Advanced"; E11 (color keys) has no row of its own (set through the apps, kept as is)
+  fireModel: { page: "rooms", sub: "dd", mark: 'data-direct="model"', adv: true, firePage: true },
+  fireWay: { page: "rooms", sub: "dd", mark: 'data-direct="prefer"', adv: true, firePage: true },
+  fireOfflineLock: { page: "rooms", sub: "dd", mark: 'data-direct="offlock"', adv: true, firePage: true },
+  fireHideKeys: { page: "rooms", sub: "dd", mark: "data-hide-key", adv: true, firePage: true },
   direct: { page: "rooms", sub: "dd", mark: "data-ddpage", via: "device page" },
   // F, G Tasten und Aktionen (modes on the card)
   favorites: { page: "keys", mark: 'data-sgo="favs:dev"', via: "favs mode" },
@@ -135,7 +141,7 @@ export const SETTINGS_MAP = {
   actions: { page: "keys", mark: 'data-sgo="actions"', via: "actions mode" },
   // H Profile
   profiles: { page: "profiles", mark: "data-prof-name" },
-  assign: { page: "profiles", mark: "proflist" },
+  assign: { page: "profiles", mark: "data-prof-assign", adv: true },
   harmony_deck_profile: { page: "profiles", mark: "profnow", via: "profile window" },
   // K Sicherheit (security card, linked)
   security: { page: "security", mark: "secpage" },

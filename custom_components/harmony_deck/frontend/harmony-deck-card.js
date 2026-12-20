@@ -7904,6 +7904,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var P = 'ha-card[data-skin="pebble"]';
   var G2 = 'ha-card[data-skin="glass"]';
   var C2 = 'ha-card[data-skin="clay"]';
+  var PWR = ["pebble", "glass", "clay", "nixie", "radio"].map((k) => `ha-card[data-skin="${k}"]`).join(", ");
   var PEBBLE_DEFS = `<svg class="pebdefs" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
   <filter id="kiPaint" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="1.6" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="8" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -.8" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>
   <filter id="kiPaintS" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="5" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="1" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="2" seed="9" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 0 0 0 -.2" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>
@@ -8194,6 +8195,19 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P}:not(.pp-off) .bbtns .ib:nth-child(6) ha-icon { color: #c9a3ff; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
       ${P}.pp-b :is(.hubtabs button, .etabs button, .favkind button) span { background: linear-gradient(90deg, #c0392b, #d9822b 20%, #c9a21f 40%, #2f9e6f 60%, #2b78c9 80%, #8a4fc9); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: var(--kfl); }
       ${P}.pp-off :is(.hubtabs button, .etabs button, .favkind button) span { color: #4d5759; }
+
+      /* 0.40: power row without a heading (the symbol says it): switch and Toggle side by side, same height */
+      :is(${PWR}) .rpow .pwlab { display: none !important; }
+      :is(${PWR}) .rpow .pwrow { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 14px; padding: 2px 0; }
+      :is(${PWR}) .rpow .pwrow > .pwknob, :is(${PWR}) .rpow .pwrow > span.pwio { flex: 0 0 auto; grid-column: auto; justify-self: auto; }
+      :is(${PWR}) .rpow .pwrow .key.pwtg { flex: 0 0 auto; width: auto; min-width: 120px; min-height: 46px; height: 46px; flex-direction: row; gap: 8px; padding: 0 16px; margin: 0; }
+      :is(${PWR}) .block.rpow { padding-top: 0; padding-bottom: 0; min-height: 0; }
+      /* pebble: text and badges stay inside the stone (the oval ends are narrower than the box) */
+      ${P} .tile:not(.locked) { padding-left: 20px; padding-right: 20px; }
+      ${P} .tile:not(.locked) span { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
+      ${P} .hubtabs button { padding-left: 18px; padding-right: 24px; max-width: min(100%, 320px); }
+      ${P} .hubtabs button span:not(.fdot):not(.ico) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      ${P} .hubtabs button .fdot { right: 14px; }
 
       /* room bar: room for the shadows (the bar scrolls sideways and clips otherwise) */
       ${P} .hubtabs { padding: 6px 8px 18px; margin: -6px -8px -14px !important; }

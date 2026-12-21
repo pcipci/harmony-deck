@@ -35,6 +35,12 @@ def via(hass: HomeAssistant | None, entry_id: str, identifier: tuple[str, str]) 
     return {"via_device_id": parent.id} if parent else {}
 
 
+def info_kwargs(info: Any) -> dict[str, Any]:
+    """A DeviceInfo as plain keywords (new Home Assistant versions deprecate unpacking it with ``**``)."""
+    as_dict = getattr(info, "as_dict", None)
+    return dict(as_dict()) if callable(as_dict) else dict(info)
+
+
 def ensure_parent(hass: HomeAssistant, entry_id: str, info: dict[str, Any]) -> None:
     """Create the parent device first, so the devices below it can point to it by id."""
-    dr.async_get(hass).async_get_or_create(config_entry_id=entry_id, **info)
+    dr.async_get(hass).async_get_or_create(config_entry_id=entry_id, **info_kwargs(info))

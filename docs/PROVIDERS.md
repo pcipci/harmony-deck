@@ -99,23 +99,6 @@ breaks the info call.
 
 A view is `{entry_id, title, kind, host, host_override, has_token, enabled, login_required, version, status,
 last_error, same_host_as, match}`; `last_error` is only an error kind (`timeout`, `auth`, …).
-
-**Hand-over from another integration** (public, for Harmony Deck Extras 0.3 and newer, which used to keep NG tokens
-itself):
-
-```python
-from custom_components.harmony_deck.hubsettings import async_import_ng
-
-changed: int = async_import_ng(hass, {harmony_entry_id: {"token": "...", "host": "..."}})
-```
-
-A plain function (not a coroutine), to be called in the event loop. Keys are entry ids of Harmony config entries;
-`token` and `host` are both optional. Only non-empty values of existing Harmony entries are taken, and only where
-Harmony Deck has none yet: a token or address already set in Harmony Deck is never overwritten; an invalid address is
-skipped. The values are stored like `ng_set` does (`options["ng_hubs"]`). Returns the number of hubs whose settings
-changed; 0 when Harmony Deck's own entry does not exist or nothing was new. Nothing is logged and the values are not
-returned. The caller may delete its own copy afterwards.
-
 ## Registering a hub source
 
 The registry is a list in `hass.data["harmony_deck_sources"]`, independent of Harmony Deck's own data, so a source

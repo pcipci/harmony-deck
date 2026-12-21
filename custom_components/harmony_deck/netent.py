@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import directdev
 from .const import DOMAIN
-from .devinfo import find_device, via
+from .devinfo import find_device, info_kwargs, via
 from .direct_watch import watcher
 from .lock import lock_hubs
 
@@ -229,7 +229,7 @@ def _merge_adb(hass: HomeAssistant, entry: ConfigEntry, ents: er.EntityRegistry,
             continue
         hub, device = link
         target = devs.async_get_or_create(config_entry_id=entry.entry_id,
-                                          **network_device_info(entry.entry_id, hub, device, hubs.get(hub), hass))
+                                          **info_kwargs(network_device_info(entry.entry_id, hub, device, hubs.get(hub), hass)))
         for ent in er.async_entries_for_config_entry(ents, entry.entry_id):
             if ent.unique_id.startswith(f"{entry.entry_id}_adb_{adb_id}_") and ent.device_id != target.id:
                 ents.async_update_entity(ent.entity_id, device_id=target.id)

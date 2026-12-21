@@ -5,7 +5,6 @@
 ### Added
 - **Harmony NG hubs are read by Harmony Deck itself** (no add-on needed): inputs from the start sequence of each activity and key roles per activity. User settings still win. The token is only needed if the NG hub has a login; it is your own token, stored in Home Assistant, never shown again and never logged.
 - **Settings > Hub > room > Connection:** type, data source, status (ok, token missing, token rejected, wrong address, not reachable), token (set, change, delete), address and "check again". Status chips and password fields work in all skins.
-- `harmony_deck.hubsettings.async_import_ng()` for the hand-over of tokens from Harmony Deck Extras 0.3.
 
 ### Changed
 - **Skins with a power switch (Radio, Nixie, Glass, Pebble, Clay):** the power row of a device has no heading any more; switch and Toggle sit side by side at the same height.
@@ -24,6 +23,7 @@
 - **"Advanced" fold** (closed, same on every page) at the end of Appearance (block labels, new switch "Turn off blur" = `noBlur`, works without YAML), Behaviour (highest volume for actions), Network devices (suggestions), the Fire TV device page (model and way, offline locks activity, hide Fire keys) and Profiles (assign users).
 
 ### Fixed
+- Log warning of Home Assistant about unpacking `DeviceInfo` (stops working in 2027.12): devices are now registered from plain keywords.
 - **On/Off switch on a device page** (skins with a power knob, e.g. Knetmasse, Glas) was drawn "off" and then slid or flashed to "on" on every redraw; the one-shot animation now only runs on a press, an "on" switch is drawn on at once.
 
 ### Notes

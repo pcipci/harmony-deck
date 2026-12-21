@@ -116,7 +116,7 @@ Die Karten liefert die Integration selbst aus. Nichts muss nach `www` kopiert od
    ```
    Alle Hubs erscheinen als Reiter. Eine Aktivität antippen startet sie.
 2. In der Karte **ⓘ** antippen, dann **Einstellungen**, **Favoriten** oder **Aktionen**. Die Einstellungen sind eine Liste von Seiten (Darstellung, Bedienung, Räume und Geräte, Tasten und Aktionen, Profile); jede Seite beginnt mit einer kurzen Erklärung. Unten speichert **Übernehmen** und **Verwerfen** nimmt die Änderungen seit dem Öffnen zurück.
-3. Fire TV (optional): Einstellungen → **Netzwerksteuerung** → den `media_player` der Android-TV-Integration neben dem Fire TV wählen, das Zahnrad antippen, dann **Verbindung testen**.
+3. Fire TV (optional): Einstellungen → **Räume und Geräte** → Raum → **Netzwerkgeräte** → den `media_player` der Android-TV-Integration neben dem Fire TV wählen, das Zahnrad antippen, dann **Verbindung testen**.
 4. Sperre (optional): die Sicherheitskarte auf eine Seite nur für Erwachsene legen:
    ```yaml
    type: custom:harmony-deck-security

@@ -1067,8 +1067,8 @@
   "ddVolume": "Lautstärke {0} %",
   "ddVolDirect": "Lautstärke direkt setzen statt per IR",
   "ddVolDirectHint": "Der Schritt „Lautstärke (IR)“ setzt dann den Wert am Gerät, statt erst herunter und dann hochzuzählen.",
-  "devHint": "Es erscheinen nur Geräte, die unter Einstellungen → Netzwerksteuerung verbunden sind.",
-  "devNoDevices": "Noch kein Gerät verbunden. Das geht unter Einstellungen → Netzwerksteuerung.",
+  "devHint": "Es erscheinen nur Geräte, die unter Einstellungen → Räume und Geräte → Raum → Netzwerkgeräte verbunden sind.",
+  "devNoDevices": "Noch kein Gerät verbunden. Das geht unter Einstellungen → Räume und Geräte → Raum → Netzwerkgeräte.",
   "devOps": {
     "on": "Einschalten",
     "off": "Ausschalten",

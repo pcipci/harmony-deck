@@ -1067,8 +1067,8 @@
   "ddVolume": "volume {0} %",
   "ddVolDirect": "Set volume directly instead of via IR",
   "ddVolDirectHint": "The step \"Volume (IR)\" then sets the value on the device instead of counting down first and then up.",
-  "devHint": "Only devices linked under Settings → Network control appear here.",
-  "devNoDevices": "No device linked yet. Do that under Settings → Network control.",
+  "devHint": "Only devices linked under Settings → Rooms and devices → room → Network devices appear here.",
+  "devNoDevices": "No device linked yet. Do that under Settings → Rooms and devices → room → Network devices.",
   "devOps": {
     "on": "Switch on",
     "off": "Switch off",

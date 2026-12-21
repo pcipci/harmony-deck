@@ -117,7 +117,7 @@ The cards are served by the integration. You do not need to copy files to `www` 
    ```
    All hubs appear as tabs. Tap an activity to start it.
 2. Tap **ⓘ** in the card and then **Settings**, **Favorites** or **Actions**. Settings is a list of pages (Appearance, Behaviour, Rooms and devices, Keys and actions, Profiles); every page starts with a short explanation. At the bottom, **Keep** saves and **Discard** drops the changes since opening.
-3. Fire TV (optional): Settings → **Network control** → choose the `media_player` of the Android TV integration next to the Fire TV, tap the cog, then **Test connection**.
+3. Fire TV (optional): Settings → **Rooms and devices** → room → **Network devices** → choose the `media_player` of the Android TV integration next to the Fire TV, tap the cog, then **Test connection**.
 4. Lock (optional): add the security card on a page only adults use:
    ```yaml
    type: custom:harmony-deck-security

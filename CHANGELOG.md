@@ -8,6 +8,8 @@
 - `harmony_deck.hubsettings.async_import_ng()` for the hand-over of tokens from Harmony Deck Extras 0.3.
 
 ### Changed
+- **Skins with a power switch (Radio, Nixie, Glass, Pebble, Clay):** the power row of a device has no heading any more; switch and Toggle sit side by side at the same height.
+- **Pebble:** text and symbols stay inside the stones (device names wrap, room names are shortened), the room symbol sits on the stone without a round plate, and Profile and Full screen share one row in the menu.
 - Registered sources (Extras) are asked for Logitech hubs only; NG hubs use the built-in layer. `iot_class` is now `local_polling`.
 - **Settings are a list of pages instead of tabs:** Appearance, Behaviour, Rooms and devices, Keys and actions, Profiles; apart from them Security (administrators) and the footer row Info and diagnostics. Each row has an icon and one short line. Every page has the same head: back (one level up, nothing is discarded) and close (= Keep).
 - **Keep / Discard at the bottom of the list** replace Cancel and Done. Discard only appears when something changed since the settings were opened and asks once before it restores that state. Favourites, actions, info and profile management keep their own head; their back arrow leaves the page without discarding.

@@ -8208,6 +8208,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} .hubtabs button { padding-left: 18px; padding-right: 24px; max-width: min(100%, 320px); }
       ${P} .hubtabs button span:not(.fdot):not(.ico) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       ${P} .hubtabs button .fdot { right: 14px; }
+      /* the room symbol sits on the stone itself: no round plate, no ring */
+      ${P} :is(.hubtabs button, .hubtabs button.sel, .hubtabs.stonebox button, .hubpick) span.ico { background: none !important; box-shadow: none !important; border: 0 !important; filter: none !important; outline: none !important; }
+      ${P} :is(.hubtabs button, .hubpick) .ico::before, ${P} :is(.hubtabs button, .hubpick) .ico::after { box-shadow: none !important; border: 0 !important; }
+      ${P} .hubpick .stag, ${P} .hubtabs .stag { right: -2px; bottom: -2px; }
+      /* menu stones: room for the symbol inside the rounded ends; profile and full screen share one row */
+      ${P} .mentry { padding-left: 26px; padding-right: 22px; }
 
       /* room bar: room for the shadows (the bar scrolls sideways and clips otherwise) */
       ${P} .hubtabs { padding: 6px 8px 18px; margin: -6px -8px -14px !important; }
@@ -9411,7 +9417,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .hubpick { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; font-size: 0.95em; } .hubpick.on { box-shadow: inset 0 0 0 2px var(--hr-accent); }
       .hubpick .ico { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--hr-tile-bg); } .hubpick .ico ha-icon { --mdc-icon-size: 18px; } .hubpick.live .ico ha-icon { color: var(--hr-accent); }
       .hpn { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .hpn b, .hpn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hpn small { color: var(--hr-muted); font-size: 0.8em; }
-      .mentries.narrowonly { grid-template-columns: 1fr; }
+      .mentries.narrowonly { grid-template-columns: 1fr 1fr; } .mentries.narrowonly .mentry span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .win.shake { animation: winshake .4s ease; } @keyframes winshake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
       .mhints { display: grid; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); } .mhints:last-child { border: none; padding: 0; }
       .hint-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 10px; font-size: 0.85em; color: var(--hr-text); }

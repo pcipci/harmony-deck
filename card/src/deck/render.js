@@ -5,6 +5,7 @@ import { SKINS } from "../shared/skins.js";
 import { fmtText } from "../shared/i18n.js";
 import { hubIcon } from "../shared/hubs.js";
 import { pageHead } from "../shared/head.js";
+import { drawStyled } from "../shared/style-layers.js";
 
 export const renderMixin = {
   // Remember the scroll position of the page (and scrollable parents) so that a re-render does not jump to the top.
@@ -39,6 +40,8 @@ export const renderMixin = {
     const skin = this._skin();
     const vars = { ...(SKINS[skin] || {}), ...(this._config.skin_vars || {}) };
     if (this._noBlur()) vars["--hr-blur"] = "none";
+    const cols = Number(this._config.columns) || 3;
+    if (cols !== 3) vars["--hr-cols"] = cols;
     const varCss = Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(";");
     const hiddenHubs = new Set(this._settings().hiddenHubs || []);
     let vis = this._editMode === "settings" || this._config.entity ? hubs : hubs.filter((h) => !hiddenHubs.has(h.id));
@@ -55,11 +58,11 @@ export const renderMixin = {
     // Hold the card height while the markup is replaced, so the page does not shrink for a moment and the browser keeps the scroll position.
     const held = this.offsetHeight;
     if (held) this.style.minHeight = `${held}px`;
-    this.shadowRoot.innerHTML = `${this._style()}
+    drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
-      </ha-card>`;
+      </ha-card>`);
     this._bind();
     this._fitApply();
     if (held) requestAnimationFrame(() => requestAnimationFrame(() => { this.style.minHeight = ""; }));

@@ -42,7 +42,7 @@ export const SKINS = {
     "--hr-rocker-radius": "14px", "--hr-rk-radius": "8px", "--hr-seg-radius": "8px",
   },
   // Glas: dark acrylic plates that light from behind (function colours green / blue / red / amber), all corners square.
-  // The look itself is in skin-css-020.js; three light styles a/b/c are chosen with the class gl-a / gl-b / gl-c.
+  // The look itself is in skins/glass.js; three light styles a/b/c are chosen with the class gl-a / gl-b / gl-c.
   glass: {
     "--hr-text": "#e9f0f4", "--hr-muted": "#8fa3b2", "--hr-panel-sep": "rgba(255,255,255,.16)",
     "--hr-opt-bg": "#131a20", "color-scheme": "dark",
@@ -60,7 +60,7 @@ export const SKINS = {
     "--hr-key-shadow": "inset 0 -4px 0 rgba(0,0,0,.16), 0 4px 0 rgba(60,90,50,.28)",
   },
   // Kiesel (0.23): grey river stones on a dark water-teal ground. Light stones carry dark engraved lettering, the ground and the hollows light lettering.
-  // The look itself is in skin-css-023.js; painted names (setting pebblePaint) and background (pebbleBg) are classes pp-* / pb-*.
+  // The look itself is in skins/pebble.js; painted names (setting pebblePaint) and background (pebbleBg) are classes pp-* / pb-*.
   pebble: {
     "--hr-opt-bg": "#1c2426", "color-scheme": "dark",
     "--hr-tile-bg": "#b4babb",
@@ -94,7 +94,7 @@ export const SKINS = {
     "--hr-muted": "#5f6368",
     "--hr-card-bg": "#fff",
   },
-  // Terminal / Radio: colours here, shapes and effects in skin-css.js.
+  // Terminal / Radio: colours here, shapes and effects in skins/.
   terminal: {
     "--hr-card-bg": "#021a05", "--hr-tile-bg": "#04210a", "--hr-key-bg": "#062b0e", "--hr-panel-bg": "#031507", "--hr-accent": "#3dff6b", "--hr-on-accent": "#021a05",
     "--hr-text": "#3dff6b", "--hr-muted": "#1fa63f", "--hr-opt-bg": "#04210a", "--hr-select-bg": "#04210a", "color-scheme": "dark",

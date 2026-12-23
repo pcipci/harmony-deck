@@ -23,6 +23,7 @@
 ### Internal
 - One central list of hubs in the backend, prepared for further kinds of hubs. All entities, devices and stored settings keep their ids; nothing has to be set up again.
 - Hub data is collected in one module, skin options are defined once for both cards, unused code is gone.
+- One style file per skin; both cards load only the shared style and the skin shown instead of all skins, and a redraw no longer touches the style. The look is unchanged.
 - The card tests run with every check, with new guards for the parts the cards are put together from.
 
 ### Notes

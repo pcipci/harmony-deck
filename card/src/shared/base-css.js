@@ -1,13 +1,7 @@
-// Style sheet of the cards.
-import { SKIN_CSS } from "../shared/skin-css.js";
-import { SKIN_CSS_020 } from "../shared/skin-css-020.js";
-import { SKIN_CSS_023 } from "../shared/skin-css-023.js";
-import { SKIN_CSS_NEW } from "../shared/skin-css-new.js";
+// Style sheet shared by both cards and all skins. A rule for a single skin belongs into skins/<name>.js, never in here.
+// --hr-cols (number of columns) is set on ha-card by render.js when the card YAML asks for another number than 3.
 
-export const styleMixin = {
-  _style() {
-    const cols = Number(this._config.columns) || 3;
-    return `<style>
+export const BASE_CSS = `
       :host { --hr-accent: var(--primary-color); --hr-on-accent: var(--text-primary-color, #fff); --hr-text: var(--primary-text-color);
         --hr-muted: var(--secondary-text-color); --hr-tile-bg: var(--secondary-background-color); --hr-key-bg: var(--secondary-background-color);
         --hr-radius: 14px; --hr-tile-radius: 16px; --hr-panel-bg: transparent; --hr-danger: var(--error-color, #db4437); }
@@ -139,7 +133,7 @@ export const styleMixin = {
         background: var(--hr-accent); color: var(--hr-on-accent); }
       .helpall ha-icon { --mdc-icon-size: 20px; }
       .busy { animation: pulse 1.4s ease-in-out infinite; }
-      .grid { display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: 10px; }
+      .grid { display: grid; grid-template-columns: repeat(var(--hr-cols, 3), minmax(0, 1fr)); gap: 10px; }
       .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 80px; padding: 10px 6px;
         border: none; border-radius: var(--hr-tile-radius); cursor: pointer; font: inherit; color: var(--hr-text); background: var(--hr-tile-bg);
         transition: background 0.2s, color 0.2s, transform 0.1s; }
@@ -242,7 +236,6 @@ export const styleMixin = {
       .hubtabs button.off { opacity: 0.45; }
       .stripcap { display: none; }
       :host { --hr-fire: #ff9900; }
-      ha-card[data-skin="pebble"] { --hr-fire: #19b6c9; }
       .fdot { position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); color: var(--hr-fire); box-shadow: 0 0 0 1px var(--hr-card-bg, var(--card-background-color, #1e2126)); }
       .fdot ha-icon { --mdc-icon-size: 12px; width: 12px; height: 12px; filter: drop-shadow(0 0 3px var(--hr-fire)); }
       .fdot.f-unknown { color: var(--hr-muted); opacity: .75; } .fdot.f-unknown ha-icon { filter: none; }
@@ -314,10 +307,7 @@ export const styleMixin = {
       .stchip { --st-bg: #dfe3e8; --st-fg: #232a31; --st-bd: #aeb6bf; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; box-sizing: border-box; padding: 4px 12px 4px 8px; border-radius: 999px; font-size: 0.9em; font-weight: 600; line-height: 1.3; text-align: left; background: var(--st-bg) !important; color: var(--st-fg) !important; border: 1px solid var(--st-bd) !important; box-shadow: none !important; clip-path: none !important; background-image: none !important; filter: none !important; }
       .stchip ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--st-fg) !important; } .stchip > span { color: var(--st-fg) !important; text-shadow: none !important; min-width: 0; overflow-wrap: anywhere; }
       .stchip.st-ok { --st-bg: #bdf0cf; --st-fg: #0b3a1c; --st-bd: #4fae72; } .stchip.st-warn { --st-bg: #ffe2a6; --st-fg: #4a3000; --st-bd: #d9a22c; } .stchip.st-err { --st-bg: #ffc9c4; --st-fg: #5e0e08; --st-bd: #d9564b; }
-      /* the screen skins draw their own chips dark with a lit edge; the colours stay explicit so the text is readable on every plate */
-      :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip { --st-bg: #0d1210; --st-fg: #c4d2c9; --st-bd: #5d6b63; border-radius: 3px; }
-      :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-ok { --st-bg: #04220d; --st-fg: #6dffa0; --st-bd: #25b552; } :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-warn { --st-bg: #241800; --st-fg: #ffc857; --st-bd: #b07d0a; } :is(ha-card[data-skin="terminal"], ha-card[data-skin="thermal"], ha-card[data-skin="nostromo"], ha-card[data-skin="glass"]) .stchip.st-err { --st-bg: #2c0907; --st-fg: #ff9588; --st-bd: #c33f31; }
-      ha-card[data-skin="pebble"] .nrow > .nl { color: #5f4a20 !important; opacity: 1; } ha-card[data-skin="pebble"] .nrow > .nv, ha-card[data-skin="pebble"] .nrow > .nv > span:not(.stchip):not(.ehint) { color: #33260b !important; }
+
       @container (max-width: 519px) { .nrow { flex-direction: column; align-items: stretch; gap: 3px; } .nrow > .nl { flex: none; font-size: 0.85em; padding-top: 0; } .nrow > .nv { align-items: flex-start; text-align: left; } .nrow .nact { justify-content: flex-start; } }
       .hubrow > ha-icon { flex: none; --mdc-icon-size: 22px; color: inherit; opacity: .9; } .setrow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
       .edset > .phead { margin-bottom: -4px; } .setsec { padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--hr-text) 22%, transparent); }
@@ -626,7 +616,7 @@ export const styleMixin = {
       .infoedit { display: flex; align-items: center; justify-content: center; gap: 8px; border: none; cursor: pointer; font: inherit; margin-top: 8px; padding: 10px; border-radius: var(--hr-radius); background: var(--hr-key-bg); color: var(--hr-text); }
       .infoedit ha-icon { --mdc-icon-size: 20px; color: var(--hr-accent); }
       .devlayout { display: grid; gap: 14px; grid-template-columns: 1fr; }
-      .devlist { display: grid; grid-template-columns: repeat(${cols}, minmax(0, 1fr)); gap: 10px; align-content: start; }
+      .devlist { display: grid; grid-template-columns: repeat(var(--hr-cols, 3), minmax(0, 1fr)); gap: 10px; align-content: start; }
       .tile.dev { min-height: 84px; position: relative; } .tile.dev small { font-size: 0.68em; color: var(--hr-accent); text-align: center; line-height: 1.2; }
       .tile.dev.inuse::after { content: ""; position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--hr-accent); }
       .tile.dev.sel { outline: 2px solid var(--hr-accent); outline-offset: -2px; }
@@ -697,10 +687,4 @@ export const styleMixin = {
       ha-card.fadein { animation: hdfadein .25s ease; }
       @keyframes hdfadein { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { ha-card.fadein { animation: none; } }
-      ${SKIN_CSS}
-      ${SKIN_CSS_NEW}
-      ${SKIN_CSS_020}
-      ${SKIN_CSS_023}
-    </style>`;
-  },
-};
+`;

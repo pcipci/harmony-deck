@@ -63,7 +63,6 @@ import { sequencePanelMixin } from "./sequence-panel.js";
 import { settingsEditorMixin } from "./settings-editor.js";
 import { skinDecorMixin } from "./skin-decor.js";
 import { storeMixin } from "./store.js";
-import { styleMixin } from "./style.js";
 import { viewStateMixin } from "./viewstate.js";
 import { volSliderMixin } from "./volslider.js";
 
@@ -156,6 +155,6 @@ export class HarmonyDeckCard extends HTMLElement {
 }
 
 // The functions of the card live in one module per area; here they are attached to the class.
-for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
+for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin]) {
   Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
 }

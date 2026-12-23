@@ -2,6 +2,16 @@
 
 Every skin mock (and every real skin) must show the same elements, so skins stay comparable. A skin is only finished when all points are covered; gaps found in an audit go on the list for the next version.
 
+## Where the code of a skin lives
+
+- `card/src/shared/skins.js`: colours and corner sizes as `--hr-*` variables. A plain colour scheme needs nothing else.
+- `card/src/shared/skins/<name>.js`: everything that goes beyond colours, one file per skin, listed in `skins/index.js`. Every selector starts with `${S}` (`ha-card[data-skin="<name>"]`); rules for several skins at once do not exist, write them into each file. Selector lists that several skins use are in `skins/kit.js`.
+- `card/src/shared/base-css.js`: the style sheet all skins share. It never names a skin.
+- `card/src/shared/style-layers.js`: puts the style sheets into the card, in the order base, skin shown, security card. **Only the skin shown is loaded**, so a skin cannot use `@keyframes` or rules of another one.
+- `card/src/shared/skin-traits.js` (what the logic may ask for) and `card/src/deck/skin-decor.js` (extra markup).
+
+`card/test/skin-modularity.test.mjs` checks all of this. After moving or tidying rules, compare screenshots of all skins before and after.
+
 ## State rule (the same in every skin)
 
 Three levels for everything that can be selected or running: **rest**, **belongs to the running activity** (weak), **selected / shown** (bright). A pressed key is the strongest level and fades out after release. No special borders, dots or squares per element type: activity tiles, device tiles, room tabs and settings tabs follow the same rule. Logic only asks skin traits, never skin names.

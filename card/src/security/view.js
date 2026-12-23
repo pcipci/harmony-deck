@@ -9,7 +9,7 @@ import { hubIcon } from "../shared/hubs.js";
 import { esc } from "../shared/util.js";
 import { fmtText } from "../shared/i18n.js";
 import { securityStyle } from "./style.js";
-import { styleMixin } from "../deck/style.js";
+import { drawStyled } from "../shared/style-layers.js";
 
 const time = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); };
 const dayTime = (iso) => {
@@ -47,11 +47,11 @@ export const securityViewMixin = {
       : !sel ? `<p class="empty">${esc(t.sec.noHubs)}</p>`
       : this._hubHtml(sel, t);
     const keep = this._scrollKeep();
-    this.shadowRoot.innerHTML = `${styleMixin._style.call({ _config: {} })}${securityStyle}
+    drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._textLang || "")}" style="${esc(vars)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, d)} sec g-see ks-skin lay-narrow as-ring hl-auto">
         <div class="sechead"><ha-icon icon="mdi:shield-lock-outline"></ha-icon><b>${esc(this._config.title || t.sec.title)}</b>${sel && hubs.length < 2 ? `<span>${esc(sel.name)}</span>` : ""}</div>
         ${tabs}${body}
-      </ha-card>`;
+      </ha-card>`, securityStyle);
     this._bind();
     keep();
   },

@@ -1,6 +1,6 @@
-// Decoration of the effect skins (see shared/skin-css.js): glass reflection and torn band (terminal),
+// Decoration of the effect skins (see shared/skins/): glass reflection and torn band (terminal),
 // dial with magic eye (radio). The eye follows the volume of the running activity's device.
-import { PEBBLE_DEFS } from "../shared/skin-css-023.js";
+import { PEBBLE_DEFS } from "../shared/skins/pebble.js";
 import { segSvg } from "../shared/segfont.js";
 import { skinTrait } from "../shared/skin-traits.js";
 

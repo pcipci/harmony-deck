@@ -4345,22 +4345,22 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     // Switch to another room; with another skin there the card fades out and in.
     _hubGo(id) {
       const root = this.shadowRoot;
-      const go = () => {
+      const go = (fade) => {
         this._hubSel = id;
         try {
           localStorage.setItem("harmony_deck_last_hub", this._hubSel);
         } catch (e) {
         }
-        this._fadeIn = this._fadeIn || false;
+        this._fadeIn = !!fade;
         this._rerender();
+        this._fadeIn = false;
       };
       const card = root.querySelector("ha-card");
       const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (card && !reduce && id !== this._hubSel && this._skinFor(id) !== this._skin()) {
         card.style.transition = "opacity .15s ease";
         card.style.opacity = "0";
-        this._fadeIn = true;
-        setTimeout(go, 150);
+        setTimeout(() => go(true), 150);
       } else go();
     },
     _bindHubMenu(root) {
@@ -6488,7 +6488,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .actbtn { flex-direction: column; gap: 4px; min-height: 58px; } .actbtn span { font-size: 0.78em; text-align: center; }
       .actrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; } .actrow span { flex: 1; min-width: 0; } .actrow b { display: block; font-weight: 600; } .actrow small { display: block; color: var(--hr-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .actrow .key { width: 38px; height: 38px; flex: none; } .actrow.ask .key { width: auto; padding: 0 12px; }
       .actrow > .actopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; color: inherit; font: inherit; text-align: left; padding: 4px 0; cursor: pointer; } .actrow .chev { color: var(--hr-muted); }
-      .actrow.ask { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--hr-danger, #e55) 14%, transparent); } .key.warn { background: var(--hr-danger, #e55); color: #fff; }
+      .actrow.ask { flex-wrap: wrap; justify-content: flex-end; } .actrow.ask > span { flex: 1 1 100%; } .actrow.ask small { white-space: normal; } .actrow.ask { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--hr-danger, #e55) 14%, transparent); } .key.warn { background: var(--hr-danger, #e55); color: #fff; }
       
       .ddline { display: flex; align-items: center; gap: 8px; } .ddname { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 44%; min-width: 0; font-size: 0.8em; font-weight: 600; color: var(--hr-muted); } .ddname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ddslot { flex: none; width: 9px; } .ddslot.cog { width: 40px; } .ddline select { flex: 1 1 0; min-width: 0; min-height: 40px; }
       .ddsug { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--hr-muted); font-size: 0.85em; } .ddsugtx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6508,6 +6508,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .steplab { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: none; background: none; color: var(--hr-text); font: inherit; font-size: 0.9em; text-align: left; padding: 6px 2px; cursor: pointer; --mdc-icon-size: 18px; }
       .steplab span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .steplab .chev { color: var(--hr-muted); }
       .actmore { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; --mdc-icon-size: 16px; color: var(--hr-muted); cursor: pointer; background: color-mix(in srgb, var(--hr-text) 8%, transparent); z-index: 1; }
+      .acttile:has(> .actmore) .acttag { right: auto; left: 8px; top: 8px; } .actbtn .actmore ha-icon { display: block !important; --mdc-icon-size: 16px; }   /* the dot leaves the corner to the arrow; skins that hide tile symbols keep it */
       .seqpanel { display: flex; flex-direction: column; gap: 8px; }
       .seqhead { display: flex; align-items: center; gap: 8px; } .seqname { flex: 1; min-width: 0; display: flex; flex-direction: column; } .seqname b, .seqname small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .seqname small { color: var(--hr-muted); } .seqhead.error .seqname small { color: var(--hr-danger, #e55); }
       .seqstop { color: var(--hr-danger, #e55); }
@@ -6528,7 +6529,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .stepacts { display: flex; gap: 8px; padding-top: 10px; margin-top: 4px; border-top: 1px solid color-mix(in srgb, var(--divider-color, #888) 45%, transparent); } .stepacts .key { flex: 1; min-width: 0; } .stepacts .del { color: var(--hr-danger, #e55); }
       .pslide { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0; } .pval { border: none; background: none; color: var(--hr-text); font: inherit; font-size: 2em; font-weight: 700; cursor: pointer; text-align: center; padding: 2px 10px; border-radius: 10px; } .pvalin { width: 6em; background: var(--hr-card-bg, var(--card-background-color)); }
       .pbar { display: flex; align-items: center; gap: 8px; width: 100%; } .pbar input[type=range] { flex: 1; min-width: 0; accent-color: var(--hr-accent); } .pnudge { flex: none; border: none; border-radius: 10px; padding: 8px 10px; background: var(--hr-card-bg, var(--card-background-color)); color: var(--hr-text); font: inherit; font-size: 0.85em; cursor: pointer; }
-      .ptrack { flex: 1; min-width: 0; position: relative; padding-bottom: 1.3em; } .ptrack input { width: 100%; margin: 0; } .pends { position: absolute; left: 0; right: 0; bottom: 0; height: 1.2em; font-size: 0.7em; color: var(--hr-muted); } .pends span { position: absolute; transform: translateX(-50%); white-space: nowrap; } .pends span:last-child { transform: translateX(-100%); } .pends span:first-child { transform: none; }
+      .ptrack { flex: 1; min-width: 0; position: relative; padding-bottom: 1.3em; } .ptrack input { width: 100%; height: 36px; margin: -10px 0; background-color: transparent; } .pends { pointer-events: none; } .pends { position: absolute; left: 0; right: 0; bottom: 0; height: 1.2em; font-size: 0.7em; color: var(--hr-muted); } .pends span { position: absolute; transform: translateX(-50%); white-space: nowrap; } .pends span:last-child { transform: translateX(-100%); } .pends span:first-child { transform: none; }
       .stepbody { display: flex; flex-direction: column; gap: 8px; padding: 6px 10px 12px; border-top: 1px solid color-mix(in srgb, var(--divider-color, #888) 45%, transparent); }
       .stepbody > .ehint.err, .step > .ehint.err { padding: 0 10px 8px; }
       .ehint.err { color: var(--hr-danger, #e55); }
@@ -6602,7 +6603,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .pager { overflow: hidden; border-radius: var(--hr-tile-radius); }
       .pager .track { display: flex; align-items: flex-start; }
       .pager .pane { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 2px; }
-      .toprow { display: flex; align-items: center; gap: 8px; min-width: 0; } .toprow > .hubtabs, .toprow > .hub { flex: 1 1 auto; min-width: 0; } .toprow > .hubtabs { margin-bottom: 0; } .toprow > .bbtns { flex: none; }
+      .toprow { display: flex; align-items: center; gap: 8px; min-width: 0; } .toprow > .hubtabs, .toprow > .hub { flex: 1 1 auto; min-width: 0; } .toprow > .hubtabs { margin-bottom: 0; } .toprow > .hubtabs.wide button.sel { flex: 1 1 auto; min-width: 140px; } .toprow > .hubtabs.wide .ico { flex: none; } .toprow > .hubtabs.wide .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .toprow > .bbtns { flex: none; }
       .toprow .bbtns, .slimrow .bbtns { display: flex; align-items: center; gap: 2px; flex: none; } .bbtns .ib { width: 36px; height: 36px; } .bbtns .ib.subtle { width: 30px; } .bbtns .lockmark { margin: 0 4px; }
       .slimbar .sw.none { color: var(--hr-muted); text-align: left; } .slimbar .sw:first-child { text-align: left; }
       .bar { display: flex; align-items: flex-start; gap: 8px; padding: 6px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
@@ -6763,7 +6764,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .profchip ha-icon { --mdc-icon-size: 20px; flex: none; } .profchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85em; }
       .profchip select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
       .favkind { display: flex; gap: 6px; } .favkind button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; font: inherit; padding: 10px 12px; border-radius: 999px; background: var(--hr-tile-bg); color: var(--hr-muted); cursor: pointer; }
-      .favkind button { min-width: 0; padding: 10px 8px; gap: 6px; } .favkind button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .favkind button { min-width: 0; min-height: 42px; padding: 4px 8px; gap: 6px; } .favkind button span { min-width: 0; overflow: hidden; overflow-wrap: anywhere; hyphens: auto; line-height: 1.15; } .favkind button ha-icon { flex: none; }
       .favkind button.sel { background: var(--hr-accent); color: var(--hr-on-accent); } .favkind ha-icon { --mdc-icon-size: 20px; } .favkind { flex-wrap: wrap; } .favkind button { flex: 1 1 calc(50% - 6px); }
       @container (min-width: 520px) { .favkind button { flex: 1 1 0; } }
       .entpick { position: relative; min-width: 0; }
@@ -6811,7 +6812,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         background: var(--hr-panel-bg, var(--card-background-color, #262c33)); border: 1px solid var(--hr-muted); box-shadow: 0 6px 18px rgba(0,0,0,.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
       .kbar .ksel-name { font-size: 12px; color: var(--hr-muted); padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .kbar .krow { display: flex; gap: 6px; flex-wrap: wrap; } .kbar .kb { flex: 1 1 auto; min-width: 0; }
-      .kbar .mini.txt { flex: 1 1 auto; justify-content: center; } .kbar .mini.txt.ico { flex: 1 1 0; } .kbar .mini.txt.ico span { display: none; }
+      .kbar .mini.txt { flex: 1 1 auto; justify-content: center; } .kbar .mini.txt.ico { flex: 1 1 0; } .kbar .mini.txt.ico span { display: none; } .kbar .mini.txt.ico { padding: 4px 2px; } .kbar .mini.txt ha-icon { flex: none; }
       .kbar .mini.txt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .kbar .mini.txt.warn { color: var(--hr-danger, #e55); }
       .kbar .editdone, .kbar .editcancel { flex: 1 1 0; min-height: 44px; } .kbar .ksel-name small { opacity: .75; }
       .kbar { background-color: var(--hr-card-bg, #262c33) !important; } .kbar [hidden] { display: none !important; } .kbar .krev { flex: none; width: 36px; height: 36px; }
@@ -6850,6 +6851,20 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ha-card.hswipe[data-skin] .grid > *, ha-card.hswipe[data-skin] .cells.appcells > * { flex: 0 0 auto !important; grid-column: auto !important; min-width: 84px; scroll-snap-align: start; }
         ha-card.hswipe[data-skin] .grid .tile { flex-direction: column; min-height: 64px; padding: 8px 14px; } ha-card.hswipe[data-skin] .grid .tile span, ha-card.hswipe[data-skin] .cells.appcells b { white-space: nowrap; }
       }
+      /* Tap areas: small controls keep their look and get an invisible margin up to 36 px. --ty / --tx = how far it may reach, at most half
+         the gap to the neighbour, so that areas never overlap. Skins that cut a control (clip-path) have to give it real height instead. */
+      :where(.ib, .steplab, .pchip, .fchip:not(.lgd), .fitlink, .pnudge, .stepper button, .pbtn, .vhead, .dname.ksec, summary, .actbtns .key, .stepacts .key, .seqstop, .key.color) { position: relative; }
+      :is(.ib, .steplab, .pchip, .fchip:not(.lgd), .fitlink, .pnudge, .stepper button, .pbtn, .vhead, .dname.ksec, summary, .actbtns .key:enabled, .stepacts .key:enabled, .seqstop)::before { content: ""; position: absolute;
+        inset: clamp(-1 * var(--tt, var(--ty, 0px)), 50% - var(--th, 18px), 0px) clamp(-1 * var(--tx, 0px), 50% - 18px, 0px) clamp(-1 * var(--ty, 0px), 50% - 18px, 0px); }
+      .ib { --ty: 4px; --tx: 1px; } .firechip .ib, .ib.wclose { --ty: 6px; --tx: 6px; } .steplab, .vhead, .stepacts .key, .actbtns .key, .seqstop { --ty: 4px; }
+      .pchip, .fchip { --ty: 4px; --tx: 3px; } .pchips, .chipbox, .chks, .secdays { row-gap: 8px; } .fitlink { --ty: 10px; }
+      .pnudge { --ty: 3px; --tx: 4px; } .stepper button { --ty: 4px; --tx: 5px; flex: none; } .pbtn { --ty: 5px; } .pwknob .knob::before { content: ""; position: absolute; inset: min(0px, 50% - 18px); }
+      .dname.ksec { --th: 22px; --tt: 14px; --ty: 8px; } summary { --ty: 3px; } summary.dname { --tt: 10px; --ty: 8px; } summary.etitle { --th: 20px; --tt: 12px; --ty: 10px; } summary.infohead { --ty: 10px; }
+      .actmore::before { content: ""; position: absolute; inset: -3px -3px -13px -13px; }
+      :where(.key.cell, .sbtn, .mentry, .seclog, .secstate, .irow) { hyphens: auto; }
+      .hdev.go { padding: 4px 0; margin: -4px 0; }
+      .key.color:enabled:not(.locked)::before { content: ""; position: absolute; inset: min(0px, 50% - 18px) -5px; }
+      .editbox :is(select, input[type=text], input[type=number], input[type=search], input:not([type]), .psearch) { min-height: 36px; }
       ha-card.fadein { animation: hdfadein .25s ease; }
       @keyframes hdfadein { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { ha-card.fadein { animation: none; } }
@@ -6861,8 +6876,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var SEL = [".key.sel", ".mini.sel", ".tile.dev.sel", ".etabs button.sel", ".favkind button.sel", ".hubtabs button.sel .ico", ".seg .lab.a", ".chk:has(input:checked)", ".fchip:has(input:checked)", ".mini.txt.sel", ".pitem.on", ".profrow.act"];
   var PRIMARY = [".pbtn.pri", ".editdone:not(.warn)", ".profdlg .editrow button:last-child", ".helpall", ".addact"];
   var on = (base, list) => list.map((s) => `${base} ${s}`).join(", ");
-  var SURF = [".panel", ".infopanel", ".infoitem", ".infohead", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
-  var FIELD = ["select", "input[type=text]", "input[type=number]", "input[type=password]", "input:not([type])", ".psearch", ".entpick", ".picker", ".inp"];
+  var SURF = [".panel", ".infopanel", ".infoitem", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
+  var FIELD = ["select", "input[type=text]", "input[type=number]", "input[type=password]", "input:not([type])", "input[type=time]", ".psearch", ".kisearch", ".entpick", ".picker", ".inp"];
   var BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editdone", ".editcancel", ".profchip", ".infobtn", ".golink", ".nettab", ".hlink", ".fchip", ".kbchip", ".pchk", ".helpall", ".addact", ".chk", ".mini.txt", ".mentry", ".profrow", ".hubrow"];
 
   // src/shared/skins/clay.js
@@ -7062,7 +7077,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${on(S2, PRIMARY)} { --gc: var(--gl-green); --gi: #05261a; }
       ${S2} .hint-row.r { --gc: var(--gl-red); --gi: #fff; } ${S2} .hint-row.o { --gc: var(--gl-amber); --gi: #2a1700; } ${S2} .hint-row.b { --gc: var(--gl-blue); --gi: #fff; }
       /* the resting plate: dark, half transparent, light edge on top, light grey lettering; after a press the light fades out over a second */
-      ${onNot(S2, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".seg .lab", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ".infohead", ...BTN], ":not(.ghost):not(.svc)")} {
+      ${onNot(S2, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".seg .lab", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ...BTN], ":not(.ghost):not(.svc)")} {
         border: 1px solid rgba(255,255,255,.2) !important; border-top: 2px solid rgba(255,255,255,.55) !important; border-radius: 2px !important; background: ${SHEEN}, var(--gl-base) !important; color: var(--hr-text);
         box-shadow: 0 4px 8px rgba(0,0,0,.45) !important; transition: box-shadow 1s ease-out, text-shadow 1s ease-out, color 1s ease-out, border-color 1s ease-out; }
       ${S2} .key:not(.ghost):not(.svc), ${S2} .kk, ${S2} .pill, ${S2} .chip, ${S2} .d, ${S2} .actbtn, ${S2} .tile { color: var(--gl-rest); }
@@ -7174,6 +7189,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var css3 = `
       ${S3} input[type="text"], ${S3} input[type="search"], ${S3} input[type="number"], ${S3} input[type="password"], ${S3} textarea { background: #120a08; color: #f0d9a8; border: 1px solid #8a6a2a; border-radius: 10px; } ${S3} select option { background: #120a08; color: #f0d9a8; }
       ${S3} .editbox, ${S3} .egrp, ${S3} .erow { color: #f0d9a8; }
+      ${S3} .infoedit, ${S3} .infoedit * { color: #2a170a; text-shadow: none; }
       ${S3} .etabs button.sel { background: #ff9a3a; color: #1a0e06; }
       ${S3} .tile .lockic { display: inline-block !important; position: absolute; top: 8px; right: 10px; color: #c9a23c !important; filter: drop-shadow(0 0 3px rgba(255,150,30,.5)); }
       ${S3} .tile.locked { opacity: 1; filter: none; background: linear-gradient(180deg, #0a0605, #030201) !important; border-color: #5a5a5a; }
@@ -7218,7 +7234,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S3} .pwknob::before { content: ""; position: absolute; left: 15px; bottom: 0; width: 34px; height: 30px; z-index: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: radial-gradient(circle at 40% 35%, #f6e2a2, #a98530 70%, #5c4210); }
       ${S3} .pwknob::after { content: ""; position: absolute; right: 0; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: #5a0e06; box-shadow: 0 0 4px 1px rgba(150,20,10,.45); transition: background .2s, box-shadow .2s; pointer-events: none; }
       ${S3} .pwknob.on::after { background: #ff9a3a; box-shadow: 0 0 10px 3px #ff7a1a; }
-      ${S3} .pwknob .knob { position: absolute; left: 26px; bottom: 14px; z-index: 2; width: 12px; height: 32px; min-height: 0; padding: 0; border: none; border-radius: 0; background: linear-gradient(90deg, #666, #fafafa 50%, #666); clip-path: polygon(0 0, 100% 0, 72% 100%, 28% 100%); transform-origin: 50% 100%; transform: rotate(-30deg); transition: transform .18s ease; box-shadow: none; filter: none; }
+      ${S3} .pwknob .knob { position: absolute; left: 26px; bottom: 14px; z-index: 2; width: 12px; height: 32px; min-height: 0; padding: 0; border: none; border-radius: 0; background: none; transform-origin: 50% 100%; transform: rotate(-30deg); transition: transform .18s ease; box-shadow: none; filter: none; }
+      ${S3} .pwknob .knob::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #666, #fafafa 50%, #666); clip-path: polygon(0 0, 100% 0, 72% 100%, 28% 100%); }   /* own layer: a cut on the button would cut its tap area too */
       ${S3} .pwknob .knob ha-icon { display: none; } ${S3} .pwknob.on .knob { transform: rotate(30deg); }
       ${S3} .pwknob.pend::after { animation: nxpend .6s ease-in-out infinite alternate; }
       @keyframes nxpend { from { opacity: .35; } to { opacity: 1; } }
@@ -7288,7 +7305,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S4} .fdot.f-unknown ha-icon { color: currentColor !important; filter: none; }
       ${S4} .lockmark.on { color: #ffb000; filter: drop-shadow(0 0 3px #ff8a00); } ${S4} .lockmark.free { color: #c9a23c; }
       /* ---------- Nostromo: amber ship computer, no screen flicker (cursor, typing, afterglow instead) ---------- */
-      ${S4} { font-family: "Courier New", ui-monospace, monospace; letter-spacing: .03em; border: 3px solid #5a3a00; border-radius: 6px; background-image: radial-gradient(ellipse at center, rgba(255,176,0,.06), transparent 75%); position: relative; overflow: hidden; --hr-fire: #ffb000; --hr-danger: #ffb000; }
+      ${S4} { font-family: "Courier New", ui-monospace, monospace; letter-spacing: .03em; border: 3px solid #5a3a00; border-radius: 6px; background-image: radial-gradient(ellipse at center, rgba(255,176,0,.06), transparent 75%); position: relative; overflow: hidden; overflow: clip; --hr-fire: #ffb000; --hr-danger: #ffb000; }
       ${S4}::after { content: ""; position: absolute; left: 0; right: 0; top: -20%; height: 24px; pointer-events: none; z-index: 6; background: linear-gradient(180deg, transparent, rgba(255,176,0,.035), transparent); animation: nxrefresh 9s linear infinite; }
       ${S4} * { text-shadow: 0 0 5px rgba(255,176,0,.45); }
       ${S4} ha-icon { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); }
@@ -7296,7 +7313,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S4} .key { background: linear-gradient(#2a1b00, #120a00); box-shadow: 0 2px 0 #3a2600, 0 3px 4px #000; transition: transform .1s, box-shadow .1s; }
       ${S4} .key.sel:not(.mute), ${S4} .key.on:not(.mute), ${S4} .key.muted, ${S4} .ic-row.on, ${S4} .appcell.svc.on, ${S4} .key.lit, ${S4} .key:active { background: #0d0700 !important; border-color: #ffb000; color: #ffc840; transform: translateY(2px); box-shadow: inset 0 2px 6px #000, 0 0 8px rgba(255,176,0,.5); }
       ${S4} .appcell.svc { --c: #120a00 !important; --fg: #ffb000 !important; border: 1px solid #7a5200; }
-      ${S4} .grid { grid-template-columns: 1fr !important; gap: 4px !important; }
+      ${S4} .grid { grid-template-columns: 1fr !important; gap: 4px !important; } ${S4} .grid > * { grid-column: auto !important; }   /* one column: a span would open new ones */
+      ${S4} .grid > .tile:not(.off) > span { text-align: left; }
       ${S4} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 8px 12px; min-height: 40px; text-align: left; }
       ${S4} .tile:not(.dev):not(.off)::before { content: ">"; color: #a06a00; }
       ${S4} .tile.on, ${S4} .tile.going { background: #ffb000; color: #1a0f00; box-shadow: 0 0 12px rgba(255,176,0,.45); text-shadow: none; }
@@ -7320,6 +7338,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S4} .hubtabs button.sel .ico { background: #1a0f00; box-shadow: 0 0 0 1px #1a0f00; }
       /* amber fills always carry dark ink, icons included (the generic amber icon rule would make them invisible) */
       ${S4} .favkind button.sel, ${S4} .favkind button.sel *, ${S4} .editdone, ${S4} .editdone *, ${S4} .hint-row button, ${S4} .hint-row button *, ${S4} .helpall, ${S4} .helpall *, ${S4} .pbtn.pri, ${S4} .pbtn.pri *, ${S4} .seg .lab.a, ${S4} .seg .lab.a * { color: #1a0f00 !important; text-shadow: none; filter: none; }
+      ${S4} :is(.fchip input:checked + span, .pchip.sel, .mini.txt.sel, .etabs button.sel, .vseg button.sel) ha-icon { color: #1a0f00 !important; filter: none; }
       ${S4} .editdone, ${S4} .hint-row button, ${S4} .helpall, ${S4} .pbtn.pri { background: #ffb000; border-color: #ffb000; }
       @keyframes nxcur { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
       @keyframes nxtype { from { max-width: 0; } to { max-width: 30ch; } }
@@ -7482,6 +7501,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S5} .kbsw button { color: var(--sandtx); } ${S5} .kbsw button.sel { color: #0f5a57; background: rgba(40,170,160,.3); }
       ${on(S5, FIELD)} { border: none !important; border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px !important; color: var(--sandtx) !important;
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 4px 7px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
+      /* arrow and dot of an action sit on the stone, not in the corner it does not have */
+      ${S5} .acttile .actmore { top: 20px; right: 15px; } ${S5} .acttile .acttag { top: 28px; right: 22px; } ${S5} .acttile:has(> .actmore) .acttag { right: auto; left: 22px; }
+      /* small plates in the sand carry brown lettering: light sand instead of the water colour */
+      ${S5} :is(.stepno, .pchip:not(.sel), .pnudge, .stepper button, .secwin, .vseg, .pvalin) { background: #ddcb9b; color: #4a3616; } ${S5} .secwin label { color: #5e4620; } ${S5} input[type=time] { color-scheme: light; }
       ${S5} select option, ${S5} select optgroup { background: #e6d5a8; color: #5e4620; }
       ${on(S5, PBTN)} { border: none !important; border-radius: var(--pr, 52% 48% 54% 46% / 56% 50% 50% 44%) !important; color: #2b3032; text-shadow: 0 1px 0 rgba(255,255,255,.45);
         background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4) !important;
@@ -7798,7 +7821,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* round typewriter keys on the keyboard */
       ${S6} .kbrow .key, ${S6} .kbarr .key, ${S6} .kbud .key { border-radius: 999px; border: 3px solid #8f8f8f; background: radial-gradient(circle at 35% 28%, #fffaf0, #d9cba5 70%); box-shadow: 0 0 0 2px #2a170a, 0 4px 0 #3b2a14, 0 6px 8px rgba(0,0,0,.5); min-height: 38px; }
       /* readable text on the light brass-cream surfaces: buttons of the editors, favourites and the small buttons */
-      ${S6} .mini, ${S6} .editdone, ${S6} button.txt, ${S6} .egrp button:not(.tile):not(.key):not(.sel) { color: #2a170a; }
+      ${S6} .mini, ${S6} .editdone, ${S6} button.txt, ${S6} .egrp button:not(.tile):not(.key):not(.sel):not(.iconbtn) { color: #2a170a; }
       ${S6} .mini:not(.txt) ha-icon, ${S6} .mini.txt ha-icon { color: inherit; }
       ${S6} .key.isfav, ${S6} .editmark { color: #2a170a; }
       ${S6} .mini.ic, ${S6} .mini.txt { background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; border: 2px solid #c8a24a; box-shadow: 0 3px 0 #6b4a1a; text-shadow: none; }
@@ -7888,7 +7911,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S7} .stchip.st-ok { --st-bg: #04220d; --st-fg: #6dffa0; --st-bd: #25b552; } ${S7} .stchip.st-warn { --st-bg: #241800; --st-fg: #ffc857; --st-bd: #b07d0a; } ${S7} .stchip.st-err { --st-bg: #2c0907; --st-fg: #ff9588; --st-bd: #c33f31; }
       ${S7} .skin-glare, ${S7} .skin-tear { display: none; }
       /* Terminal: phosphor glass with scanlines, snow, a rolling bar, now and then a flicker */
-      ${S7} { position: relative; overflow: hidden; font-family: "Courier New", ui-monospace, monospace; border-radius: 44px / 36px; border: 12px solid #101510;
+      ${S7} { position: relative; overflow: hidden; overflow: clip; font-family: "Courier New", ui-monospace, monospace; border-radius: 44px / 36px; border: 12px solid #101510;
         background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.30) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, rgba(61,255,107,.10), transparent 70%);
         box-shadow: inset 0 0 70px 14px rgba(0,0,0,.6), inset 0 0 0 2px #1fa63f, 0 0 0 3px #2a3a2a; animation: skflick 6s infinite steps(1); }
       ${S7}::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 90px; pointer-events: none; z-index: 5;
@@ -7911,7 +7934,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S7} .dpad .key { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
       ${S7} .dpad .key.ok, ${S7} .dpad [data-cmd*="Ok"] { clip-path: none; border: 2px solid #3dff6b; box-shadow: 0 0 16px rgba(61,255,107,.6); }
       /* activities as list lines, the running one inverted */
-      ${S7} .grid { grid-template-columns: 1fr !important; gap: 4px !important; }
+      ${S7} .grid { grid-template-columns: 1fr !important; gap: 4px !important; } ${S7} .grid > * { grid-column: auto !important; }   /* one column: a span would open new ones */
+      ${S7} .grid > .tile:not(.off) > span { text-align: left; }
       ${S7} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; min-height: 44px; }
       ${S7} .tile:not(.dev)::before { content: ">"; color: #1fa63f; margin-right: 2px; }
       ${S7} .tile.on, ${S7} .tile.dev.sel, ${S7} .actbtn.acton, ${S7} .key.sel, ${S7} .mini.sel { background: #3dff6b; color: #021a05; text-shadow: none; box-shadow: 0 0 14px rgba(61,255,107,.55); outline: none; }
@@ -8015,12 +8039,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var BLO = "radial-gradient(ellipse calc(var(--bw) * .85) calc(var(--bh) * .85) at var(--bx) var(--by), #ff8a2a 0%, #f0c02a 34%, #58d070 62%, #1a9aa8 86%, transparent 100%)";
   var BLP = "radial-gradient(ellipse 60% 85% at 50% 55%, #ffd23a 0%, #ff7a1c 42%, #ff3a2a 70%, transparent 100%)";
   var BASE = "linear-gradient(135deg, rgba(13,10,58,.92), rgba(10,7,36,.94))";
+  var INK = "0 0 1px #0a0724, 0 0 2px #0a0724, 0 0 3px #0a0724, 0 0 5px #0a0724, 0 0 7px #0a0724";
   var DOTBOX = "content: ''; position: absolute; left: 0; top: -1px; width: 56px; height: 52px; background-size: 28px 26px; background-repeat: no-repeat; background-position: 14px 13px; pointer-events: none; transform: scale(.55); transform-origin: 0 0;";
   var css8 = `
       ${S8} .stchip { --st-bg: #0d1210; --st-fg: #c4d2c9; --st-bd: #5d6b63; border-radius: 3px; }
       ${S8} .stchip.st-ok { --st-bg: #04220d; --st-fg: #6dffa0; --st-bd: #25b552; } ${S8} .stchip.st-warn { --st-bg: #241800; --st-fg: #ffc857; --st-bd: #b07d0a; } ${S8} .stchip.st-err { --st-bg: #2c0907; --st-fg: #ff9588; --st-bd: #c33f31; }
       /* ---------- Wärmebild: violet-blue night, heat colours, segment letters ---------- */
-      ${S8} { font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif; letter-spacing: .04em; position: relative; overflow: hidden; border-radius: 10px 26px 10px 26px;
+      ${S8} { font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif; letter-spacing: .04em; position: relative; overflow: hidden; overflow: clip; border-radius: 10px 26px 10px 26px;
         background-color: #0a0724; background-image: radial-gradient(ellipse 70% 45% at 20% 22%, rgba(255,40,20,.85), rgba(255,210,20,.75) 30%, rgba(25,210,110,.6) 55%, rgba(25,90,255,.45) 78%, transparent 100%), radial-gradient(ellipse 60% 40% at 85% 62%, rgba(255,150,20,.7), rgba(40,220,120,.55) 50%, rgba(30,70,230,.45) 80%, transparent 100%), radial-gradient(ellipse 60% 30% at 30% 92%, rgba(255,60,40,.55), rgba(255,200,30,.4) 45%, transparent 100%); --hr-fire: #ff3a2a; --hr-danger: #ff3a2a; }
       ${S8} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
       ${S8} .esub, ${S8} .etitle, ${S8} .sub, ${S8} .blabel, ${S8} .dname, ${S8} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
@@ -8028,13 +8053,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S8} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
       ${S8} .tile ha-icon, ${S8} .tile.dev ha-icon { color: #6fd0c0 !important; }
       ${S8} .tile:not(.off) ha-icon { display: none; }
+      ${S8} .grid .acttile:has(> .actmore) { padding-top: 26px; }   /* no symbol above the name: keep it clear of the arrow */
       /* heat spot (one soft blob per area, shape and place vary from element to element) */
       ${S8} .tile, ${S8} .key, ${S8} .mini, ${S8} .appcell { --bx: 38%; --by: 56%; --bw: 46%; --bh: 64%; --sx: 22%; --sy: -14%; }
       ${S8} :is(.tile, .key, .mini, .appcell):nth-child(4n+2) { --bx: 62%; --by: 46%; --bw: 44%; --bh: 70%; --sx: -18%; --sy: 16%; }
       ${S8} :is(.tile, .key, .mini, .appcell):nth-child(4n+3) { --bx: 48%; --by: 62%; --bw: 52%; --bh: 60%; --sx: 20%; --sy: -10%; }
       ${S8} :is(.tile, .key, .mini, .appcell):nth-child(4n) { --bx: 30%; --by: 44%; --bw: 42%; --bh: 72%; --sx: 24%; --sy: 14%; }
       ${S8} .tile.dev.inuse, ${S8} .tile.on, ${S8} .tile.going { border-color: #4a3a90; color: #fff; background: ${BL}, ${BASE}; box-shadow: none; }
-      ${S8} .tile.dev.inuse *, ${S8} .tile.on *, ${S8} .tile.going *, ${S8} .tile.dev.sel * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${S8} .tile.dev.inuse *, ${S8} .tile.on *, ${S8} .tile.going *, ${S8} .tile.dev.sel * { color: #fff !important; text-shadow: ${INK}; }
+      ${S8} :is(.tile.dev.inuse, .tile.on, .tile.going, .tile.dev.sel, .key.sel, .key.on) .segtxt { filter: drop-shadow(0 0 1.5px #0a0724) drop-shadow(0 0 2px #0a0724) drop-shadow(0 0 3px #0a0724); }
       ${S8} .tile.dev.sel:not(.inuse) { border-color: #7a6ad0; color: #fff; background: ${BLO}, ${BASE}; box-shadow: none; }
       /* heat dots: one = belongs to the running activity, three = shown (selected); dots that are not lit stay invisible, the three fly in from outside */
       ${S8} .tile.dev.inuse::after { display: none; }
@@ -8047,13 +8074,17 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S8} .tile .lockic { color: #5a3fb0 !important; } ${S8} .tile.offline .lockic { color: #4a62c8 !important; }
       ${S8} .key { background: #0d0a3a; border-color: #5b3fd0; border-radius: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); color: #6fd0c0; }
       ${S8} .key ha-icon { color: #6fd0c0 !important; }
+      /* the slanted cut would also cut off the tap area: the colour keys keep a strip above and below, small text keys are 36 px high */
+      ${S8} .key.color:enabled:not(.locked) { clip-path: polygon(-5px -14px, calc(100% + 5px) -14px, calc(100% + 5px) 0, 100% 0, calc(100% - 7px) 100%, calc(100% + 5px) 100%, calc(100% + 5px) calc(100% + 14px), -5px calc(100% + 14px), -5px 100%, 0 100%, 7px 0, -5px 0); }
+      ${S8} :is(.actbtns .key, .stepacts .key, .seqstop) { min-height: 36px; }
       /* keys that carry a text label show only the segment text; icon-only keys (arrows, volume, transport) keep the icon */
-      ${S8} .key:not(.ic):has(span[data-segtxt]) ha-icon { display: none; }
+      ${S8} .key:not(.ic):has(span[data-segtxt]) ha-icon:not(.star) { display: none; }
+      ${S8} .cell .star.eye { color: #b9a8ff !important; } ${S8} .cell.hid .star.eye { color: #ff5a4a !important; }
       /* keyboard keys: icon keys keep their icon (the small label is hidden on narrow screens), held modifiers light up like any active key, narrow keys leave room for the slanted corners */
-      ${S8} .kk.isfav.shiftkey, ${S8} .kk.shiftkey.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; } ${S8} .kk.isfav.shiftkey *, ${S8} .kk.shiftkey.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${S8} .kk.isfav.shiftkey, ${S8} .kk.shiftkey.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; } ${S8} .kk.isfav.shiftkey *, ${S8} .kk.shiftkey.on * { color: #fff !important; text-shadow: ${INK}; }
       ${S8} .kbrow .kk span[data-segtxt] svg { max-width: 80%; }
       ${S8} .key.sel:not(.mute), ${S8} .key.on:not(.mute), ${S8} .key.muted, ${S8} .appcell.svc.on, ${S8} .ic-row.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; }
-      ${S8} .key.sel *, ${S8} .key.on *, ${S8} .key.muted *, ${S8} .appcell.svc.on *, ${S8} .ic-row.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${S8} .key.sel *, ${S8} .key.on *, ${S8} .key.muted *, ${S8} .appcell.svc.on *, ${S8} .ic-row.on * { color: #fff !important; text-shadow: ${INK}; }
       /* press feedback: a pressed key lights up with a hot heat spot that then shrinks and cools down slowly (to green and teal), like residual heat */
       ${S8} .key, ${S8} .mini, ${S8} .tile { position: relative; isolation: isolate; }
       ${S8} .key::after, ${S8} .mini::after, ${S8} .tile::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: ${BLP}; opacity: 0; transform: scale(.55); filter: hue-rotate(95deg); transition: opacity 1.8s ease-out, transform 1.8s ease-out, filter 1.8s ease-out; }
@@ -8078,6 +8109,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S8} .sw:has(> input) input:checked + i::after { background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; }
       ${S8} .hmenu { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; }
       ${S8} select, ${S8} .profchip { background-color: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; color: #6fd0c0; }
+      ${S8} .hubtabs.wide button.sel .rn { display: flex; align-items: center; gap: 6px; } ${S8} .hubtabs.wide button.sel .rn2 { flex: 0 1 auto; min-width: 0; }
       ${S8} .hubtabs button.sel { background: linear-gradient(90deg, #6a1fb0, #ff3a2a); color: #fff; border-color: transparent; } ${S8} .hubtabs button { color: #6fd0c0; }
       /* settings: every field follows the skin (closed dropdown, its list where the browser allows, text fields, labels) */
       ${S8} input[type="text"], ${S8} input[type="search"], ${S8} input[type="number"], ${S8} input[type="password"], ${S8} textarea { background: #0a0724; color: #6fd0c0; border: 1px solid #5b3fd0; border-radius: 0; } ${S8} select option { background: #0a0724; color: #6fd0c0; }
@@ -8087,8 +8119,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @keyframes thlock { 0% { background: ${tri(1)}; } 33% { background: ${tri(2)}; } 66%, 100% { background: ${tri(3)}; } }
       /* angular skins: chips have the corners of their keys, not pills */
       ${S8}.sec :is(.fchip, .fchip span, .favkind button, .pbtn) { border-radius: 0 !important; }
-      ${S8}.sec .fchip input:checked + span { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; box-shadow: inset 0 0 0 1px #4a3a90; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
-      ${S8}.sec .favkind button.sel { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; } ${S8}.sec .favkind button.sel * { color: #fff !important; }
+      ${S8}.sec .fchip input:checked + span { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; box-shadow: inset 0 0 0 1px #4a3a90; text-shadow: ${INK}; }
+      ${S8}.sec .favkind button.sel { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; text-shadow: ${INK}; } ${S8}.sec .favkind button.sel * { color: #fff !important; }
       ${S8}.sec .fchip span { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); padding-left: 12px; padding-right: 12px; }
       /* hint bubbles (locked / unavailable / hold): each skin brings its own plate */
       ${S8} .tile > .hintbub { left: 10px; right: 10px; }
@@ -8105,6 +8137,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @media (prefers-reduced-motion: reduce) { ${S8} *, ${S8} *::before, ${S8} *::after { animation: none !important; transition: none !important; } }
       /* ---------- Thermal: the edit header sits on a dark plate so the lettering is readable on the heat gradient ---------- */
       ${S8} .edittool { background: #0a0614; border-radius: 3px; padding: 8px; }
+      ${S8} :is(.favhint, .fithint) { background: rgba(10,6,20,.86); border-radius: 3px; padding: 8px 12px; }
       /* ---------- Fire TV badge (0.22): no plate, no frame, just the symbol in the skin's colour with a glow, laid over the original ---------- */
       ${S8} .fdot { background: transparent !important; box-shadow: none !important; outline: none !important; border: 0 !important; clip-path: none !important; border-radius: 50% !important; width: 16px; height: 16px; }
       ${S8} .fdot ha-icon { --mdc-icon-size: 14px; width: 14px; height: 14px; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.95)) drop-shadow(0 0 3px var(--fdc)); }
@@ -10344,8 +10377,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   .sec .favkind button { background: var(--hr-card-bg, var(--card-background-color)); } .sec .favkind button.sel { background: var(--hr-accent); color: var(--hr-on-accent); } .sec .favkind button[disabled] { cursor: default; }
   .secnow { display: flex; align-items: center; gap: 8px; font-size: 0.9em; } .secnow ha-icon { --mdc-icon-size: 20px; color: var(--hr-fire, var(--hr-accent)); flex: none; }
   .secwin { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--hr-card-bg, var(--card-background-color)); }
-  .secdays { display: flex; flex-wrap: wrap; gap: 4px; } .secdays .fchip span { background: var(--hr-tile-bg); padding: 6px 9px; }
-  .sectimes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .sectimes label { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--hr-muted); flex: 1 1 110px; min-width: 0; } .sectimes input { flex: 1; width: 100%; }
+  .secdays { display: flex; flex-wrap: wrap; gap: 8px 4px; } .secdays .fchip { --tx: 2px; } .secdays .fchip span { background: var(--hr-tile-bg); padding: 6px 9px; }
+  .sectimes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .sectimes label { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--hr-muted); flex: 1 1 110px; min-width: min-content; } .sectimes input { flex: 1; width: 100%; min-width: 6.3em; }
   .sectimes .pbtn { flex: none; }
   .seclegend .lc { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--hr-card-bg, var(--card-background-color)); } .seclegend .lc.off { opacity: .6; }
   .sectest { margin-top: 8px; } .sectest.warn { color: var(--hr-danger); }
@@ -10356,7 +10389,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   .seclog.sep { color: var(--hr-muted); font-size: 0.8em; text-transform: uppercase; letter-spacing: .05em; } .seclog.sep.k-on { color: var(--hr-danger); } .seclog.sep.k-on ha-icon { color: var(--hr-danger); }
   .seclog.k-fire ha-icon, .seclog.k-hub ha-icon { color: var(--hr-text); }
   .secnow code, .secpkg code { font-size: 0.85em; overflow-wrap: anywhere; min-width: 0; }
-  .secpkgs { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; } .secpkg { display: flex; align-items: center; gap: 8px; padding: 3px 0; } .secpkg[hidden] { display: none; } .secpkg code { flex: 1; } .secpkg .pbtn { min-height: 28px; padding: 0 8px; flex: none; }
+  .secpkgs { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; } .secpkg { display: flex; align-items: center; gap: 8px; padding: 4px 0; } .secpkg[hidden] { display: none; } .secpkg code { flex: 1; } .secpkg .pbtn { min-height: 28px; padding: 0 8px; flex: none; }
   .secsearch { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-card-bg, var(--card-background-color))); color: var(--hr-text); border: 1px solid var(--divider-color, #444); width: 100%; box-sizing: border-box; }
   .secnow .secpkg { flex: 1; min-width: 0; }
 `;

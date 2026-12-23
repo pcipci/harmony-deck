@@ -40,7 +40,8 @@ jobs:
           node-version: "22"
       - run: npm ci
         working-directory: card
-      - run: npm run check
+      - name: Lint, card tests, build
+        run: npm run check
         working-directory: card
       - name: Bundle is built from the current sources
         run: git diff --exit-code -- custom_components/harmony_deck/frontend/harmony-deck-card.js

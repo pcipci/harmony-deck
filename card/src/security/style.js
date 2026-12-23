@@ -24,7 +24,7 @@ export const securityStyle = `
   .secnow { display: flex; align-items: center; gap: 8px; font-size: 0.9em; } .secnow ha-icon { --mdc-icon-size: 20px; color: var(--hr-fire, var(--hr-accent)); flex: none; }
   .secwin { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--hr-card-bg, var(--card-background-color)); }
   .secdays { display: flex; flex-wrap: wrap; gap: 8px 4px; } .secdays .fchip { --tx: 2px; } .secdays .fchip span { background: var(--hr-tile-bg); padding: 6px 9px; }
-  .sectimes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .sectimes label { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--hr-muted); flex: 1 1 110px; min-width: min-content; } .sectimes input { flex: 1; width: 100%; min-width: 7em; }
+  .sectimes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .sectimes label { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--hr-muted); flex: 1 1 110px; min-width: min-content; } .sectimes input { flex: 1; width: 100%; min-width: 6.3em; }
   .sectimes .pbtn { flex: none; }
   .seclegend .lc { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--hr-card-bg, var(--card-background-color)); } .seclegend .lc.off { opacity: .6; }
   .sectest { margin-top: 8px; } .sectest.warn { color: var(--hr-danger); }

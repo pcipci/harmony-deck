@@ -17,7 +17,7 @@ export const css = `
       ${S} .stchip { --st-bg: #0d1210; --st-fg: #c4d2c9; --st-bd: #5d6b63; border-radius: 3px; }
       ${S} .stchip.st-ok { --st-bg: #04220d; --st-fg: #6dffa0; --st-bd: #25b552; } ${S} .stchip.st-warn { --st-bg: #241800; --st-fg: #ffc857; --st-bd: #b07d0a; } ${S} .stchip.st-err { --st-bg: #2c0907; --st-fg: #ff9588; --st-bd: #c33f31; }
       /* ---------- Wärmebild: violet-blue night, heat colours, segment letters ---------- */
-      ${S} { font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif; letter-spacing: .04em; position: relative; overflow: hidden; border-radius: 10px 26px 10px 26px;
+      ${S} { font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif; letter-spacing: .04em; position: relative; overflow: hidden; overflow: clip; border-radius: 10px 26px 10px 26px;
         background-color: #0a0724; background-image: radial-gradient(ellipse 70% 45% at 20% 22%, rgba(255,40,20,.85), rgba(255,210,20,.75) 30%, rgba(25,210,110,.6) 55%, rgba(25,90,255,.45) 78%, transparent 100%), radial-gradient(ellipse 60% 40% at 85% 62%, rgba(255,150,20,.7), rgba(40,220,120,.55) 50%, rgba(30,70,230,.45) 80%, transparent 100%), radial-gradient(ellipse 60% 30% at 30% 92%, rgba(255,60,40,.55), rgba(255,200,30,.4) 45%, transparent 100%); --hr-fire: #ff3a2a; --hr-danger: #ff3a2a; }
       ${S} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
       ${S} .esub, ${S} .etitle, ${S} .sub, ${S} .blabel, ${S} .dname, ${S} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
@@ -45,7 +45,8 @@ export const css = `
       ${S} .key { background: #0d0a3a; border-color: #5b3fd0; border-radius: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); color: #6fd0c0; }
       ${S} .key ha-icon { color: #6fd0c0 !important; }
       /* keys that carry a text label show only the segment text; icon-only keys (arrows, volume, transport) keep the icon */
-      ${S} .key:not(.ic):has(span[data-segtxt]) ha-icon { display: none; }
+      ${S} .key:not(.ic):has(span[data-segtxt]) ha-icon:not(.star) { display: none; }
+      ${S} .cell .star.eye { color: #b9a8ff !important; } ${S} .cell.hid .star.eye { color: #ff5a4a !important; }
       /* keyboard keys: icon keys keep their icon (the small label is hidden on narrow screens), held modifiers light up like any active key, narrow keys leave room for the slanted corners */
       ${S} .kk.isfav.shiftkey, ${S} .kk.shiftkey.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; } ${S} .kk.isfav.shiftkey *, ${S} .kk.shiftkey.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
       ${S} .kbrow .kk span[data-segtxt] svg { max-width: 80%; }

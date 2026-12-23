@@ -36,10 +36,10 @@ export const hubMenuMixin = {
   // Switch to another room; with another skin there the card fades out and in.
   _hubGo(id) {
     const root = this.shadowRoot;
-    const go = () => { this._hubSel = id; try { localStorage.setItem("harmony_deck_last_hub", this._hubSel); } catch (e) { /* no storage */ } this._fadeIn = this._fadeIn || false; this._rerender(); };
+    const go = (fade) => { this._hubSel = id; try { localStorage.setItem("harmony_deck_last_hub", this._hubSel); } catch (e) { /* no storage */ } this._fadeIn = !!fade; this._rerender(); this._fadeIn = false; };
     const card = root.querySelector("ha-card");
     const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (card && !reduce && id !== this._hubSel && this._skinFor(id) !== this._skin()) { card.style.transition = "opacity .15s ease"; card.style.opacity = "0"; this._fadeIn = true; setTimeout(go, 150); } else go();
+    if (card && !reduce && id !== this._hubSel && this._skinFor(id) !== this._skin()) { card.style.transition = "opacity .15s ease"; card.style.opacity = "0"; setTimeout(() => go(true), 150); } else go();
   },
 
   _bindHubMenu(root) {

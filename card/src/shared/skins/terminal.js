@@ -8,7 +8,7 @@ export const css = `
       ${S} .stchip.st-ok { --st-bg: #04220d; --st-fg: #6dffa0; --st-bd: #25b552; } ${S} .stchip.st-warn { --st-bg: #241800; --st-fg: #ffc857; --st-bd: #b07d0a; } ${S} .stchip.st-err { --st-bg: #2c0907; --st-fg: #ff9588; --st-bd: #c33f31; }
       ${S} .skin-glare, ${S} .skin-tear { display: none; }
       /* Terminal: phosphor glass with scanlines, snow, a rolling bar, now and then a flicker */
-      ${S} { position: relative; overflow: hidden; font-family: "Courier New", ui-monospace, monospace; border-radius: 44px / 36px; border: 12px solid #101510;
+      ${S} { position: relative; overflow: hidden; overflow: clip; font-family: "Courier New", ui-monospace, monospace; border-radius: 44px / 36px; border: 12px solid #101510;
         background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.30) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, rgba(61,255,107,.10), transparent 70%);
         box-shadow: inset 0 0 70px 14px rgba(0,0,0,.6), inset 0 0 0 2px #1fa63f, 0 0 0 3px #2a3a2a; animation: skflick 6s infinite steps(1); }
       ${S}::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 90px; pointer-events: none; z-index: 5;
@@ -31,7 +31,8 @@ export const css = `
       ${S} .dpad .key { clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)); }
       ${S} .dpad .key.ok, ${S} .dpad [data-cmd*="Ok"] { clip-path: none; border: 2px solid #3dff6b; box-shadow: 0 0 16px rgba(61,255,107,.6); }
       /* activities as list lines, the running one inverted */
-      ${S} .grid { grid-template-columns: 1fr !important; gap: 4px !important; }
+      ${S} .grid { grid-template-columns: 1fr !important; gap: 4px !important; } ${S} .grid > * { grid-column: auto !important; }   /* one column: a span would open new ones */
+      ${S} .grid > .tile:not(.off) > span { text-align: left; }
       ${S} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; min-height: 44px; }
       ${S} .tile:not(.dev)::before { content: ">"; color: #1fa63f; margin-right: 2px; }
       ${S} .tile.on, ${S} .tile.dev.sel, ${S} .actbtn.acton, ${S} .key.sel, ${S} .mini.sel { background: #3dff6b; color: #021a05; text-shadow: none; box-shadow: 0 0 14px rgba(61,255,107,.55); outline: none; }

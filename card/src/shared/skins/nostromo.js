@@ -23,7 +23,7 @@ export const css = `
       ${S} .fdot.f-unknown ha-icon { color: currentColor !important; filter: none; }
       ${S} .lockmark.on { color: #ffb000; filter: drop-shadow(0 0 3px #ff8a00); } ${S} .lockmark.free { color: #c9a23c; }
       /* ---------- Nostromo: amber ship computer, no screen flicker (cursor, typing, afterglow instead) ---------- */
-      ${S} { font-family: "Courier New", ui-monospace, monospace; letter-spacing: .03em; border: 3px solid #5a3a00; border-radius: 6px; background-image: radial-gradient(ellipse at center, rgba(255,176,0,.06), transparent 75%); position: relative; overflow: hidden; --hr-fire: #ffb000; --hr-danger: #ffb000; }
+      ${S} { font-family: "Courier New", ui-monospace, monospace; letter-spacing: .03em; border: 3px solid #5a3a00; border-radius: 6px; background-image: radial-gradient(ellipse at center, rgba(255,176,0,.06), transparent 75%); position: relative; overflow: hidden; overflow: clip; --hr-fire: #ffb000; --hr-danger: #ffb000; }
       ${S}::after { content: ""; position: absolute; left: 0; right: 0; top: -20%; height: 24px; pointer-events: none; z-index: 6; background: linear-gradient(180deg, transparent, rgba(255,176,0,.035), transparent); animation: nxrefresh 9s linear infinite; }
       ${S} * { text-shadow: 0 0 5px rgba(255,176,0,.45); }
       ${S} ha-icon { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); }
@@ -31,7 +31,8 @@ export const css = `
       ${S} .key { background: linear-gradient(#2a1b00, #120a00); box-shadow: 0 2px 0 #3a2600, 0 3px 4px #000; transition: transform .1s, box-shadow .1s; }
       ${S} .key.sel:not(.mute), ${S} .key.on:not(.mute), ${S} .key.muted, ${S} .ic-row.on, ${S} .appcell.svc.on, ${S} .key.lit, ${S} .key:active { background: #0d0700 !important; border-color: #ffb000; color: #ffc840; transform: translateY(2px); box-shadow: inset 0 2px 6px #000, 0 0 8px rgba(255,176,0,.5); }
       ${S} .appcell.svc { --c: #120a00 !important; --fg: #ffb000 !important; border: 1px solid #7a5200; }
-      ${S} .grid { grid-template-columns: 1fr !important; gap: 4px !important; }
+      ${S} .grid { grid-template-columns: 1fr !important; gap: 4px !important; } ${S} .grid > * { grid-column: auto !important; }   /* one column: a span would open new ones */
+      ${S} .grid > .tile:not(.off) > span { text-align: left; }
       ${S} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 8px 12px; min-height: 40px; text-align: left; }
       ${S} .tile:not(.dev):not(.off)::before { content: ">"; color: #a06a00; }
       ${S} .tile.on, ${S} .tile.going { background: #ffb000; color: #1a0f00; box-shadow: 0 0 12px rgba(255,176,0,.45); text-shadow: none; }

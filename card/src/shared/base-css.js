@@ -685,6 +685,20 @@ export const BASE_CSS = `
         ha-card.hswipe[data-skin] .grid > *, ha-card.hswipe[data-skin] .cells.appcells > * { flex: 0 0 auto !important; grid-column: auto !important; min-width: 84px; scroll-snap-align: start; }
         ha-card.hswipe[data-skin] .grid .tile { flex-direction: column; min-height: 64px; padding: 8px 14px; } ha-card.hswipe[data-skin] .grid .tile span, ha-card.hswipe[data-skin] .cells.appcells b { white-space: nowrap; }
       }
+      /* Tap areas: small controls keep their look and get an invisible margin up to 36 px. --ty / --tx = how far it may reach, at most half
+         the gap to the neighbour, so that areas never overlap. Skins that cut a control (clip-path) have to give it real height instead. */
+      :where(.ib, .steplab, .pchip, .fchip:not(.lgd), .fitlink, .pnudge, .stepper button, .pbtn, .vhead, .dname.ksec, summary, .actbtns .key, .stepacts .key, .seqstop, .key.color) { position: relative; }
+      :is(.ib, .steplab, .pchip, .fchip:not(.lgd), .fitlink, .pnudge, .stepper button, .pbtn, .vhead, .dname.ksec, summary, .actbtns .key:enabled, .stepacts .key:enabled, .seqstop)::before { content: ""; position: absolute;
+        inset: clamp(-1 * var(--tt, var(--ty, 0px)), 50% - var(--th, 18px), 0px) clamp(-1 * var(--tx, 0px), 50% - 18px, 0px) clamp(-1 * var(--ty, 0px), 50% - 18px, 0px); }
+      .ib { --ty: 4px; --tx: 1px; } .firechip .ib, .ib.wclose { --ty: 6px; --tx: 6px; } .steplab, .vhead, .stepacts .key, .actbtns .key, .seqstop { --ty: 4px; }
+      .pchip, .fchip { --ty: 4px; --tx: 3px; } .pchips, .chipbox, .chks, .secdays { row-gap: 8px; } .fitlink { --ty: 10px; }
+      .pnudge { --ty: 3px; --tx: 4px; } .stepper button { --ty: 4px; --tx: 5px; flex: none; } .pbtn { --ty: 5px; } .pwknob .knob::before { content: ""; position: absolute; inset: min(0px, 50% - 18px); }
+      .dname.ksec { --th: 22px; --tt: 14px; --ty: 8px; } summary { --ty: 3px; } summary.dname { --tt: 10px; --ty: 8px; } summary.etitle { --th: 20px; --tt: 12px; --ty: 10px; } summary.infohead { --ty: 10px; }
+      .actmore::before { content: ""; position: absolute; inset: -3px -3px -13px -13px; }
+      :where(.key.cell, .sbtn, .mentry, .seclog, .secstate, .irow) { hyphens: auto; }
+      .hdev.go { padding: 4px 0; margin: -4px 0; }
+      .key.color:enabled:not(.locked)::before { content: ""; position: absolute; inset: min(0px, 50% - 18px) -5px; }
+      .editbox :is(select, input[type=text], input[type=number], input[type=search], input:not([type]), .psearch) { min-height: 36px; }
       ha-card.fadein { animation: hdfadein .25s ease; }
       @keyframes hdfadein { from { opacity: 0; } to { opacity: 1; } }
       @media (prefers-reduced-motion: reduce) { ha-card.fadein { animation: none; } }

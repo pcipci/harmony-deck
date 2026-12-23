@@ -1,6 +1,7 @@
 // Guards for display bugs that were found by looking at the card (0.41): each check names what broke.
 import assert from "node:assert/strict";
 import { hubMenuMixin } from "../src/deck/hubmenu.js";
+import { BASE_CSS } from "../src/shared/base-css.js";
 import { SKIN_CSS } from "../src/shared/skins/index.js";
 
 // --- changing to a room with another skin fades in once; later redraws do not blink
@@ -32,5 +33,15 @@ for (const [skin, css] of Object.entries(SKIN_CSS)) {
 
 // --- a skin that hides the key symbols keeps the star and the eye
 assert.match(SKIN_CSS.thermal, /ha-icon:not\(\.star\) \{ display: none; \}/);
+
+// --- the arrow of an action keeps its symbol where tile symbols are hidden, and the dot leaves its corner
+assert.match(BASE_CSS, /\.actbtn \.actmore ha-icon \{ display: block !important;/);
+assert.match(BASE_CSS, /\.acttile:has\(> \.actmore\) \.acttag \{ right: auto;/);
+
+// --- tap areas: the shared rule covers the small controls, and thermal's slanted colour keys do not cut theirs off
+const tap = BASE_CSS.match(/:is\(([^{]*)\)::before \{ content: ""; position: absolute;\s*inset: clamp/)?.[1] || "";
+for (const c of [".ib", ".steplab", ".pchip", ".fchip", ".fitlink", ".pnudge", ".pbtn", ".dname.ksec", "summary"]) assert.ok(tap.includes(c), `${c} lost its tap area`);
+assert.match(BASE_CSS, /\.key\.color[^{]*::before \{[^}]*50% - 18px/);
+assert.match(SKIN_CSS.thermal, /\.key\.color:enabled:not\(\.locked\) \{ clip-path: polygon\(-5px -14px/);
 
 console.log("looks ok");

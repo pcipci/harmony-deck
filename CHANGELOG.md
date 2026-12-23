@@ -19,6 +19,8 @@
 - **Options fixed in the card YAML:** the settings show every one of them as locked (also those of the Pebble skin, the palette, "jump to the running activity", "remember the view" and "background fills the view"), and the card dialog of Home Assistant can hand each of them back to the integration.
 - **Pebble:** even height of the status row, power row and knob as a stone, readable names, text stays inside its stones.
 - **Narrow cards:** windows shrink to the width of the card, network devices use two lines, long names and tile icons keep their place, the text of the slim bar is centred. "Toggle" is no longer broken in the middle of the word in the Terminal and Nostromo skins. The red, green, yellow and blue keys are recognisable in all skins, and the room menu of the Radio skin is readable.
+- **Display:** no more blinking after changing to a room with another skin; activity lists of Terminal and Nostromo are whole again; the edit bar stays in view in Terminal, Nostromo and Thermal, and Thermal shows star and eye on its keys. Unreadable buttons and texts in Radio, Nixie, Pebble, Nostromo and Thermal, cut-off texts and the arrow on action tiles are fixed.
+- **Small buttons are easier to hit:** colour keys, chips, section titles, step buttons and the arrow on action tiles react in a larger area; their look is unchanged.
 
 ### Internal
 - One central list of hubs in the backend, prepared for further kinds of hubs. All entities, devices and stored settings keep their ids; nothing has to be set up again.

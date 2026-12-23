@@ -144,8 +144,8 @@ export const styleMixin = {
         border: none; border-radius: var(--hr-tile-radius); cursor: pointer; font: inherit; color: var(--hr-text); background: var(--hr-tile-bg);
         transition: background 0.2s, color 0.2s, transform 0.1s; }
       .tile:active { transform: scale(0.97); }
-      .tile ha-icon { --mdc-icon-size: 28px; color: var(--hr-muted); }
-      .tile span { font-size: 0.85em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+      .tile ha-icon { flex: none; --mdc-icon-size: 28px; color: var(--hr-muted); }
+      .tile span { font-size: 0.85em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
       .tile.on { background: color-mix(in srgb, var(--hr-accent) 14%, var(--hr-tile-bg)); color: var(--hr-accent); box-shadow: inset 0 0 0 2px var(--hr-accent), 0 0 14px color-mix(in srgb, var(--hr-accent) 40%, transparent); }
       .tile.on ha-icon { color: var(--hr-accent); }
       .as-icon .tile.on { background: var(--hr-tile-bg); color: var(--hr-text); box-shadow: none; font-weight: 700; }
@@ -469,8 +469,8 @@ export const styleMixin = {
       .proflist { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
       .profrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--hr-tile-radius, 12px); background: var(--hr-tile-bg); border: 1px solid transparent; }
       .profrow.act { border-color: color-mix(in srgb, var(--hr-accent) 60%, transparent); background: color-mix(in srgb, var(--hr-accent) 22%, var(--hr-tile-bg)); }
-      .profrow .pname { flex: 1 1 140px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .profrow .pname ha-icon { --mdc-icon-size: 20px; color: var(--hr-muted); }
-      .profrow.act .pname ha-icon { color: var(--hr-accent); } .profrow .pname small { flex-basis: 100%; padding-left: 28px; }
+      .profrow .pname { flex: 1 1 140px; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 8px; } .profrow .pname b { overflow-wrap: anywhere; hyphens: auto; } .profrow .pname ha-icon { --mdc-icon-size: 20px; color: var(--hr-muted); }
+      .profrow.act .pname ha-icon { color: var(--hr-accent); } .profrow .pname small { grid-column: 2; }
       .pbtns { display: flex; gap: 6px; align-items: center; margin-left: auto; }
       .pbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: var(--hr-radius); border: 1px solid var(--divider-color, rgba(128,128,128,.4)); background: transparent; color: var(--hr-text); font: inherit; font-size: 0.9em; cursor: pointer; }
       .pbtn ha-icon { --mdc-icon-size: 18px; } .pbtn[disabled] { opacity: .4; cursor: default; } .pbtn.pri { background: var(--hr-accent); color: var(--hr-on-accent); border-color: transparent; }
@@ -483,7 +483,7 @@ export const styleMixin = {
       .slimbar { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); background: transparent; color: var(--hr-text); font: inherit; cursor: pointer; }
       .slimbar > ha-icon { --mdc-icon-size: 20px; flex: none; color: var(--hr-muted); } .slimbar b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .slimbar .sw { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hr-accent); font-size: 0.9em; text-align: right; }
-      .slimbar .sw { align-self: center; line-height: 1.2; } .slimbar b { line-height: 1.2; }
+      .slimbar .sw { width: auto; height: auto; align-self: center; line-height: 1.2; } .slimbar b { line-height: 1.2; }
       section.collapsed { gap: 14px; }
       [hidden] { display: none !important; }
       ha-card { overflow: visible; }
@@ -522,10 +522,10 @@ export const styleMixin = {
       .ib.gear[class*="sev-"] ha-icon { color: var(--gc); filter: drop-shadow(0 0 5px var(--gc)); }
       .ib.gear.fresh ha-icon { animation: gearpulse 1.6s ease-in-out infinite; } @keyframes gearpulse { 50% { opacity: .45; filter: none; } }
       .hmenu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; width: auto; max-height: min(72vh, 560px); overflow: auto; box-sizing: border-box; padding: 8px; border-radius: 14px; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); border: 1px solid var(--divider-color, rgba(128,128,128,.4)); box-shadow: 0 8px 24px rgba(0,0,0,.45); display: grid; gap: 4px; }
-      .whead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); position: sticky; top: -8px; background: inherit; z-index: 1; } .wtitle { flex: 1; font-weight: 600; font-size: .95em; } .whead .wclose { width: 32px; height: 32px; } .wbody { display: grid; gap: 6px; padding-top: 6px; }
+      .whead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); position: sticky; top: -8px; background: inherit; z-index: 1; } .wtitle { flex: 1; font-weight: 600; font-size: .95em; } .whead .wclose { width: 32px; height: 32px; } .wbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 6px; }
       .hmenu { overflow-x: hidden; } .win .hrow, .win .hkeys { flex-wrap: wrap; min-width: 0; } .win .hdev { min-width: 0; flex: 1 1 150px; } .wbody { min-width: 0; }
       .win .helpbox { background: none; border: none; padding: 0; box-shadow: none; } .win .helpbox .htitle { display: none; }
-      .plist { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .pitem.on { background: var(--hr-accent); color: var(--hr-on-accent, #fff); font-weight: 600; } .pitem.on ha-icon { color: inherit !important; } .pitem:disabled { opacity: .5; }
+      .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .pitem.on { background: var(--hr-accent); color: var(--hr-on-accent, #fff); font-weight: 600; } .pitem.on ha-icon { color: inherit !important; } .pitem:disabled { opacity: .5; }
       .helpkey.viadirect { position: relative; } .helpkey .dmark { position: absolute; right: 2px; bottom: 2px; --mdc-icon-size: 13px; color: var(--hr-accent); } .dleg { display: flex; align-items: center; gap: 6px; } .dleg ha-icon { --mdc-icon-size: 16px; color: var(--hr-accent); flex: none; }
       .profchip.sel { box-shadow: inset 0 0 0 2px var(--hr-accent); }
       /* room switch: tabs wide, one icon stone (with a menu) in compact mode and on narrow containers; profile and fullscreen move into the gear menu there */
@@ -539,13 +539,13 @@ export const styleMixin = {
       .hubpick { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; font-size: 0.95em; } .hubpick.on { box-shadow: inset 0 0 0 2px var(--hr-accent); }
       .hubpick .ico { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--hr-tile-bg); } .hubpick .ico ha-icon { --mdc-icon-size: 18px; } .hubpick.live .ico ha-icon { color: var(--hr-accent); }
       .hpn { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .hpn b, .hpn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hpn small { color: var(--hr-muted); font-size: 0.8em; }
-      .mentries.narrowonly { grid-template-columns: 1fr 1fr; } .mentries.narrowonly .mentry span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .mentries.narrowonly { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mentries.narrowonly .mentry span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .win.shake { animation: winshake .4s ease; } @keyframes winshake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
       .mhints { display: grid; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); } .mhints:last-child { border: none; padding: 0; }
       .hint-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 10px; font-size: 0.85em; color: var(--hr-text); }
       .hint-row > ha-icon { --mdc-icon-size: 18px; flex: none; } .hint-row.r > ha-icon { color: #e53935; } .hint-row.o > ha-icon { color: #fb8c00; } .hint-row.b > ha-icon { color: var(--hr-accent); }
       .hint-row > span { flex: 1 1 160px; min-width: 0; } .hint-row button { margin-left: auto; border: none; cursor: pointer; font: inherit; padding: 6px 12px; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); }
-      .mentries { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .mentry { display: flex; align-items: center; gap: 8px; border: none; font: inherit; font-size: 0.85em; cursor: pointer; padding: 10px; border-radius: 10px; background: var(--hr-tile-bg); color: var(--hr-text); text-align: left; } .mentry ha-icon { --mdc-icon-size: 18px; color: var(--hr-muted); flex: none; }
+      .mentries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .mentry span { min-width: 0; overflow-wrap: anywhere; } .mentry { display: flex; align-items: center; gap: 8px; border: none; font: inherit; font-size: 0.85em; cursor: pointer; padding: 10px; border-radius: 10px; background: var(--hr-tile-bg); color: var(--hr-text); text-align: left; } .mentry ha-icon { --mdc-icon-size: 18px; color: var(--hr-muted); flex: none; }
       .mnone { padding: 12px; text-align: center; color: var(--hr-muted); font-size: 0.85em; }
       details.hubinfo { margin-bottom: 8px; } details.hubinfo > summary { cursor: pointer; list-style: none; } details.hubinfo > summary::-webkit-details-marker { display: none; } details.hubinfo:not([open]) > summary { border-bottom: none; padding-bottom: 0; margin-bottom: 0; } details.hubinfo > summary::after { content: "\\25BE"; margin-left: 6px; color: var(--hr-muted); } details.hubinfo[open] > summary::after { content: "\\25B4"; }
       @media (prefers-reduced-motion: reduce) { .ib.gear.fresh ha-icon { animation: none; } }

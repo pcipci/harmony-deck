@@ -444,8 +444,8 @@
   }
   function remember(kind, item) {
     const all = load();
-    const same = (x) => JSON.stringify(x) === JSON.stringify(item);
-    all[kind] = [item, ...(all[kind] || []).filter((x) => !same(x))].slice(0, MAX);
+    const same2 = (x) => JSON.stringify(x) === JSON.stringify(item);
+    all[kind] = [item, ...(all[kind] || []).filter((x) => !same2(x))].slice(0, MAX);
     memory = all;
     try {
       localStorage.setItem(KEY, JSON.stringify(all));
@@ -1354,6 +1354,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       try {
         await this._hass.callWS({ type: "harmony_deck/action/run", hub: hubId, action_id: id, ...extra });
       } catch (e) {
+        if (e?.code === "locked") this._notice("actLocked");
       }
     },
     // Events of the action buttons: a tap starts, a tap while something runs only explains, holding a running one stops it.
@@ -1737,7 +1738,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         return;
       }
       const patch = platzMigrate(this._settings(), local);
-      if (patch && !await this._saveSettings(patch)) return;
+      if (patch && !await this._saveSettings(patch, { quiet: true })) return;
       Object.values(OLD).forEach(lsDel);
       lsSet(K_DONE, "1");
     },
@@ -2023,15 +2024,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       clearTimeout(this._hubDownTm);
       this._hubDownTm = setTimeout(() => {
         this._hubDown = {};
-        this._rerender?.();
+        this._redrawSoft?.();
       }, HINT_MS);
-      this._rerender?.();
+      this._redrawSoft?.();
     },
     _hubOk(key) {
       if (!this._hubDown?.[key]) return;
       const { [key]: gone, ...rest } = this._hubDown;
       this._hubDown = rest;
-      this._rerender?.();
+      this._redrawSoft?.();
     },
     _hubDownHtml(t) {
       return this._hubDown && Object.keys(this._hubDown).length ? `<div class="hubwarn" role="status"><ha-icon icon="mdi:lan-disconnect"></ha-icon><span>${t.hubDown}</span></div>` : "";
@@ -2057,11 +2058,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   function hubStones(hubs) {
     const out = {};
     for (const h of hubs || []) {
-      const same = hubs.filter((o) => o.icon === h.icon);
+      const same2 = hubs.filter((o) => o.icon === h.icon);
       let tag = "";
-      if (same.length > 1) {
+      if (same2.length > 1) {
         tag = mark(h.name, 1);
-        if (same.some((o) => o !== h && mark(o.name, 1) === tag)) tag = mark(h.name, 2);
+        if (same2.some((o) => o !== h && mark(o.name, 1) === tag)) tag = mark(h.name, 2);
       }
       out[h.id] = { icon: h.icon, tag };
     }
@@ -2079,92 +2080,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!command) return;
       this._buzz();
       this._sendCmd(hub, device, command, Array.isArray(command) ? { delay_secs: 0.15 } : {});
-    },
-    // Hub knowledge from the integration: per hub {name, activities: {A: {volume, nav, channel, transport}}, devices: {D: [commands]}}
-    // and shared settings {hidden: {hub: [..]}, skin, names: {hub: label}}.
-    async _loadInfo() {
-      try {
-        const req = this._profileReq();
-        this._info = await this._hass.callWS({ type: "harmony_deck/info", ...req ? { profile: req } : {} });
-      } catch (e) {
-        this._info = { hubs: {}, settings: {} };
-      }
-      this._takePackages(this._info.packages);
-      this._key = "";
-      this.hass = this._hass;
-      this._prune();
-      this._platzMove();
-    },
-    // Removes settings that point to activities, devices or commands the hub no longer has.
-    async _prune() {
-      if (!this._hass?.user?.is_admin) return;
-      const st = this._settings();
-      const patch = {};
-      const states2 = this._hass.states || {};
-      const hidden = {};
-      let changed = false;
-      for (const [hub, list] of Object.entries(st.hidden || {})) {
-        const known = states2[hub]?.attributes?.activity_list;
-        if (!Array.isArray(known) || !known.length) {
-          hidden[hub] = list;
-          continue;
-        }
-        const keep = list.filter((n) => known.includes(n));
-        if (keep.length !== list.length) changed = true;
-        if (keep.length) hidden[hub] = keep;
-        else changed = true;
-      }
-      if (changed) patch.hidden = hidden;
-      const favs = {};
-      let favChanged = false;
-      for (const [hub, devs] of Object.entries(st.favorites || {})) {
-        const known = this._info?.hubs?.[hub]?.devices;
-        if (!known || !Object.keys(known).length) {
-          favs[hub] = devs;
-          continue;
-        }
-        for (const [dev, cmds] of Object.entries(devs)) {
-          if (!known[dev]) {
-            favChanged = true;
-            continue;
-          }
-          const keep = cmds.filter((c) => known[dev].includes(c));
-          if (keep.length !== cmds.length) favChanged = true;
-          if (keep.length) (favs[hub] ||= {})[dev] = keep;
-          else favChanged = true;
-        }
-      }
-      if (favChanged) patch.favorites = favs;
-      const links = {};
-      let linkChanged = false;
-      for (const [hub, list] of Object.entries(st.links || {})) {
-        const known = states2[hub]?.attributes?.activity_list;
-        if (!Array.isArray(known) || !known.length) {
-          links[hub] = list;
-          continue;
-        }
-        const keep = list.filter((l) => known.includes(l.activity)).map((l) => ({ ...l, lockActivities: (l.lockActivities || []).filter((a) => known.includes(a)) }));
-        if (JSON.stringify(keep) !== JSON.stringify(list)) linkChanged = true;
-        if (keep.length) links[hub] = keep;
-      }
-      if (linkChanged) patch.links = links;
-      const actFavs = {};
-      let actFavChanged = false;
-      for (const [hub, acts] of Object.entries(st.activityFavs || {})) {
-        const knownActs = states2[hub]?.attributes?.activity_list;
-        const knownDevs = this._info?.hubs?.[hub]?.devices;
-        if (!Array.isArray(knownActs) || !knownActs.length || !knownDevs || !Object.keys(knownDevs).length) {
-          actFavs[hub] = acts;
-          continue;
-        }
-        for (const [act, list] of Object.entries(acts || {})) {
-          const keep = knownActs.includes(act) ? (list || []).filter((x) => knownDevs[x.d]?.includes(x.c)) : [];
-          if (keep.length !== (list || []).length) actFavChanged = true;
-          if (keep.length) (actFavs[hub] ||= {})[act] = keep;
-        }
-      }
-      if (actFavChanged) patch.activityFavs = actFavs;
-      if (Object.keys(patch).length) await this._saveSettings(patch);
     },
     _settings() {
       return this._info?.settings || {};
@@ -2276,24 +2191,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (fromHub && Object.keys(fromHub).length) return fromHub;
       const cfg = this._config.devices?.[hubId];
       return cfg ? Object.fromEntries(Object.entries(cfg).map(([d, c]) => [d, c.map((x) => typeof x === "string" ? x : x.command)])) : {};
-    },
-    // Returns whether the integration stored them (false: kept for this session only, e.g. not an administrator).
-    async _saveSettings(patch) {
-      const settings = { ...this._settings(), ...patch };
-      this._info = { ...this._info || { hubs: {} }, settings };
-      let ok = true;
-      try {
-        await this._hass.callWS({ type: "harmony_deck/save_settings", settings, profile: this._prof().active });
-      } catch (e) {
-        ok = false;
-      }
-      try {
-        window.dispatchEvent(new CustomEvent("harmony-deck-settings"));
-      } catch (e) {
-      }
-      this._key = "";
-      this.hass = this._hass;
-      return ok;
     }
   };
 
@@ -2354,14 +2251,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (c === "stop" && has(4096)) return { service: "media_stop", data: {} };
       return null;
     },
-    // Send one command of a Harmony device: directly if possible, else over the hub.
+    // Send one command of a Harmony device: directly if possible, else over the hub. Resolves when the command is through.
     _sendCmd(hub, device, command, extra = {}) {
       const route = this._directRoute(hub, device, command);
-      if (route) {
-        this._call("media_player", route.service, { entity_id: this._reach(hub, device).entity, ...route.data });
-        return;
-      }
-      this._call("remote", "send_command", { entity_id: hub, device, command, ...extra, ...this._holdOpt() });
+      if (route) return this._call("media_player", route.service, { entity_id: this._reach(hub, device).entity, ...route.data });
+      return this._call("remote", "send_command", { entity_id: hub, device, command, ...extra, ...this._holdOpt() });
     },
     // Target state of a switch that was just pressed and is not confirmed by the device yet (null = nothing pending).
     _powerPending(hub, dev) {
@@ -2381,8 +2275,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._sendCmd(hub, device, on3 ? "PowerOn" : "PowerOff");
       clearTimeout(this._pwrT);
       this._pwrT = setTimeout(() => {
-        this._key = "";
-        this._rerender?.();
+        this._redrawSoft?.();
       }, 20500);
     }
   };
@@ -2707,13 +2600,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _bindDevices(root) {
       root.querySelectorAll(".tile[data-dev]").forEach((b) => b.addEventListener("click", () => {
         const hub = b.dataset.hub;
-        const same = this._device?.[hub] === b.dataset.dev;
+        const same2 = this._device?.[hub] === b.dataset.dev;
         if (this._edit) {
-          this._device = { ...this._device || {}, [hub]: same ? null : b.dataset.dev };
+          this._device = { ...this._device || {}, [hub]: same2 ? null : b.dataset.dev };
           this._rerender();
           return;
         }
-        if (same) {
+        if (same2) {
           this._device = { ...this._device || {}, [hub]: null };
           this._hdrCollapsed = { ...this._hdrCollapsed || {}, [hub]: false };
           this._expandHub = hub;
@@ -2842,8 +2735,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const ids = cands.map((c) => c.entity);
         if (cur && !ids.includes(cur)) ids.push(cur);
         const fits = (item.fits || []).filter((id) => ids.includes(id));
-        const same = (id) => ids.filter((x) => name2(x) === name2(id)).length > 1;
-        const option = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name2(id))}${same(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
+        const same2 = (id) => ids.filter((x) => name2(x) === name2(id)).length > 1;
+        const option = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name2(id))}${same2(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
         const rest = ids.filter((id) => !fits.includes(id));
         const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option).join("")}</optgroup>` : rest.map(option).join("")}`;
         let suggest = "";
@@ -3027,8 +2920,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       <div class="hint" style="padding:6px 0;text-align:left;font-size:12px">${t.actFavsHint}</div>
       <label class="erow"><span>${t.activity}</span><select data-afsel data-hub="${esc(h.id)}">${acts.map((n) => `<option ${n === sel ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${devs || `<div class="ehint">${t.favHint}</div>`}</div>`;
     },
+    // Favourites of a device; keys the hub does not know (now) are left out but stay stored.
     _favs(hubId, device) {
-      return this._settings().favorites?.[hubId]?.[device] || [];
+      const list = this._settings().favorites?.[hubId]?.[device] || [];
+      const known = this._devicesRaw(hubId);
+      return Object.keys(known).length ? list.filter((c) => known[device]?.includes(c)) : list;
     },
     _favBlock(h, device, cmds, t, overrides) {
       if (!cmds.length && !this._edit) return "";
@@ -3914,7 +3810,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._offRelated(hub);
       } else this._call("remote", "turn_off", { entity_id: hub });
       (this._offPend ||= {})[hub] = Date.now();
-      setTimeout(() => this._rerender(), 8200);
+      setTimeout(() => this._redrawSoft(), 8200);
       setTimeout(() => this._rerender(), 350);
     },
     // One device row of the help box (also used by the action panel): switch keys and the way to that device's remote.
@@ -4526,8 +4422,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return has ? `<button class="kb warn kresetdev" data-kresetdev data-hub="${esc(hub)}" data-device="${esc(dev)}">${t.kResetDev}</button>` : "";
     },
     _kSelect(sel) {
-      const same = this._ksel && this._ksel.entry === sel.entry && this._ksel.hub === sel.hub && this._ksel.dev === sel.dev;
-      this._ksel = same ? null : sel;
+      const same2 = this._ksel && this._ksel.entry === sel.entry && this._ksel.hub === sel.hub && this._ksel.dev === sel.dev;
+      this._ksel = same2 ? null : sel;
       this._kMode = null;
       this._kDraft = null;
       this._rerender();
@@ -5892,11 +5788,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // Tap sends once; holding repeats (not for mute and menu keys).
     _bindKey(b) {
-      let delay = null, loop = null;
+      let delay = null, loop = null, open = 0;
       const send = () => {
         this._buzz();
         const pre = b.dataset.pre;
-        this._sendCmd(b.dataset.hub, b.dataset.device, pre ? [pre, b.dataset.cmd] : b.dataset.cmd, pre ? { delay_secs: 0.15 } : {});
+        const done = () => {
+          open--;
+        };
+        open++;
+        Promise.resolve(this._sendCmd(b.dataset.hub, b.dataset.device, pre ? [pre, b.dataset.cmd] : b.dataset.cmd, pre ? { delay_secs: 0.15 } : {})).then(done, done);
       };
       let count = 0;
       const stop = () => {
@@ -5910,7 +5810,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           stop();
           return;
         }
-        send();
+        if (!open) send();
       };
       b.addEventListener("pointerdown", (e) => {
         e.preventDefault();
@@ -6295,12 +6195,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
       this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
       this._tabsShown = !!tabs;
-      const warn = this._hubDownHtml(t);
+      const warn = this._noticeHtml(t) + this._hubDownHtml(t);
       const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
       const held = this.offsetHeight;
       if (held) this.style.minHeight = `${held}px`;
       this.shadowRoot.innerHTML = `${this._style()}
-      <ha-card style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
@@ -7112,10 +7012,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     // Did the settings change since they were opened? A profile switched meanwhile is the new starting point (its settings are not "changes").
     _setChanged() {
       const active = this._prof().active;
-      if (this._snap && this._snapProf !== active) {
-        this._snap = JSON.parse(JSON.stringify(this._settings()));
-        this._snapProf = active;
-      }
+      if (this._snap && this._snapProf !== active) this._snapStart();
       return settingsChanged(this._snap, this._settings());
     },
     _setListHtml(t) {
@@ -7448,24 +7345,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       else if (act === "cancelyes") {
         this._cancelAsk = false;
         this._actClose();
-        const snap = this._snap;
-        const before = this._settings();
         this._editMode = null;
-        this._snap = null;
         this._retPage = null;
-        if (snap) {
-          this._info = { ...this._info || { hubs: {} }, settings: snap };
-          try {
-            await this._hass.callWS({ type: "harmony_deck/save_settings", settings: snap, profile: this._prof().active });
-          } catch (e) {
-          }
-          const differs = (k) => JSON.stringify(snap[k] || {}) !== JSON.stringify(before[k] || {});
-          if (differs("routing") || differs("setupEdit")) this._loadInfo();
-        }
+        const back = await this._discard();
+        if (back.includes("routing") || back.includes("setupEdit")) this._loadInfo();
       } else if (act === "off") {
         if (this._editMode === "actions") await this._actFlush();
         this._editMode = null;
-        this._snap = null;
+        this._snapEnd();
         this._cancelAsk = false;
         this._retPage = null;
       } else if (act === "back") {
@@ -7477,12 +7364,18 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           this._retPage = null;
         } else {
           this._editMode = null;
-          this._snap = null;
+          this._snapEnd();
         }
       } else {
         if (!this._edit) {
-          this._snap = JSON.parse(JSON.stringify(this._settings()));
-          this._snapProf = this._prof().active;
+          if (!this._infoReady()) {
+            this._retNext = null;
+            this._winSet(this._hubSel, null);
+            this._notice("saveWait");
+            this._loadInfo({ soft: true });
+            return;
+          }
+          this._snapStart();
         }
         this._retPage = this._retNext || null;
         this._retNext = null;
@@ -7904,6 +7797,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var P = 'ha-card[data-skin="pebble"]';
   var G2 = 'ha-card[data-skin="glass"]';
   var C2 = 'ha-card[data-skin="clay"]';
+  var R = 'ha-card[data-skin="radio"]';
+  var W2 = 'ha-card[data-skin="thermal"]';
+  var N = 'ha-card[data-skin="nostromo"]';
+  var COLK = [C2, R, W2, N].join(", ");
   var PWR = ["pebble", "glass", "clay", "nixie", "radio"].map((k) => `ha-card[data-skin="${k}"]`).join(", ");
   var PEBBLE_DEFS = `<svg class="pebdefs" width="0" height="0" aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
   <filter id="kiPaint" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="3" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="1.6" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".5" numOctaves="3" seed="8" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 0 0 0 -.8" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>
@@ -7921,6 +7818,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   ];
   var marks = (k, op) => `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 62' preserveAspectRatio='none'><g stroke='%23c9cdce' stroke-linecap='round' fill='none' opacity='${op}'>${MARKS[k].map(([x1, y1, x2, y2, w]) => `<path d='M${x1} ${y1} L${x2} ${y2}' stroke-width='${w}'/>`).join("")}</g></svg>")`;
   var NOISE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .30 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")`;
+  var EDGE = "drop-shadow(0 .5px 1.2px rgba(0,0,0,.42))";
   var NONE = "linear-gradient(transparent, transparent)";
   var STONE = [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill:where(:not(.ghost))", ".chip:where(:not(.status))", ".d:where(:not(.ghost))", ".actbtn:where(:not(.miss))", ".tile:where(:not(.locked))", ".linkbar button", ".pbtn", ".ib", ".hubtabs button", ".seg .th", ".hint-row button"];
   var HOLLOW = [".slimbar", ".rocker:not(.none)", ".secstate"];
@@ -8004,13 +7902,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${on2(P, HOLLOW)} { border: none !important; border-radius: 36px 40px 34px 38px / 38px 34px 40px 36px !important; color: var(--sandtx); text-shadow: 0 1px 0 rgba(255,255,255,.5);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
-      ${P} .secstate b { color: var(--sandtx); } ${P} .secstate.s-on ha-icon { color: #b8362b; } ${P} .secstate.s-free ha-icon, ${P} .secstate.s-idle ha-icon { color: #17706d; }
+      ${P} .secstate :is(b, span) { color: var(--sandtx); } ${P} .secstate.s-on ha-icon { color: #b8362b; } ${P} .secstate.s-free ha-icon, ${P} .secstate.s-idle ha-icon { color: #17706d; }
       ${P} .slimbar > ha-icon, ${P} .slimbar .sw { color: #17706d !important; }
       /* status lines under the room bar (0.30): one sand hollow with flat rows; only keys (pause, power) are stones */
       ${P} .bar { border: none !important; border-radius: 28px 32px 26px 30px / 30px 26px 32px 28px !important; padding: 4px 12px !important; color: var(--sandtx);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${P} .bar .chips { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
-      ${P} .bar .chips > :is(.chip, .status) { display: flex !important; align-items: center; gap: 10px; min-height: 44px; padding: 2px 4px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--sandtx) !important; text-shadow: 0 1px 0 rgba(255,255,255,.5); transform: none !important; width: 100%; }
+      ${P} .bar .chips > :is(.chip, .status) { flex: 0 0 auto; display: flex !important; align-items: center; gap: 10px; min-height: 44px; padding: 2px 4px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--sandtx) !important; text-shadow: 0 1px 0 rgba(255,255,255,.5); transform: none !important; width: 100%; }
       ${P} .bar .chips > :is(.chip, .status) + :is(.chip, .status) { border-top: 1px dashed rgba(90,74,38,.35) !important; }
       ${P} .bar .chips > :is(.chip, .status) > ha-icon { flex: none; color: #17706d !important; }
       ${P} .bar .chips > :is(.chip, .status) .ct { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -8023,7 +7921,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${on2(P, [".win", ".helpbox", ".infopanel", ".hmenu", ".profdlg", ".infoitem", ".infohead", ".hubinfo", ".infobox"].map((x) => `${x} :is(b, span, small, summary, div, p, td, th, label)`))} { color: var(--sandtx); }
       ${on2(P, [".infohead", ".infoitem", ".infopanel > summary", ".hubinfo summary"])} { border: none !important; background: none !important; box-shadow: none !important; }
       ${P} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .infoitem, .infohead) ha-icon { color: #17706d; }
-      ${P} .hmenu .hdev, ${P} .win .hdev { color: var(--sandtx); }
+      ${P} .hmenu .hdev, ${P} .win .hdev { color: var(--sandtx); } ${P} :is(.hmenu, .win, .helpbox) .hrow { background: rgba(255,250,230,.38); }
+      ${P} .dnow { color: #0b5a63; font-weight: 600; }
+      ${P} .profrow { padding: 14px 30px 12px 32px; }
+      ${P} .hfoot .hlink:not(.hsel) { padding: 8px 18px; }
       ${P} .edittool { border: none !important; background: none !important; box-shadow: none !important; }
       ${P} .edmode, ${P} .edmode :is(span, b, div, ha-icon) { color: #fff !important; text-shadow: 0 1px 2px rgba(0,60,70,.55); }
       ${P} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .etitle { color: var(--sandtx); }
@@ -8064,16 +7965,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} .sdot.lit { box-shadow: 0 0 6px var(--hr-accent); }
 
       /* painted symbols: function colours; cream for everything without a function */
-      ${on2(P, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon", ".seg .th ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.55)); }
+      ${on2(P, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon", ".seg .th ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) ${EDGE}; }
       ${P} .d.ok { font-weight: 800; }
       ${P} .d.ok, ${P} .d.ok span { color: ${CREAM} !important; text-shadow: 0 0 .6px rgba(0,0,0,.7), 0 1px 1px rgba(0,0,0,.35); }
       ${P} .key[data-cmd*="Power"] ha-icon, ${P} .key[data-cmd*="Stop"] ha-icon, ${P} .key[data-cmd*="Record"] ha-icon, ${P} .key[data-cmd*="Mute"] ha-icon, ${P} .key.pon ha-icon, ${P} .key.warn ha-icon, ${P} .tile.off ha-icon { color: ${RED} !important; }
       ${P} .key[data-cmd*="Play"] ha-icon { color: ${GREEN} !important; }
       ${P} .key[data-cmd*="Pause"] ha-icon { color: ${YELLOW} !important; }
       ${P} .key[data-cmd*="Info"] ha-icon, ${P} .key[data-cmd*="Guide"] ha-icon { color: ${BLUE} !important; }
-      ${P} .ib ha-icon { color: ${CREAM}; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.55)); }
+      ${P} .ib ha-icon { color: ${CREAM}; filter: var(--kf) ${EDGE}; }
       ${P} .ib.gear[class*="sev-"] ha-icon, ${P} .ib.help ha-icon { color: ${BLUE}; }
-      ${P} .tile.dev ha-icon, ${P} .tile.off ha-icon { filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.55)); }
+      ${P} .tile.dev ha-icon, ${P} .tile.off ha-icon { filter: var(--kf) ${EDGE}; }
       ${P} .tile.dev.inuse:not(.sel) ha-icon { color: #bdf3ee !important; }
       ${P} .key .small, ${P} .key small { font-size: .78em; text-transform: none; }
 
@@ -8117,11 +8018,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} .sw i::after { top: 4px; left: 4px; width: 27px; height: 20px; border-radius: 66% 34% 46% 54% / 46% 60% 40% 54%; background: ${NOISE}, radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 45%), linear-gradient(150deg, #cdd1d1, #9aa2a4); box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 3px 5px rgba(0,40,45,.5); transition: transform .25s ease-out; }
       ${P} .sw input:checked + i { background: linear-gradient(180deg, #5fd9cc, #27a6a3), ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(0,70,80,.4), inset 0 -1px 1px rgba(255,255,255,.4); }
       ${P} .sw input:checked + i::after { transform: translateX(14px); }
-      ${P} .pwknob { flex: none; position: relative; width: 74px; height: 38px; border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px; background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45); }
+      ${P} .pwknob { flex: none; position: relative; width: 88px; height: 46px; border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px; background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45); }
       ${P} .pwknob.on { background: linear-gradient(180deg, #5fd9cc, #27a6a3), ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); }
-      ${P} .pwknob .knob { position: absolute; left: 4px; top: 4px; width: 38px; height: 30px; padding: 0; min-height: 0; border: 0 !important; border-radius: 66% 34% 46% 54% / 46% 60% 40% 54% !important; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .25s ease-out;
-        background: ${NOISE}, radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 45%), linear-gradient(150deg, #cdd1d1, #9aa2a4) !important; box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 3px 5px rgba(0,40,45,.5) !important; color: #3b4346 !important; }
-      ${P} .pwknob.on .knob { transform: translateX(28px); } ${P} .pwknob .knob ha-icon { --mdc-icon-size: 16px; color: #3b4346 !important; filter: none; }
+      ${P} .pwknob .knob { position: absolute; left: 2px; top: 2px; width: 48px; height: 41px; padding: 0; min-height: 0; border: 0 !important; border-radius: 66% 34% 46% 54% / 46% 60% 40% 54% !important; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .25s ease-out;
+        background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse 75% 70% at 50% 42%, transparent 72%, rgba(0,0,0,.2) 118%), linear-gradient(150deg, #cdd1d1, #8f989a) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 6px 9px rgba(0,40,45,.5) !important; color: #3b4346 !important; }
+      ${P} .pwknob.on .knob { transform: translateX(36px); } ${P} .pwknob .knob ha-icon { --mdc-icon-size: 20px; color: #3b4346 !important; filter: none; }
       ${P} .pwknob.pend .knob { animation: kipend .6s ease-in-out infinite alternate; } @keyframes kipend { from { filter: brightness(.9); } to { filter: brightness(1.15); } }
 
       /* Fire TV badge: transparent symbol over the original */
@@ -8136,20 +8037,20 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} .holdoff.fired { filter: brightness(.7); }
 
       /* painted names (setting): A one colour, B rainbow, C large painted picture with the name engraved below; off = engraved names */
-      ${P}.pp-a .tile:not(.off):not(.locked) span { color: var(--pc, #b5342a) !important; text-shadow: none; filter: var(--kfs); font-weight: 700; }
+      ${P}.pp-a .tile:not(.off):not(.locked) span { color: var(--pc, #9c2419) !important; text-shadow: none; filter: var(--kfs); font-weight: 700; }
       ${P}.pp-b .tile:not(.off):not(.locked) span { background: linear-gradient(90deg, #c0392b, #d9822b 20%, #c9a21f 40%, #2f9e6f 60%, #2b78c9 80%, #8a4fc9); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; text-shadow: none; filter: var(--kfl); font-weight: 700; }
       ${P}.pp-c .tile:not(.off):not(.locked) { flex-direction: column; gap: 2px; min-height: 76px; }
       ${P}.pp-c .tile:not(.off):not(.locked) ha-icon { --mdc-icon-size: 38px; }
       ${P}.pp-c .tile:not(.off):not(.locked) span { font-size: .82em; letter-spacing: .02em; }
       ${P}.pp-off .tile:not(.off):not(.locked) ha-icon { color: #4d5759 !important; filter: none; }
-      ${P} .tile:not(.off):not(.locked) ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}.pp-c .tile:not(.off):not(.locked):nth-child(6n+1) { --pc: #b5342a; }
+      ${P} .tile:not(.off):not(.locked) ha-icon { filter: var(--kfl) ${EDGE}; }
+      ${P}.pp-c .tile:not(.off):not(.locked):nth-child(6n+1) { --pc: #9c2419; }
       ${P} .tile:not(.off):not(.locked):nth-child(6n+1) ha-icon { color: ${ACTCOL[0]}; } ${P} .tile:not(.off):not(.locked):nth-child(6n+2) ha-icon { color: ${ACTCOL[1]}; }
       ${P} .tile:not(.off):not(.locked):nth-child(6n+3) ha-icon { color: ${ACTCOL[2]}; } ${P} .tile:not(.off):not(.locked):nth-child(6n+4) ha-icon { color: ${ACTCOL[3]}; }
       ${P} .tile:not(.off):not(.locked):nth-child(6n+5) ha-icon { color: ${ACTCOL[4]}; } ${P} .tile:not(.off):not(.locked):nth-child(6n+6) ha-icon { color: ${ACTCOL[5]}; }
-      ${P} .tile.on:not(.off) ha-icon, ${P} .tile.going:not(.off) ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+2) span { --pc: #9a7a00; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+3) span { --pc: #0f7a72; }
-      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+4) span { --pc: #b3601a; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+5) span { --pc: #1f5fa3; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+6) span { --pc: #7a3fa3; }
+      ${P} .tile.on:not(.off) ha-icon, ${P} .tile.going:not(.off) ha-icon { filter: var(--kfl) ${EDGE}; }
+      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+2) span { --pc: #6b5300; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+3) span { --pc: #0a5a54; }
+      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+4) span { --pc: #8a4208; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+5) span { --pc: #1f5fa3; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+6) span { --pc: #7a3fa3; }
       ${P}.pp-a :is(.etitle, .esub), ${P}.pp-c :is(.etitle, .esub) { color: ${CREAM}; filter: var(--kfs); }
       ${P}.pp-b :is(.etitle, .esub) { background: linear-gradient(90deg, #ff8a7a, #ffc46b 25%, #f3e27a 45%, #7be0a8 65%, #78b8ff 85%, #c9a3ff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: var(--kfs); }
       ${P}.pp-off :is(.etitle, .esub) { color: #fff; text-shadow: 0 1px 2px rgba(0,60,70,.5); }
@@ -8166,33 +8067,33 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} .appbadge :is(b, ha-icon) { color: color-mix(in srgb, var(--c) 75%, #000) !important; filter: none; }
 
       /* painted rooms, buttons and tabs follow the setting Painted (colour per position, like the activities) */
-      ${P} :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P} :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: var(--kfl) ${EDGE}; }
       ${P}.pp-off :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: none; color: #4d5759; }
       ${P}.pp-off .bbtns .ib ha-icon { filter: none; color: #4d5759; }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .hubtabs button:nth-child(6n+1) span, ${P}.pp-c .hubtabs button:nth-child(6n+1) span { color: #b5342a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .etabs button:nth-child(6n+1) span, ${P}.pp-c .etabs button:nth-child(6n+1) span { color: #b5342a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .favkind button:nth-child(6n+1) span, ${P}.pp-c .favkind button:nth-child(6n+1) span { color: #b5342a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(1) ha-icon { color: #ff7a6b; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .hubtabs button:nth-child(6n+2) span, ${P}.pp-c .hubtabs button:nth-child(6n+2) span { color: #9a7a00; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .etabs button:nth-child(6n+2) span, ${P}.pp-c .etabs button:nth-child(6n+2) span { color: #9a7a00; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .favkind button:nth-child(6n+2) span, ${P}.pp-c .favkind button:nth-child(6n+2) span { color: #9a7a00; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(2) ha-icon { color: #ffd84a; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .hubtabs button:nth-child(6n+3) span, ${P}.pp-c .hubtabs button:nth-child(6n+3) span { color: #0f7a72; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .etabs button:nth-child(6n+3) span, ${P}.pp-c .etabs button:nth-child(6n+3) span { color: #0f7a72; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .favkind button:nth-child(6n+3) span, ${P}.pp-c .favkind button:nth-child(6n+3) span { color: #0f7a72; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(3) ha-icon { color: #4fd1c5; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .hubtabs button:nth-child(6n+4) span, ${P}.pp-c .hubtabs button:nth-child(6n+4) span { color: #b3601a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .etabs button:nth-child(6n+4) span, ${P}.pp-c .etabs button:nth-child(6n+4) span { color: #b3601a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .favkind button:nth-child(6n+4) span, ${P}.pp-c .favkind button:nth-child(6n+4) span { color: #b3601a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(4) ha-icon { color: #ffa94d; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .hubtabs button:nth-child(6n+1) span, ${P}.pp-c .hubtabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .etabs button:nth-child(6n+1) span, ${P}.pp-c .etabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .favkind button:nth-child(6n+1) span, ${P}.pp-c .favkind button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(1) ha-icon { color: #ff7a6b; filter: var(--kf) ${EDGE}; }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .hubtabs button:nth-child(6n+2) span, ${P}.pp-c .hubtabs button:nth-child(6n+2) span { color: #6b5300; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .etabs button:nth-child(6n+2) span, ${P}.pp-c .etabs button:nth-child(6n+2) span { color: #6b5300; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .favkind button:nth-child(6n+2) span, ${P}.pp-c .favkind button:nth-child(6n+2) span { color: #6b5300; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(2) ha-icon { color: #ffd84a; filter: var(--kf) ${EDGE}; }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .hubtabs button:nth-child(6n+3) span, ${P}.pp-c .hubtabs button:nth-child(6n+3) span { color: #0a5a54; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .etabs button:nth-child(6n+3) span, ${P}.pp-c .etabs button:nth-child(6n+3) span { color: #0a5a54; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .favkind button:nth-child(6n+3) span, ${P}.pp-c .favkind button:nth-child(6n+3) span { color: #0a5a54; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(3) ha-icon { color: #4fd1c5; filter: var(--kf) ${EDGE}; }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .hubtabs button:nth-child(6n+4) span, ${P}.pp-c .hubtabs button:nth-child(6n+4) span { color: #8a4208; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .etabs button:nth-child(6n+4) span, ${P}.pp-c .etabs button:nth-child(6n+4) span { color: #8a4208; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .favkind button:nth-child(6n+4) span, ${P}.pp-c .favkind button:nth-child(6n+4) span { color: #8a4208; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(4) ha-icon { color: #ffa94d; filter: var(--kf) ${EDGE}; }
       ${P}:not(.pp-off) .hubtabs button:nth-child(6n+5) ha-icon { color: #6ec6ff; } ${P}.pp-a .hubtabs button:nth-child(6n+5) span, ${P}.pp-c .hubtabs button:nth-child(6n+5) span { color: #1f5fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .etabs button:nth-child(6n+5) ha-icon { color: #6ec6ff; } ${P}.pp-a .etabs button:nth-child(6n+5) span, ${P}.pp-c .etabs button:nth-child(6n+5) span { color: #1f5fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .favkind button:nth-child(6n+5) ha-icon { color: #6ec6ff; } ${P}.pp-a .favkind button:nth-child(6n+5) span, ${P}.pp-c .favkind button:nth-child(6n+5) span { color: #1f5fa3; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(5) ha-icon { color: #6ec6ff; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(5) ha-icon { color: #6ec6ff; filter: var(--kf) ${EDGE}; }
       ${P}:not(.pp-off) .hubtabs button:nth-child(6n+6) ha-icon { color: #c9a3ff; } ${P}.pp-a .hubtabs button:nth-child(6n+6) span, ${P}.pp-c .hubtabs button:nth-child(6n+6) span { color: #7a3fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .etabs button:nth-child(6n+6) ha-icon { color: #c9a3ff; } ${P}.pp-a .etabs button:nth-child(6n+6) span, ${P}.pp-c .etabs button:nth-child(6n+6) span { color: #7a3fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .favkind button:nth-child(6n+6) ha-icon { color: #c9a3ff; } ${P}.pp-a .favkind button:nth-child(6n+6) span, ${P}.pp-c .favkind button:nth-child(6n+6) span { color: #7a3fa3; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(6) ha-icon { color: #c9a3ff; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(6) ha-icon { color: #c9a3ff; filter: var(--kf) ${EDGE}; }
       ${P}.pp-b :is(.hubtabs button, .etabs button, .favkind button) span { background: linear-gradient(90deg, #c0392b, #d9822b 20%, #c9a21f 40%, #2f9e6f 60%, #2b78c9 80%, #8a4fc9); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: var(--kfl); }
       ${P}.pp-off :is(.hubtabs button, .etabs button, .favkind button) span { color: #4d5759; }
 
@@ -8203,9 +8104,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       :is(${PWR}) .rpow .pwrow .key.pwtg { flex: 0 0 auto; width: auto; min-width: 120px; min-height: 46px; height: 46px; flex-direction: row; gap: 8px; padding: 0 16px; margin: 0; }
       :is(${PWR}) .block.rpow { padding-top: 0; padding-bottom: 0; min-height: 0; }
       /* pebble: text and badges stay inside the stone (the oval ends are narrower than the box) */
-      ${P} .tile:not(.locked) { padding-left: 20px; padding-right: 20px; }
+      ${P} .tile:not(.locked) { padding-left: 20px; padding-right: 20px; } ${P} .tile.dev:not(.locked) { padding-bottom: 18px; }
       ${P} .tile:not(.locked) span { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
-      ${P} .hubtabs button { padding-left: 18px; padding-right: 24px; max-width: min(100%, 320px); }
+      ${P} .hubtabs button { padding-left: 18px; padding-right: 24px; max-width: min(100%, 460px); }
+      ${P} .hubtabs button small { flex: 0 50 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       ${P} .hubtabs button span:not(.fdot):not(.ico) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       ${P} .hubtabs button .fdot { right: 14px; }
       /* the room symbol sits on the stone itself: no round plate, no ring */
@@ -8234,11 +8136,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4);
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 6px 9px rgba(0,40,45,.5); }
       ${P} .seg .lab[data-lab="0"] { --pr: 66% 34% 48% 52% / 56% 44% 60% 40%; } ${P} .seg .lab[data-lab="1"] { --pr: 36% 64% 54% 46% / 46% 60% 40% 54%; }
-      ${P} .seg .lab ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); } ${P} .seg .lab[data-lab="0"] ha-icon { color: #ff9a2e; } ${P} .seg .lab[data-lab="1"] ha-icon { color: #2aa8a0; } ${P}.pp-off .seg .lab ha-icon { color: #4d5759; filter: none; }
+      ${P} .seg .lab ha-icon { filter: var(--kfl) ${EDGE}; } ${P} .seg .lab[data-lab="0"] ha-icon { color: #ff9a2e; } ${P} .seg .lab[data-lab="1"] ha-icon { color: #2aa8a0; } ${P}.pp-off .seg .lab ha-icon { color: #4d5759; filter: none; }
       ${P} .seg .lab.a { color: #17403e; background: ${DROPS}, ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4); }
 
       /* power row of a device: I / O / Toggle as one full-width row of three stones */
-      ${P} .rpow .pwrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 6px 0; }
+      ${P} .rpow .pwrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr); gap: 12px; align-items: center; padding: 6px 12px; }
+      ${P} .rpow .pwrow .key.pwtg { min-width: 0; padding: 0 12px; } ${P} .rpow .pwrow:has(> .pwknob) { display: flex; gap: 16px; } ${P} .rpow .pwrow > .pwknob ~ .key.pwtg { min-width: 128px; }
       ${P} .pwlab { grid-column: 1 / -1; color: var(--hr-text); font-weight: 600; text-shadow: 0 1px 2px rgba(0,60,70,.45); }
       ${P} span.pwio { display: contents; } ${P} .key.pwio, ${P} .key.pwtg { width: auto; min-height: 50px; flex-direction: column; gap: 1px; padding: 4px 8px; }
       ${P} .pwrow > .pwknob { grid-column: span 2; justify-self: start; }
@@ -8248,7 +8151,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${P} .pager { border-radius: 0; margin: -8px -12px -20px; } ${P} .pager .pane { padding: 10px 14px 22px; }
 
       /* selectable chips (security card): same look as the device tiles, no extra pill inside */
-      ${P} .fchip span { background: transparent !important; color: inherit !important; box-shadow: none !important; padding: 2px 4px; border-radius: 0; }
+      ${P} .fchip span { background: transparent !important; color: inherit !important; box-shadow: none !important; padding: 9px 20px; border-radius: 0; }
       ${P} .fchip:has(input:checked) { --fl: ${DROPS}; color: #17403e !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4) !important;
         background: var(--fl), ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6) !important; }
 
@@ -8266,6 +8169,19 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${C2} .holdoff.holding ha-icon { color: color-mix(in srgb, #fff calc(var(--p, 0) * 1%), var(--hr-text)) !important; }
       ${C2} .holdoff.fired { background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.7) 0 6%, rgba(255,255,255,0) 28%), var(--cl-coral) !important; } ${C2} .holdoff.fired ha-icon { color: #fff !important; }
       ${C2} .tile.holdsw::after, ${C2} .tile.locked::after, ${C2} .actbtn.holding::after { background: color-mix(in srgb, var(--cl-coral) 85%, transparent); border-radius: inherit; }
+
+      /* clay: the round ends need more room for symbol and name */
+      ${C2} .profrow { padding-left: 18px; padding-right: 18px; }
+
+      /* red, green, yellow and blue keys stay recognisable in every skin: full colour in clay, restrained in the single-colour skins */
+      :is(${COLK}) .key.color.red { --cc: #d9453a; } :is(${COLK}) .key.color.green { --cc: #3f9e4d; } :is(${COLK}) .key.color.yellow { --cc: #e8bf2c; } :is(${COLK}) .key.color.blue { --cc: #3579cf; }
+      ${C2} .key.color:not(.ghost):not(:disabled):not(.locked) { background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 46%), var(--cc) !important; }
+      ${R} .key.color:not(.ghost):not(:disabled):not(.locked) { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 62%, #efe3c4), color-mix(in srgb, var(--cc) 72%, #6b4a1a)); }
+      :is(${W2}, ${N}) .key.color:not(.ghost):not(:disabled):not(.locked) { background: color-mix(in srgb, var(--cc) 58%, var(--ck)); border-color: color-mix(in srgb, var(--cc) 75%, var(--ck)); }
+      ${W2} { --ck: #0d0a3a; } ${N} { --ck: #2a1b00; }
+
+      /* radio, room menu: light symbols on the dark plate, dark text on the ivory key */
+      ${R} .hubpick .ico ha-icon { color: #ffcf70; } ${R} .hubpick .hpn small { color: #6b4413; }
 `;
 
   // src/shared/segfont.js
@@ -8400,11 +8316,244 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/store.js
+  var RETRY_SECS = [2, 5, 10, 30, 60];
+  var NOTE_MS = 1e4;
+  var FRESH_MS = 6e4;
+  var TYPING_MS = 18e4;
+  var TEXT_TYPES = ["text", "password", "search", "url", "number", "tel", "email"];
+  var clone = (x) => JSON.parse(JSON.stringify(x ?? {}));
+  var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  var storeMixin = {
+    // Did the integration answer? Without its answer nothing is saved and the settings do not open.
+    _infoReady() {
+      return !!this._info && !this._infoFail;
+    },
+    // Hub knowledge: per hub {name, activities: {A: {volume, nav, channel, transport}}, devices: {D: [commands]}} and the settings of the
+    // active profile. soft: nobody asked for it (retry, change elsewhere); such a redraw waits while someone types.
+    async _loadInfo({ soft = false, move = true } = {}) {
+      const turn = this._loadTurn = (this._loadTurn || 0) + 1;
+      const saves = this._saveSeq || 0;
+      clearTimeout(this._loadT);
+      let info = null;
+      try {
+        const req = this._profileReq();
+        info = await this._hass.callWS({ type: "harmony_deck/info", ...req ? { profile: req } : {} });
+      } catch (e) {
+        info = null;
+      }
+      if (turn !== this._loadTurn) return;
+      if (!info) {
+        if (!this._info) {
+          this._info = { hubs: {}, settings: {} };
+          this._infoFail = true;
+        }
+        this._loadLater();
+      } else {
+        if ((this._saveSeq || 0) !== saves && this._infoReady() && info.profile?.active === this._prof().active) info = { ...info, settings: this._settings(), rev: this._info.rev };
+        this._infoFail = false;
+        this._loadTry = 0;
+        this._infoAt = Date.now();
+        this._syncSnap(info.settings, info.profile?.active);
+        this._info = info;
+        this._takePackages(info.packages);
+        this._listen();
+      }
+      this._key = soft ? "soft" : "";
+      this.hass = this._hass;
+      if (info && move) this._platzMove();
+    },
+    _loadLater() {
+      if (!this.isConnected) return;
+      const secs = RETRY_SECS[Math.min(this._loadTry || 0, RETRY_SECS.length - 1)];
+      this._loadTry = (this._loadTry || 0) + 1;
+      this._loadT = setTimeout(() => this._loadInfo({ soft: true }), secs * 1e3);
+    },
+    // The page is shown (again): what changed meanwhile?
+    _loadStale(force = false) {
+      if (!this._hass || !this._info) return;
+      if (this._infoFail || !this._edit && (force || Date.now() - (this._infoAt || 0) > FRESH_MS)) this._loadInfo({ soft: true });
+    },
+    // --- changes made elsewhere (another device, another card, new data of a hub)
+    _listen() {
+      const conn = this._hass?.connection;
+      if (this._sub || !this.isConnected || !conn?.subscribeMessage) return;
+      const sub = this._sub = conn.subscribeMessage((m) => this._changedMsg(m), { type: "harmony_deck/subscribe" }).catch(() => {
+        if (this._sub === sub) this._sub = null;
+        return null;
+      });
+      this._readyConn?.removeEventListener?.("ready", this._onReady);
+      this._onReady = () => {
+        this._unlisten();
+        this._loadInfo({ soft: true });
+      };
+      this._readyConn = conn;
+      conn.addEventListener?.("ready", this._onReady);
+    },
+    _unlisten() {
+      this._readyConn?.removeEventListener?.("ready", this._onReady);
+      this._readyConn = null;
+      clearTimeout(this._changedT);
+      this._sub?.then((off) => off?.()).catch(() => {
+      });
+      this._sub = null;
+    },
+    _changedMsg(m) {
+      this._changedHubs = this._changedHubs || m?.what !== "settings";
+      this._changedRev = m?.rev;
+      clearTimeout(this._changedT);
+      this._changedT = setTimeout(() => {
+        const hubs = this._changedHubs;
+        this._changedHubs = false;
+        if (hubs || this._changedRev !== this._info?.rev) this._loadInfo({ soft: true });
+      }, 400);
+    },
+    // --- saving
+    // Sends only the changed keys (remove: keys that go back to their default); the integration keeps all others.
+    // Returns whether they were stored; if not, the old values are back and a note says so (quiet: without the note).
+    async _saveSettings(patch, { remove = [], quiet = false } = {}) {
+      if (!this._infoReady()) {
+        if (!quiet) this._notice("saveWait");
+        this._loadInfo({ soft: true });
+        return false;
+      }
+      const gone = [...remove, ...Object.keys(patch).filter((k) => patch[k] === void 0)];
+      const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== void 0));
+      const keys = [...Object.keys(set), ...gone];
+      const before = this._settings();
+      const profile = this._prof().active;
+      const seq = this._saveSeq = (this._saveSeq || 0) + 1;
+      const settings = { ...before, ...set };
+      gone.forEach((k) => delete settings[k]);
+      if (this._snap) this._touched = /* @__PURE__ */ new Set([...this._touched || [], ...keys]);
+      this._info = { ...this._info, settings };
+      let res = null, err = null;
+      try {
+        res = await this._hass.callWS({ type: "harmony_deck/save_settings", settings: set, ...gone.length ? { remove: gone } : {}, profile });
+      } catch (e) {
+        err = e || {};
+      }
+      if (err) {
+        const now = { ...this._settings() };
+        keys.forEach((k) => {
+          if (now[k] !== settings[k]) return;
+          if (k in before) now[k] = before[k];
+          else delete now[k];
+        });
+        this._info = { ...this._info, settings: now };
+        if (!quiet) this._notice(err.code === "unauthorized" ? "saveAdmin" : err.code === "unknown_profile" ? "saveProfile" : "saveFail");
+        this._loadInfo({ soft: true, move: false });
+      } else if (res?.settings && seq === this._saveSeq && this._prof().active === profile) {
+        this._syncSnap(res.settings, profile);
+        this._info = { ...this._info, settings: res.settings, rev: res.rev };
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("harmony-deck-settings"));
+      } catch (e) {
+      }
+      this._key = "";
+      this.hass = this._hass;
+      return !err;
+    },
+    // --- "Verwerfen": the settings from when the edit mode was opened, and the keys changed since then in this card
+    _snapStart() {
+      this._snap = clone(this._settings());
+      this._snapProf = this._prof().active;
+      this._touched = null;
+    },
+    _snapEnd() {
+      this._snap = null;
+      this._touched = null;
+    },
+    // New settings came in: keys not changed here follow, so they never count as a change and are never discarded.
+    _syncSnap(settings, profile) {
+      if (!this._snap) return;
+      const next = clone(settings);
+      if (!profile || profile === this._snapProf) (this._touched || []).forEach((k) => {
+        if (k in this._snap) next[k] = this._snap[k];
+        else delete next[k];
+      });
+      else {
+        this._snapProf = profile;
+        this._touched = null;
+      }
+      this._snap = next;
+    },
+    // Back to the snapshot, only the keys changed here. Returns the keys that were put back.
+    async _discard() {
+      if (this._snapProf !== this._prof().active) {
+        this._snapEnd();
+        return [];
+      }
+      const snap = this._snap || {}, now = this._settings();
+      const keys = [...this._touched || []].filter((k) => !same(snap[k], now[k]));
+      this._snapEnd();
+      if (keys.length) await this._saveSettings(Object.fromEntries(keys.filter((k) => k in snap).map((k) => [k, snap[k]])), { remove: keys.filter((k) => !(k in snap)) });
+      return keys;
+    },
+    // --- one calm note above the remote or the settings page (text key of translations/*.json); it goes by itself
+    _notice(key) {
+      this._note = key;
+      clearTimeout(this._noteT);
+      this._noteT = setTimeout(() => {
+        this._note = null;
+        this._redrawSoft();
+      }, NOTE_MS);
+      this._noteT.unref?.();
+      this._redrawSoft();
+    },
+    _noticeHtml(t) {
+      return this._note && t[this._note] ? `<div class="hubwarn" role="status"><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : "";
+    },
+    // --- typing: a redraw replaces the whole markup and would empty the field under the fingers
+    _redrawSoft() {
+      this._key = "soft";
+      this.hass = this._hass;
+    },
+    _typing() {
+      const el = this.shadowRoot?.activeElement;
+      if (!el || Date.now() - (this._typedAt || 0) > TYPING_MS) return false;
+      return el.tagName === "TEXTAREA" || el.tagName === "INPUT" && TEXT_TYPES.includes(el.type);
+    },
+    // True: this redraw has to wait (it is made up for when the field is left).
+    _holdDraw() {
+      if (!this._key || !(this._typing() || this._pressed)) return false;
+      this._lateDraw = true;
+      this._drawLater();
+      return true;
+    },
+    _drawLater() {
+      clearTimeout(this._lateT);
+      this._lateT = setTimeout(() => {
+        if (!this._lateDraw) return;
+        if (this._typing() || this._pressed) {
+          this._drawLater();
+          return;
+        }
+        this._lateDraw = false;
+        this._redrawSoft();
+      }, 300);
+    },
+    _watchTyping(root) {
+      const typed = () => {
+        this._typedAt = Date.now();
+      };
+      root.addEventListener("focusin", typed);
+      root.addEventListener("input", typed);
+      root.addEventListener("pointerdown", () => {
+        if (this._typing()) this._pressed = true;
+      }, true);
+      root.addEventListener("focusout", () => {
+        if (this._lateDraw) this._drawLater();
+      });
+    }
+  };
+
   // src/shared/skin-css.js
   var T = 'ha-card[data-skin="terminal"]';
-  var R = 'ha-card[data-skin="radio"]';
+  var R3 = 'ha-card[data-skin="radio"]';
   var SKIN_CSS = `
-      ${T} .skin-glare, ${T} .skin-tear, ${R} .skin-head { display: none; }
+      ${T} .skin-glare, ${T} .skin-tear, ${R3} .skin-head { display: none; }
       /* Terminal: phosphor glass with scanlines, snow, a rolling bar, now and then a flicker */
       ${T} { position: relative; overflow: hidden; font-family: "Courier New", ui-monospace, monospace; border-radius: 44px / 36px; border: 12px solid #101510;
         background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.30) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, rgba(61,255,107,.10), transparent 70%);
@@ -8491,176 +8640,176 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @keyframes sktear { 0%, 70%, 100% { opacity: 0; } 71% { opacity: 1; top: 30%; } 73% { opacity: 1; top: 62%; } 75% { opacity: 0; } }
 
       /* Radio: wood and brass, glass pilot lamps, a magic eye, wire grille, toggle switches */
-      ${R} { font-family: Georgia, "Times New Roman", serif; border-radius: 22px;
+      ${R3} { font-family: Georgia, "Times New Roman", serif; border-radius: 22px;
         background-image: repeating-linear-gradient(92deg, rgba(0,0,0,.10) 0 2px, rgba(255,255,255,.03) 2px 5px), linear-gradient(180deg, #6b4226, #3d2412);
         box-shadow: inset 0 0 0 6px #2a170a, inset 0 0 0 8px #c8a24a, 0 6px 18px rgba(0,0,0,.5); padding: 22px; }
-      ${R} .skin-head { display: flex; align-items: center; gap: 16px; padding: 4px 6px 0; }
-      ${R} .skin-dial { flex: 1; height: 44px; border-radius: 8px; border: 2px solid #c8a24a; position: relative; overflow: hidden;
+      ${R3} .skin-head { display: flex; align-items: center; gap: 16px; padding: 4px 6px 0; }
+      ${R3} .skin-dial { flex: 1; height: 44px; border-radius: 8px; border: 2px solid #c8a24a; position: relative; overflow: hidden;
         background: linear-gradient(180deg, #2a1a10, #120a05); box-shadow: inset 0 0 12px rgba(0,0,0,.8); }
-      ${R} .skin-dial::before { content: ""; position: absolute; inset: 0;
+      ${R3} .skin-dial::before { content: ""; position: absolute; inset: 0;
         background: repeating-linear-gradient(90deg, rgba(241,227,193,.55) 0 1px, transparent 1px 12px), repeating-linear-gradient(90deg, rgba(241,227,193,.9) 0 1px, transparent 1px 60px); background-size: 100% 10px, 100% 18px; background-repeat: no-repeat; background-position: 0 0, 0 0; }
-      ${R} .skin-dial b { position: absolute; top: 20px; left: 12px; font: 600 11px Georgia, serif; letter-spacing: .2em; color: #ffcf70; text-shadow: 0 0 6px rgba(255,150,30,.8); text-transform: uppercase; }
-      ${R} .skin-dial i { position: absolute; top: 0; bottom: 0; left: var(--needle, 40%); width: 2px; background: #ff7a1a; box-shadow: 0 0 8px 2px rgba(255,120,20,.8); transition: left .8s; }
-      ${R} .skin-wrap { flex: 1; min-width: 0; position: relative; padding-bottom: 18px; }
-      ${R} .skin-sta { position: absolute; bottom: 0; left: var(--needle, 40%); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 10px Georgia, serif; letter-spacing: .08em; color: #ffcf70; text-shadow: 0 0 6px rgba(255,150,30,.8); text-transform: uppercase; transition: left .8s; }
-      ${R} .skin-sta.left { left: auto; right: calc(100% - var(--needle, 40%)); }
-      ${R} .skin-eye { position: relative; flex: none; width: 54px; height: 54px; border-radius: 50%; border: 3px solid #c8a24a;
+      ${R3} .skin-dial b { position: absolute; top: 20px; left: 12px; font: 600 11px Georgia, serif; letter-spacing: .2em; color: #ffcf70; text-shadow: 0 0 6px rgba(255,150,30,.8); text-transform: uppercase; }
+      ${R3} .skin-dial i { position: absolute; top: 0; bottom: 0; left: var(--needle, 40%); width: 2px; background: #ff7a1a; box-shadow: 0 0 8px 2px rgba(255,120,20,.8); transition: left .8s; }
+      ${R3} .skin-wrap { flex: 1; min-width: 0; position: relative; padding-bottom: 18px; }
+      ${R3} .skin-sta { position: absolute; bottom: 0; left: var(--needle, 40%); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 10px Georgia, serif; letter-spacing: .08em; color: #ffcf70; text-shadow: 0 0 6px rgba(255,150,30,.8); text-transform: uppercase; transition: left .8s; }
+      ${R3} .skin-sta.left { left: auto; right: calc(100% - var(--needle, 40%)); }
+      ${R3} .skin-eye { position: relative; flex: none; width: 54px; height: 54px; border-radius: 50%; border: 3px solid #c8a24a;
         box-shadow: 0 0 0 3px #2a170a, 0 0 14px rgba(255,170,60,.55); filter: drop-shadow(0 0 6px rgba(255,170,60,.6));
         --w: calc((1 - var(--eye, .5)) * 150deg);
         background: radial-gradient(circle at 50% 50%, #0c1f0c 0 15%, transparent 16%), conic-gradient(from 0deg, #ffb84a 0 calc(180deg - var(--w) / 2), #3a1802 0 calc(180deg + var(--w) / 2), #ffb84a 0), radial-gradient(circle, #1a0d05, #0a0502); }
-      ${R} .skin-eye::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 35% 22%, rgba(255,255,255,.55), transparent 38%); }
+      ${R3} .skin-eye::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse at 35% 22%, rgba(255,255,255,.55), transparent 38%); }
       /* every tile is a pilot lamp under a wire grille: unlit = dark amber glass, lit (running / selected) = glowing */
-      ${R} .tile { position: relative; border: 3px solid #b9b19a; color: #e2c58a; text-shadow: 0 1px 0 rgba(0,0,0,.8);
+      ${R3} .tile { position: relative; border: 3px solid #b9b19a; color: #e2c58a; text-shadow: 0 1px 0 rgba(0,0,0,.8);
         background: radial-gradient(ellipse at 50% 16%, rgba(255,255,255,.38) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 58%, #7a4414 0, #43230a 55%, #1d0f05 100%);
         box-shadow: inset 0 0 14px rgba(0,0,0,.8), inset 0 -6px 10px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.6); }
-      ${R} .tile:not(.locked):not(.edit-tile)::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; opacity: .55;
+      ${R3} .tile:not(.locked):not(.edit-tile)::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; opacity: .55;
         background: repeating-linear-gradient(0deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px), repeating-linear-gradient(90deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px); }
-      ${R} .tile ha-icon { color: inherit; }
-      ${R} .tile.on, ${R} .tile.dev.sel, ${R} .actbtn.acton { position: relative; color: #3a1802; border: 3px solid #d9d2bc; text-shadow: 0 1px 0 rgba(255,220,150,.7); outline: none;
+      ${R3} .tile ha-icon { color: inherit; }
+      ${R3} .tile.on, ${R3} .tile.dev.sel, ${R3} .actbtn.acton { position: relative; color: #3a1802; border: 3px solid #d9d2bc; text-shadow: 0 1px 0 rgba(255,220,150,.7); outline: none;
         background: radial-gradient(ellipse at 50% 18%, rgba(255,255,255,.75) 0 7%, rgba(255,255,255,0) 30%), radial-gradient(ellipse at 50% 120%, rgba(255,240,170,.9), rgba(255,240,170,0) 55%), radial-gradient(circle at 50% 55%, #ffb347 0, #ff8a12 45%, #a8480a 85%, #5a2403 100%);
         box-shadow: 0 0 22px 4px rgba(255,150,30,.65), inset 0 0 14px rgba(255,200,90,.7), inset 0 -6px 12px rgba(120,40,0,.55); }
-      ${R} .tile.on ha-icon, ${R} .tile.dev.sel ha-icon, ${R} .tile.on small, ${R} .tile.dev.sel small, ${R} .actbtn.acton * { color: #3a1802; filter: none; }
-      ${R} .tile.on::after, ${R} .tile.dev.sel::after { opacity: .4; }
+      ${R3} .tile.on ha-icon, ${R3} .tile.dev.sel ha-icon, ${R3} .tile.on small, ${R3} .tile.dev.sel small, ${R3} .actbtn.acton * { color: #3a1802; filter: none; }
+      ${R3} .tile.on::after, ${R3} .tile.dev.sel::after { opacity: .4; }
       /* status line: one green pilot lamp per running device */
-      ${R} .bar .chip { color: #e2c58a; border-color: rgba(200,162,74,.5); background: transparent; box-shadow: none; }
-      ${R} .bar .chip::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%; margin-right: 2px;
+      ${R3} .bar .chip { color: #e2c58a; border-color: rgba(200,162,74,.5); background: transparent; box-shadow: none; }
+      ${R3} .bar .chip::before { content: ""; flex: none; width: 11px; height: 11px; border-radius: 50%; margin-right: 2px;
         background: radial-gradient(circle at 38% 32%, #eaffea, #4dff6b 45%, #127a2a); box-shadow: 0 0 8px 2px rgba(77,255,107,.7); }
-      ${R} .key, ${R} .rocker { border: 2px solid #c8a24a; background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; box-shadow: 0 4px 0 #6b4a1a, 0 6px 8px rgba(0,0,0,.5); }
-      ${R} .key ha-icon, ${R} .rocker ha-icon { color: #2a170a !important; }
-      ${R} .rocker .rk { background: transparent !important; box-shadow: none !important; border: none !important; }
-      ${R} .key.mute.round, ${R} .key.mute { background: linear-gradient(180deg, #efe3c4, #c9b78d) !important; color: #2a170a !important; }
+      ${R3} .key, ${R3} .rocker { border: 2px solid #c8a24a; background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; box-shadow: 0 4px 0 #6b4a1a, 0 6px 8px rgba(0,0,0,.5); }
+      ${R3} .key ha-icon, ${R3} .rocker ha-icon { color: #2a170a !important; }
+      ${R3} .rocker .rk { background: transparent !important; box-shadow: none !important; border: none !important; }
+      ${R3} .key.mute.round, ${R3} .key.mute { background: linear-gradient(180deg, #efe3c4, #c9b78d) !important; color: #2a170a !important; }
       /* Mute inside the volume rocker: a round brass button, raised = sound on, pressed in = muted */
-      ${R} .rocker .rk.mute.round { background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210) !important; border: 2px solid #2a170a !important; box-shadow: 0 3px 0 #3b2a14, 0 5px 6px rgba(0,0,0,.6) !important; transition: transform .12s, box-shadow .12s; }
-      ${R} .rocker .rk.mute.round.muted { transform: translateY(3px); filter: brightness(.82); box-shadow: inset 0 3px 6px rgba(0,0,0,.65), 0 0 0 #3b2a14 !important; }
+      ${R3} .rocker .rk.mute.round { background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210) !important; border: 2px solid #2a170a !important; box-shadow: 0 3px 0 #3b2a14, 0 5px 6px rgba(0,0,0,.6) !important; transition: transform .12s, box-shadow .12s; }
+      ${R3} .rocker .rk.mute.round.muted { transform: translateY(3px); filter: brightness(.82); box-shadow: inset 0 3px 6px rgba(0,0,0,.65), 0 0 0 #3b2a14 !important; }
       /* keys with a state are pressed in while active; keys without one go down on a tap and come back */
-      ${R} .key.muted { transform: translateY(3px); box-shadow: 0 1px 0 #6b4a1a, inset 0 3px 6px rgba(0,0,0,.45) !important; filter: brightness(.9); }
-      ${R} .key { transition: transform .12s ease, box-shadow .12s ease; }
-      ${R} .key.lit, ${R} .key:active { transform: translateY(3px); background: linear-gradient(180deg, #e3d5b0, #bba97f) !important; color: #2a170a; box-shadow: 0 1px 0 #6b4a1a, 0 2px 3px rgba(0,0,0,.5); }
-      ${R} .rocker .rk.lit, ${R} .rocker .rk:active { background: transparent !important; box-shadow: none !important; }
-      ${R} .key.color { border-color: #2a170a; }
-      ${R} .dpad { background: radial-gradient(circle at 40% 35%, #3a2a1c, #150c06); border: 3px solid #c8a24a; box-shadow: 0 0 0 4px #2a170a, 0 4px 10px rgba(0,0,0,.6); }
+      ${R3} .key.muted { transform: translateY(3px); box-shadow: 0 1px 0 #6b4a1a, inset 0 3px 6px rgba(0,0,0,.45) !important; filter: brightness(.9); }
+      ${R3} .key { transition: transform .12s ease, box-shadow .12s ease; }
+      ${R3} .key.lit, ${R3} .key:active { transform: translateY(3px); background: linear-gradient(180deg, #e3d5b0, #bba97f) !important; color: #2a170a; box-shadow: 0 1px 0 #6b4a1a, 0 2px 3px rgba(0,0,0,.5); }
+      ${R3} .rocker .rk.lit, ${R3} .rocker .rk:active { background: transparent !important; box-shadow: none !important; }
+      ${R3} .key.color { border-color: #2a170a; }
+      ${R3} .dpad { background: radial-gradient(circle at 40% 35%, #3a2a1c, #150c06); border: 3px solid #c8a24a; box-shadow: 0 0 0 4px #2a170a, 0 4px 10px rgba(0,0,0,.6); }
       /* toggle switch, horizontal: brass nut, chrome lever pointing right = ON (AN, nut glows) or left = OFF (AUS) */
-      ${R} .sw:has(> input) { position: relative; width: 82px; height: 36px; margin-left: 6px; flex: none; }
-      ${R} .sw:has(> input) i { background: none; border: none; box-shadow: none; }
-      ${R} .sw:has(> input) i::before { content: ""; position: absolute; top: 7px; left: 30px; width: 22px; height: 22px; border-radius: 50%; inset: auto; bottom: auto; right: auto; top: 7px; left: 30px;
+      ${R3} .sw:has(> input) { position: relative; width: 82px; height: 36px; margin-left: 6px; flex: none; }
+      ${R3} .sw:has(> input) i { background: none; border: none; box-shadow: none; }
+      ${R3} .sw:has(> input) i::before { content: ""; position: absolute; top: 7px; left: 30px; width: 22px; height: 22px; border-radius: 50%; inset: auto; bottom: auto; right: auto; top: 7px; left: 30px;
         background: radial-gradient(circle at 40% 35%, #f6e2a2, #a98530 70%, #5c4210); box-shadow: 0 3px 5px rgba(0,0,0,.7); }
-      ${R} .sw:has(> input) input:checked + i::before { box-shadow: 0 3px 5px rgba(0,0,0,.7), 0 0 12px 3px rgba(255,150,30,.7); }
-      ${R} .sw:has(> input) i::after { content: ""; position: absolute; height: 10px; width: 24px; top: 13px; left: 6px; border-radius: 5px; transform: none; background: linear-gradient(180deg, #666, #f7f7f7 50%, #666); box-shadow: 0 3px 4px rgba(0,0,0,.6); }
-      ${R} .sw:has(> input) input:checked + i::after { left: 52px; transform: none; box-shadow: 0 3px 4px rgba(0,0,0,.6); }
+      ${R3} .sw:has(> input) input:checked + i::before { box-shadow: 0 3px 5px rgba(0,0,0,.7), 0 0 12px 3px rgba(255,150,30,.7); }
+      ${R3} .sw:has(> input) i::after { content: ""; position: absolute; height: 10px; width: 24px; top: 13px; left: 6px; border-radius: 5px; transform: none; background: linear-gradient(180deg, #666, #f7f7f7 50%, #666); box-shadow: 0 3px 4px rgba(0,0,0,.6); }
+      ${R3} .sw:has(> input) input:checked + i::after { left: 52px; transform: none; box-shadow: 0 3px 4px rgba(0,0,0,.6); }
       /* On/Off of a device: one row (label, switch, Toggle). Known state = sunken brass button with a lamp behind; unknown = short keys I and O */
-      ${R} .rpow .pwrow { display: flex; align-items: center; gap: 14px; padding: 8px 6px; }
-      ${R} .pwlab { flex: 1; min-width: 0; color: #e2c58a; font: 600 13px Georgia, serif; letter-spacing: .04em; }
-      ${R} .pwknob { position: relative; flex: none; width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      ${R3} .rpow .pwrow { display: flex; align-items: center; gap: 14px; padding: 8px 6px; }
+      ${R3} .pwlab { flex: 1; min-width: 0; color: #e2c58a; font: 600 13px Georgia, serif; letter-spacing: .04em; }
+      ${R3} .pwknob { position: relative; flex: none; width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
         background: radial-gradient(circle, #1a0d05 55%, #4a3012 70%, #c8a24a 72%, #6b4a1a 80%); box-shadow: 0 3px 6px rgba(0,0,0,.6); }
-      ${R} .pwknob.on { background: radial-gradient(circle, #3a1802 40%, #7a3a05 62%, #ffb84a 70%, #c8a24a 74%, #6b4a1a 82%); box-shadow: 0 0 0 2px #ffb84a, 0 0 18px 6px rgba(255,150,30,.75), 0 3px 6px rgba(0,0,0,.6); animation: rlamp 4.2s infinite steps(1); }
-      ${R} .pwknob .knob { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid #2a170a; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 4px 0 #3b2a14, 0 6px 6px rgba(0,0,0,.6); transition: transform .12s, box-shadow .12s; }
-      ${R} .pwknob .knob ha-icon { color: #2a170a !important; }
-      ${R} .pwknob.on .knob { transform: translateY(3px); filter: brightness(.88); box-shadow: inset 0 3px 6px rgba(0,0,0,.6), 0 1px 0 #3b2a14; }
-      ${R} .pwio { display: flex; gap: 10px; } ${R} .key.pwio { width: 52px; height: 46px; min-height: 0; flex-direction: column; gap: 1px; padding: 0; border-radius: 14px; } ${R} .key.pwio span { font: 700 10px Georgia, serif; } ${R} .key.pwio ha-icon { --mdc-icon-size: 18px; }
-      ${R} .key.pwtg { flex: none; height: 44px; min-height: 0; padding: 0 16px; border-radius: 999px; gap: 6px; } ${R} .key.pwtg span { font: 600 12px Georgia, serif; }
+      ${R3} .pwknob.on { background: radial-gradient(circle, #3a1802 40%, #7a3a05 62%, #ffb84a 70%, #c8a24a 74%, #6b4a1a 82%); box-shadow: 0 0 0 2px #ffb84a, 0 0 18px 6px rgba(255,150,30,.75), 0 3px 6px rgba(0,0,0,.6); animation: rlamp 4.2s infinite steps(1); }
+      ${R3} .pwknob .knob { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 2px solid #2a170a; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 4px 0 #3b2a14, 0 6px 6px rgba(0,0,0,.6); transition: transform .12s, box-shadow .12s; }
+      ${R3} .pwknob .knob ha-icon { color: #2a170a !important; }
+      ${R3} .pwknob.on .knob { transform: translateY(3px); filter: brightness(.88); box-shadow: inset 0 3px 6px rgba(0,0,0,.6), 0 1px 0 #3b2a14; }
+      ${R3} .pwio { display: flex; gap: 10px; } ${R3} .key.pwio { width: 52px; height: 46px; min-height: 0; flex-direction: column; gap: 1px; padding: 0; border-radius: 14px; } ${R3} .key.pwio span { font: 700 10px Georgia, serif; } ${R3} .key.pwio ha-icon { --mdc-icon-size: 18px; }
+      ${R3} .key.pwtg { flex: none; height: 44px; min-height: 0; padding: 0 16px; border-radius: 999px; gap: 6px; } ${R3} .key.pwtg span { font: 600 12px Georgia, serif; }
       /* keys with a state: dark glass behind a grille, the letters lit orange (and a faint lamp flicker); Mute stays a pressed brass button */
-      ${R} .key.sel:not(.mute), ${R} .key.on:not(.mute), ${R} .appcell.svc.on, ${R} .ic-row.on, ${R} .mini.sel, ${R} .mini.txt.sel { transform: translateY(3px); border-color: #8a6a2a;
+      ${R3} .key.sel:not(.mute), ${R3} .key.on:not(.mute), ${R3} .appcell.svc.on, ${R3} .ic-row.on, ${R3} .mini.sel, ${R3} .mini.txt.sel { transform: translateY(3px); border-color: #8a6a2a;
         background: repeating-linear-gradient(0deg, rgba(0,0,0,.55) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgba(0,0,0,.55) 0 1px, transparent 1px 7px), linear-gradient(180deg, #1f0f05, #3a1d08) !important;
         box-shadow: inset 0 3px 8px rgba(0,0,0,.8), 0 1px 0 #6b4a1a !important; filter: none; animation: rlamp 4.2s infinite steps(1); }
-      ${R} .key.sel:not(.mute) *, ${R} .key.on:not(.mute) *, ${R} .appcell.svc.on *, ${R} .ic-row.on *, ${R} .mini.sel *, ${R} .mini.txt.sel * { color: #ffb84a !important; text-shadow: 0 0 6px rgba(255,150,30,.95), 0 0 14px rgba(255,120,20,.7); }
+      ${R3} .key.sel:not(.mute) *, ${R3} .key.on:not(.mute) *, ${R3} .appcell.svc.on *, ${R3} .ic-row.on *, ${R3} .mini.sel *, ${R3} .mini.txt.sel * { color: #ffb84a !important; text-shadow: 0 0 6px rgba(255,150,30,.95), 0 0 14px rgba(255,120,20,.7); }
       /* lamps breathe a little: irregular, faint; devices that take part in the running activity flicker weaker */
-      ${R} .tile.on, ${R} .tile.dev.sel, ${R} .actbtn.acton { animation: rlamp 4.6s infinite steps(1); }
-      ${R} .tile.dev.inuse { box-shadow: inset 0 0 14px rgba(0,0,0,.8), 0 0 12px 1px rgba(255,150,30,.38), 0 3px 6px rgba(0,0,0,.6); animation: rlampw 5.3s infinite steps(1); }
-      ${R} .tile.dev.inuse::after { top: 3px; right: 3px; bottom: 3px; left: 3px; width: auto; height: auto; border-radius: inherit; background: repeating-linear-gradient(0deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px), repeating-linear-gradient(90deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px); }
+      ${R3} .tile.on, ${R3} .tile.dev.sel, ${R3} .actbtn.acton { animation: rlamp 4.6s infinite steps(1); }
+      ${R3} .tile.dev.inuse { box-shadow: inset 0 0 14px rgba(0,0,0,.8), 0 0 12px 1px rgba(255,150,30,.38), 0 3px 6px rgba(0,0,0,.6); animation: rlampw 5.3s infinite steps(1); }
+      ${R3} .tile.dev.inuse::after { top: 3px; right: 3px; bottom: 3px; left: 3px; width: auto; height: auto; border-radius: inherit; background: repeating-linear-gradient(0deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px), repeating-linear-gradient(90deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px); }
       @keyframes rlamp { 0%, 100% { filter: none; } 11% { filter: brightness(.86); } 12% { filter: none; } 37% { filter: brightness(1.12); } 38% { filter: none; } 61% { filter: brightness(.9); } 63% { filter: none; } 86% { filter: brightness(1.08); } 87% { filter: none; } }
       @keyframes rlampw { 0%, 100% { filter: none; } 18% { filter: brightness(.82); } 20% { filter: none; } 52% { filter: brightness(1.1); } 54% { filter: none; } 79% { filter: brightness(.88); } 81% { filter: none; } }
       /* lists and the gear in the radio's look */
-      ${R} select, ${R} .profchip { font-family: inherit; color: #e2c58a; background-color: #2a170a; border: 2px solid #c8a24a; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,.5); } ${R} select option { background: #2a170a; color: #e2c58a; font-family: inherit; }
-      ${R} .bbtns .ib.gear { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #c8a24a; background: radial-gradient(circle at 40% 35%, #6b4a1a, #2a170a); box-shadow: 0 2px 4px #000; } ${R} .ib.gear ha-icon { color: #c8a24a !important; --mdc-icon-size: 18px; filter: none; }
-      ${R} .ib.gear.sev-r { background: radial-gradient(circle at 40% 35%, #ffd0b0, #ff5a2a 50%, #7a1a05); box-shadow: 0 0 14px 4px rgba(255,80,30,.8); } ${R} .ib.gear.sev-o, ${R} .ib.gear.sev-b { background: radial-gradient(circle at 40% 35%, #fff3c4, #ffb347 50%, #a8480a); box-shadow: 0 0 14px 4px rgba(255,150,30,.8); }
-      ${R} .ib.gear[class*="sev-"] ha-icon { color: #2a170a !important; } ${R} .gbadge { background: #2a170a !important; color: #ffcf70 !important; border: 1px solid #c8a24a; }
-      ${R} .hmenu { background: #2a170a; border: 3px solid #c8a24a; border-radius: 16px; } ${R} .whead { border-color: #6b4a1a; } ${R} .wtitle { color: #ffcf70; font-family: Georgia, serif; letter-spacing: .06em; text-transform: uppercase; font-size: .8em; } ${R} .win .helpbox, ${R} .win .hrow { color: #e2c58a; } ${R} .hint-row { color: #e2c58a; } ${R} .hint-row button, ${R} .mentry { background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; border: 2px solid #c8a24a; } ${R} .mentry ha-icon { color: #2a170a; }
+      ${R3} select, ${R3} .profchip { font-family: inherit; color: #e2c58a; background-color: #2a170a; border: 2px solid #c8a24a; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,.5); } ${R3} select option { background: #2a170a; color: #e2c58a; font-family: inherit; }
+      ${R3} .bbtns .ib.gear { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #c8a24a; background: radial-gradient(circle at 40% 35%, #6b4a1a, #2a170a); box-shadow: 0 2px 4px #000; } ${R3} .ib.gear ha-icon { color: #c8a24a !important; --mdc-icon-size: 18px; filter: none; }
+      ${R3} .ib.gear.sev-r { background: radial-gradient(circle at 40% 35%, #ffd0b0, #ff5a2a 50%, #7a1a05); box-shadow: 0 0 14px 4px rgba(255,80,30,.8); } ${R3} .ib.gear.sev-o, ${R3} .ib.gear.sev-b { background: radial-gradient(circle at 40% 35%, #fff3c4, #ffb347 50%, #a8480a); box-shadow: 0 0 14px 4px rgba(255,150,30,.8); }
+      ${R3} .ib.gear[class*="sev-"] ha-icon { color: #2a170a !important; } ${R3} .gbadge { background: #2a170a !important; color: #ffcf70 !important; border: 1px solid #c8a24a; }
+      ${R3} .hmenu { background: #2a170a; border: 3px solid #c8a24a; border-radius: 16px; } ${R3} .whead { border-color: #6b4a1a; } ${R3} .wtitle { color: #ffcf70; font-family: Georgia, serif; letter-spacing: .06em; text-transform: uppercase; font-size: .8em; } ${R3} .win .helpbox, ${R3} .win .hrow { color: #e2c58a; } ${R3} .hint-row { color: #e2c58a; } ${R3} .hint-row button, ${R3} .mentry { background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; border: 2px solid #c8a24a; } ${R3} .mentry ha-icon { color: #2a170a; }
       /* the Activities / Devices switch: a bakelite rocker plate sliding over */
-      ${R} .seg { background: linear-gradient(#120804, #2b150a); border: 3px solid #b9b19a; border-radius: 16px; box-shadow: inset 0 3px 8px #000, 0 2px 0 #5a3a1a; padding: 5px; }
-      ${R} .seg .th { border: 1px solid #6b5420; border-radius: 11px; box-shadow: 0 4px 0 #6b5420, 0 6px 8px rgba(0,0,0,.6), inset 0 1px 0 #fff;
+      ${R3} .seg { background: linear-gradient(#120804, #2b150a); border: 3px solid #b9b19a; border-radius: 16px; box-shadow: inset 0 3px 8px #000, 0 2px 0 #5a3a1a; padding: 5px; }
+      ${R3} .seg .th { border: 1px solid #6b5420; border-radius: 11px; box-shadow: 0 4px 0 #6b5420, 0 6px 8px rgba(0,0,0,.6), inset 0 1px 0 #fff;
         background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(90,60,10,.25) 6px 7px), linear-gradient(180deg, #fff7df, #e0cf9f 55%, #b79e5e); }
-      ${R} .seg .lab { color: #c8a24a; text-shadow: 0 1px 0 #000; letter-spacing: .08em; } ${R} .seg .lab.a { color: #3a1802; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+      ${R3} .seg .lab { color: #c8a24a; text-shadow: 0 1px 0 #000; letter-spacing: .08em; } ${R3} .seg .lab.a { color: #3a1802; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
       /* volume slider: a wedge from small to big with a brass knob */
-      ${R} .volslider.h { -webkit-appearance: none; appearance: none; height: 34px; min-height: 34px; background: transparent; }
-      ${R} .volslider.h::-webkit-slider-runnable-track { height: 22px; clip-path: polygon(0 88%, 100% 0, 100% 100%, 0 100%); box-shadow: inset 0 2px 4px #000;
+      ${R3} .volslider.h { -webkit-appearance: none; appearance: none; height: 34px; min-height: 34px; background: transparent; }
+      ${R3} .volslider.h::-webkit-slider-runnable-track { height: 22px; clip-path: polygon(0 88%, 100% 0, 100% 100%, 0 100%); box-shadow: inset 0 2px 4px #000;
         background: linear-gradient(90deg, #ff9a1f, #ffd27a calc(var(--v, 0) * 1%), #2a1408 calc(var(--v, 0) * 1%)); }
-      ${R} .volslider.h::-moz-range-track { height: 22px; clip-path: polygon(0 88%, 100% 0, 100% 100%, 0 100%); background: #2a1408; }
-      ${R} .volslider.h::-moz-range-progress { height: 22px; clip-path: polygon(0 88%, 100% 0, 100% 100%, 0 100%); background: linear-gradient(90deg, #ff9a1f, #ffd27a); }
-      ${R} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -4px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 3px 5px rgba(0,0,0,.7); }
-      ${R} .volslider.h::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); }
-      ${R} .volslider.v { -webkit-appearance: none; appearance: none; width: 30px; background: transparent; }
-      ${R} .volslider.v::-webkit-slider-runnable-track { width: 12px; border-radius: 6px; box-shadow: inset 0 2px 4px #000; background: linear-gradient(0deg, #ff9a1f, #ffd27a calc(var(--v, 0) * 1%), #2a1408 calc(var(--v, 0) * 1%)); }
-      ${R} .volslider.v::-moz-range-track { width: 12px; border-radius: 6px; background: #2a1408; } ${R} .volslider.v::-moz-range-progress { width: 12px; background: #ff9a1f; }
-      ${R} .volslider.v::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-left: -9px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 3px 5px rgba(0,0,0,.7); }
-      ${R} .volslider.v::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); }
+      ${R3} .volslider.h::-moz-range-track { height: 22px; clip-path: polygon(0 88%, 100% 0, 100% 100%, 0 100%); background: #2a1408; }
+      ${R3} .volslider.h::-moz-range-progress { height: 22px; clip-path: polygon(0 88%, 100% 0, 100% 100%, 0 100%); background: linear-gradient(90deg, #ff9a1f, #ffd27a); }
+      ${R3} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -4px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 3px 5px rgba(0,0,0,.7); }
+      ${R3} .volslider.h::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); }
+      ${R3} .volslider.v { -webkit-appearance: none; appearance: none; width: 30px; background: transparent; }
+      ${R3} .volslider.v::-webkit-slider-runnable-track { width: 12px; border-radius: 6px; box-shadow: inset 0 2px 4px #000; background: linear-gradient(0deg, #ff9a1f, #ffd27a calc(var(--v, 0) * 1%), #2a1408 calc(var(--v, 0) * 1%)); }
+      ${R3} .volslider.v::-moz-range-track { width: 12px; border-radius: 6px; background: #2a1408; } ${R3} .volslider.v::-moz-range-progress { width: 12px; background: #ff9a1f; }
+      ${R3} .volslider.v::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-left: -9px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 3px 5px rgba(0,0,0,.7); }
+      ${R3} .volslider.v::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); }
       /* vertical volume: a straight rail with a scale of tick marks left and right */
-      ${R} .rocker.slr { position: relative; }
-      ${R} .rocker.slr::before, ${R} .rocker.slr::after { content: ""; position: absolute; top: 18px; bottom: 62px; width: 9px; pointer-events: none; background: repeating-linear-gradient(0deg, #6b4a1a 0 1.5px, transparent 1.5px 12px); }
-      ${R} .rocker.slr::before { left: 5px; } ${R} .rocker.slr::after { right: 5px; }
-      ${R} .rocker.slr:not(:has(.mute))::before, ${R} .rocker.slr:not(:has(.mute))::after { bottom: 18px; }
+      ${R3} .rocker.slr { position: relative; }
+      ${R3} .rocker.slr::before, ${R3} .rocker.slr::after { content: ""; position: absolute; top: 18px; bottom: 62px; width: 9px; pointer-events: none; background: repeating-linear-gradient(0deg, #6b4a1a 0 1.5px, transparent 1.5px 12px); }
+      ${R3} .rocker.slr::before { left: 5px; } ${R3} .rocker.slr::after { right: 5px; }
+      ${R3} .rocker.slr:not(:has(.mute))::before, ${R3} .rocker.slr:not(:has(.mute))::after { bottom: 18px; }
       /* round typewriter keys on the keyboard */
-      ${R} .kbrow .key, ${R} .kbarr .key, ${R} .kbud .key { border-radius: 999px; border: 3px solid #8f8f8f; background: radial-gradient(circle at 35% 28%, #fffaf0, #d9cba5 70%); box-shadow: 0 0 0 2px #2a170a, 0 4px 0 #3b2a14, 0 6px 8px rgba(0,0,0,.5); min-height: 38px; }
+      ${R3} .kbrow .key, ${R3} .kbarr .key, ${R3} .kbud .key { border-radius: 999px; border: 3px solid #8f8f8f; background: radial-gradient(circle at 35% 28%, #fffaf0, #d9cba5 70%); box-shadow: 0 0 0 2px #2a170a, 0 4px 0 #3b2a14, 0 6px 8px rgba(0,0,0,.5); min-height: 38px; }
       /* readable text on the light brass-cream surfaces: buttons of the editors, favourites and the small buttons */
-      ${R} .mini, ${R} .editdone, ${R} button.txt, ${R} .egrp button:not(.tile):not(.key):not(.sel) { color: #2a170a; }
-      ${R} .mini:not(.txt) ha-icon, ${R} .mini.txt ha-icon { color: inherit; }
-      ${R} .key.isfav, ${R} .editmark { color: #2a170a; }
-      ${R} .mini.ic, ${R} .mini.txt { background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; border: 2px solid #c8a24a; box-shadow: 0 3px 0 #6b4a1a; text-shadow: none; }
-      ${R} .mini.txt.sel { background: linear-gradient(180deg, #ffd27a, #ff9a1f); color: #3a1802; }
-      ${R} .infoedit, ${R} .infoedit * { color: #2a170a; text-shadow: none; }
+      ${R3} .mini, ${R3} .editdone, ${R3} button.txt, ${R3} .egrp button:not(.tile):not(.key):not(.sel) { color: #2a170a; }
+      ${R3} .mini:not(.txt) ha-icon, ${R3} .mini.txt ha-icon { color: inherit; }
+      ${R3} .key.isfav, ${R3} .editmark { color: #2a170a; }
+      ${R3} .mini.ic, ${R3} .mini.txt { background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; border: 2px solid #c8a24a; box-shadow: 0 3px 0 #6b4a1a; text-shadow: none; }
+      ${R3} .mini.txt.sel { background: linear-gradient(180deg, #ffd27a, #ff9a1f); color: #3a1802; }
+      ${R3} .infoedit, ${R3} .infoedit * { color: #2a170a; text-shadow: none; }
       /* hold to switch off: the lamp heats up from dark through orange to red, then goes out with a faint afterglow */
-      ${R} .holdoff .hring { display: none; }
-      ${R} .tile.holdoff.holding { border-color: #d9d2bc; color: #fff3e0;
+      ${R3} .holdoff .hring { display: none; }
+      ${R3} .tile.holdoff.holding { border-color: #d9d2bc; color: #fff3e0;
         background: radial-gradient(ellipse at 50% 16%, rgba(255,255,255,.5) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 58%, rgba(255,70,20,calc(var(--p, 0) / 110)) 0, rgba(180,40,10,calc(var(--p, 0) / 130)) 55%, #1d0f05 100%) !important;
         box-shadow: 0 0 calc(var(--p, 0) * .3px) calc(var(--p, 0) * .06px) rgba(255,70,20,.85), inset 0 0 14px rgba(0,0,0,.6) !important; }
-      ${R} .tile.holdoff.holding ha-icon { color: #fff3e0 !important; filter: drop-shadow(0 0 6px #ff6a2a); }
-      ${R} .tile.holdoff.fired { background: radial-gradient(circle at 50% 58%, #3a1208, #120804) !important; border-color: #8a8472; box-shadow: 0 0 10px 1px rgba(255,120,60,.35), inset 0 0 14px #000 !important; color: #6b4a2a; }
-      ${R} .tile.holdoff.fired ha-icon { color: #6b4a2a !important; filter: none; }
+      ${R3} .tile.holdoff.holding ha-icon { color: #fff3e0 !important; filter: drop-shadow(0 0 6px #ff6a2a); }
+      ${R3} .tile.holdoff.fired { background: radial-gradient(circle at 50% 58%, #3a1208, #120804) !important; border-color: #8a8472; box-shadow: 0 0 10px 1px rgba(255,120,60,.35), inset 0 0 14px #000 !important; color: #6b4a2a; }
+      ${R3} .tile.holdoff.fired ha-icon { color: #6b4a2a !important; filter: none; }
       /* 0.16.1: calmer flicker (slow and smooth), thin sunken rims, pressed state keys, hold-to-switch effects */
       ${T} .tile.dev.inuse { animation: skphos2 5s ease-in-out infinite; }
       @keyframes skphos2 { 0%, 100% { box-shadow: inset 0 0 20px 3px rgba(61,255,107,.42); } 50% { box-shadow: inset 0 0 6px 0 rgba(61,255,107,.1); } }
-      ${R} .tile.on, ${R} .tile.dev.sel, ${R} .actbtn.acton, ${R} .pwknob.on { animation: rlamp2 6s ease-in-out infinite; }
-      ${R} .tile.dev.inuse { animation: rinuse 5s ease-in-out infinite; }
+      ${R3} .tile.on, ${R3} .tile.dev.sel, ${R3} .actbtn.acton, ${R3} .pwknob.on { animation: rlamp2 6s ease-in-out infinite; }
+      ${R3} .tile.dev.inuse { animation: rinuse 5s ease-in-out infinite; }
       @keyframes rinuse { 0%, 100% { filter: none; box-shadow: inset 0 0 26px 4px rgba(255,170,60,.6), 0 3px 6px rgba(0,0,0,.6); } 50% { filter: none; box-shadow: inset 0 0 12px 0 rgba(0,0,0,.8), 0 3px 6px rgba(0,0,0,.6); } }
-      ${R} .key.sel:not(.mute), ${R} .key.on:not(.mute), ${R} .appcell.svc.on, ${R} .ic-row.on, ${R} .mini.sel, ${R} .mini.txt.sel { animation: rlamp2 5.5s ease-in-out infinite; }
+      ${R3} .key.sel:not(.mute), ${R3} .key.on:not(.mute), ${R3} .appcell.svc.on, ${R3} .ic-row.on, ${R3} .mini.sel, ${R3} .mini.txt.sel { animation: rlamp2 5.5s ease-in-out infinite; }
       @keyframes rlamp2 { 0%, 100% { filter: brightness(1); } 35% { filter: brightness(.7); } 70% { filter: brightness(1.2); } }
-      ${R} .key.sel:not(.mute), ${R} .key.on:not(.mute), ${R} .ic-row.on, ${R} .mini.sel, ${R} .mini.txt.sel, ${R} .appcell.svc { border: 2px solid #4a3414 !important;
+      ${R3} .key.sel:not(.mute), ${R3} .key.on:not(.mute), ${R3} .ic-row.on, ${R3} .mini.sel, ${R3} .mini.txt.sel, ${R3} .appcell.svc { border: 2px solid #4a3414 !important;
         box-shadow: inset 0 3px 8px rgba(0,0,0,.85), inset 0 0 0 1px rgba(200,162,74,.28), 0 1px 0 rgba(255,235,170,.22) !important; }
       /* Fire TV keys of the direct block: always dark glass, dim letters; the running app lights up */
-      ${R} .appcell.svc { background: repeating-linear-gradient(0deg, rgba(0,0,0,.55) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgba(0,0,0,.55) 0 1px, transparent 1px 7px), linear-gradient(180deg, #160a04, #2e1708) !important; transform: translateY(2px); }
-      ${R} .appcell.svc * { color: #9a7633 !important; text-shadow: none; }
-      ${R} .appcell.svc.on * { color: #ffb84a !important; text-shadow: 0 0 6px rgba(255,150,30,.95), 0 0 14px rgba(255,120,20,.7); }
+      ${R3} .appcell.svc { background: repeating-linear-gradient(0deg, rgba(0,0,0,.55) 0 1px, transparent 1px 7px), repeating-linear-gradient(90deg, rgba(0,0,0,.55) 0 1px, transparent 1px 7px), linear-gradient(180deg, #160a04, #2e1708) !important; transform: translateY(2px); }
+      ${R3} .appcell.svc * { color: #9a7633 !important; text-shadow: none; }
+      ${R3} .appcell.svc.on * { color: #ffb84a !important; text-shadow: 0 0 6px rgba(255,150,30,.95), 0 0 14px rgba(255,120,20,.7); }
       /* Mute pressed: amber ring */
-      ${R} .rocker .rk.mute.round.muted, ${R} .key.muted { box-shadow: inset 0 3px 6px rgba(0,0,0,.65), 0 0 0 3px #2a170a, 0 0 0 5px #ffb84a, 0 0 16px 4px rgba(255,150,30,.65) !important; }
+      ${R3} .rocker .rk.mute.round.muted, ${R3} .key.muted { box-shadow: inset 0 3px 6px rgba(0,0,0,.65), 0 0 0 3px #2a170a, 0 0 0 5px #ffb84a, 0 0 16px 4px rgba(255,150,30,.65) !important; }
       /* dial: only the activity */
-      ${R} .skin-dial b { display: none; }
-      ${R} .tile:not(.on):not(.locked):not(.edit-tile):not(.dev.sel)::after { opacity: 1; background: repeating-linear-gradient(0deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px); }
+      ${R3} .skin-dial b { display: none; }
+      ${R3} .tile:not(.on):not(.locked):not(.edit-tile):not(.dev.sel)::after { opacity: 1; background: repeating-linear-gradient(0deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px); }
       /* keys without a memory: while pressed they glow around the edge, gone on release */
-      ${R} .key.lit, ${R} .key:active, ${R} .mini.lit, ${R} .tile.lit { box-shadow: 0 1px 0 #6b4a1a, 0 0 0 3px rgba(255,184,74,.45), 0 0 18px 6px rgba(255,150,30,.75) !important; }
+      ${R3} .key.lit, ${R3} .key:active, ${R3} .mini.lit, ${R3} .tile.lit { box-shadow: 0 1px 0 #6b4a1a, 0 0 0 3px rgba(255,184,74,.45), 0 0 18px 6px rgba(255,150,30,.75) !important; }
       /* power knob switching: the lamp pulses until the device confirms */
-      ${R} .pwknob.pend { animation: rpend .6s ease-in-out infinite alternate; }
+      ${R3} .pwknob.pend { animation: rpend .6s ease-in-out infinite alternate; }
       @keyframes rpend { from { filter: brightness(.7); } to { filter: brightness(1.3); } }
       /* hold to start an activity: Terminal fills with a lighter green, tube radio heats up to white-hot */
       ${T} .tile.holdsw.holding { animation: skfillw .7s linear forwards; } ${T} .tile.holdsw.holding * { animation: skfillwtx .7s linear forwards; text-shadow: none; }
       @keyframes skfillw { from { background: #021a05; } to { background: #c8ffd8; box-shadow: 0 0 18px rgba(200,255,216,.8); } } @keyframes skfillwtx { from { color: #3dff6b; } to { color: #021a05; } }
-      ${R} .tile.holdsw.holding::after { display: none !important; }
-      ${R} .tile.holdsw.holding { border-color: #d9d2bc; background: radial-gradient(circle at 50% 58%, #fffbe8, #ffd27a 45%, #ff9a1f 100%) !important; animation: rheat .7s ease-in forwards; }
-      ${R} .tile.holdsw.holding * { color: #3a1802 !important; text-shadow: none; }
+      ${R3} .tile.holdsw.holding::after { display: none !important; }
+      ${R3} .tile.holdsw.holding { border-color: #d9d2bc; background: radial-gradient(circle at 50% 58%, #fffbe8, #ffd27a 45%, #ff9a1f 100%) !important; animation: rheat .7s ease-in forwards; }
+      ${R3} .tile.holdsw.holding * { color: #3a1802 !important; text-shadow: none; }
       @keyframes rheat { from { filter: brightness(.2) saturate(.6); box-shadow: inset 0 0 14px rgba(0,0,0,.6); } 60% { filter: brightness(1) saturate(1); } to { filter: brightness(1.45) saturate(.7); box-shadow: 0 0 24px 8px rgba(255,235,170,.9); } }
       /* Terminal: state keys are green blocks too */
       ${T} .key.on, ${T} .ic-row.on, ${T} .appcell.svc.on { background: #3dff6b !important; color: #021a05; box-shadow: 0 0 14px rgba(61,255,107,.55); } ${T} .key.on *, ${T} .ic-row.on *, ${T} .appcell.svc.on * { color: #021a05 !important; text-shadow: none; filter: none; }
       /* settings switches: a small round brass button to press (out = off, pressed in with an amber ring = on), no dot */
-      ${R} .sw:has(> input) { width: 34px; height: 34px; margin-left: 6px; flex: none; position: relative; }
-      ${R} .sw:has(> input) i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 3px 0 #3b2a14, 0 4px 5px rgba(0,0,0,.6); transition: transform .12s, box-shadow .12s, filter .12s; }
-      ${R} .sw:has(> input) i::before, ${R} .sw:has(> input) i::after, ${R} .sw:has(> input) input:checked + i::before, ${R} .sw:has(> input) input:checked + i::after { display: none; }
-      ${R} .sw:has(> input) input:checked + i { transform: translateY(2px); filter: brightness(.9); box-shadow: inset 0 2px 5px rgba(0,0,0,.6), 0 0 0 2px #2a170a, 0 0 0 4px #ffb84a, 0 0 12px 3px rgba(255,150,30,.6); }
-      @media (prefers-reduced-motion: reduce) { ${T}, ${T}::before, ${T}::after, ${T} .skin-tear, ${R} .skin-dial i, ${T} .tile.dev.inuse, ${R} .pwknob.pend, ${R} .tile.dev.inuse { animation: none !important; transition: none !important; } }
+      ${R3} .sw:has(> input) { width: 34px; height: 34px; margin-left: 6px; flex: none; position: relative; }
+      ${R3} .sw:has(> input) i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid #2a170a; background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 55%, #5c4210); box-shadow: 0 3px 0 #3b2a14, 0 4px 5px rgba(0,0,0,.6); transition: transform .12s, box-shadow .12s, filter .12s; }
+      ${R3} .sw:has(> input) i::before, ${R3} .sw:has(> input) i::after, ${R3} .sw:has(> input) input:checked + i::before, ${R3} .sw:has(> input) input:checked + i::after { display: none; }
+      ${R3} .sw:has(> input) input:checked + i { transform: translateY(2px); filter: brightness(.9); box-shadow: inset 0 2px 5px rgba(0,0,0,.6), 0 0 0 2px #2a170a, 0 0 0 4px #ffb84a, 0 0 12px 3px rgba(255,150,30,.6); }
+      @media (prefers-reduced-motion: reduce) { ${T}, ${T}::before, ${T}::after, ${T} .skin-tear, ${R3} .skin-dial i, ${T} .tile.dev.inuse, ${R3} .pwknob.pend, ${R3} .tile.dev.inuse { animation: none !important; transition: none !important; } }
 `;
 
   // src/shared/skin-css-new.js
-  var W2 = 'ha-card[data-skin="thermal"]';
+  var W3 = 'ha-card[data-skin="thermal"]';
   var X2 = 'ha-card[data-skin="nixie"]';
-  var N = 'ha-card[data-skin="nostromo"]';
-  var R3 = 'ha-card[data-skin="radio"]';
+  var N3 = 'ha-card[data-skin="nostromo"]';
+  var R4 = 'ha-card[data-skin="radio"]';
   var T3 = 'ha-card[data-skin="terminal"]';
   var tri = (n) => [["8px 21px", 1], ["22px 21px", 2], ["15px 9px", 3]].map(([p, i]) => `radial-gradient(circle at ${p}, ${i <= n ? "#ff2a1a 0 3.4px, rgba(255,42,26,.45) 4px 7px" : "rgba(42,26,80,0) 0 3.4px"}, transparent 7.5px)`).join(",");
   var BL = "radial-gradient(ellipse var(--bw) var(--bh) at var(--bx) var(--by), #ff3a2a 0%, #ffb02a 28%, #e8e83a 50%, #38d070 72%, #1a8aa0 88%, transparent 100%), radial-gradient(ellipse calc(var(--bw) * .55) calc(var(--bh) * .6) at calc(var(--bx) + var(--sx)) calc(var(--by) + var(--sy)), #ffcf3a 0%, #58d868 60%, transparent 100%)";
@@ -8670,79 +8819,79 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var DOTBOX = "content: ''; position: absolute; left: 0; top: -1px; width: 56px; height: 52px; background-size: 28px 26px; background-repeat: no-repeat; background-position: 14px 13px; pointer-events: none; transform: scale(.55); transform-origin: 0 0;";
   var SKIN_CSS_NEW = `
       /* ---------- Wärmebild: violet-blue night, heat colours, segment letters ---------- */
-      ${W2} { font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif; letter-spacing: .04em; position: relative; overflow: hidden; border-radius: 10px 26px 10px 26px;
+      ${W3} { font-family: "Bahnschrift", "DIN Alternate", "Arial Narrow", Arial, sans-serif; letter-spacing: .04em; position: relative; overflow: hidden; border-radius: 10px 26px 10px 26px;
         background-color: #0a0724; background-image: radial-gradient(ellipse 70% 45% at 20% 22%, rgba(255,40,20,.85), rgba(255,210,20,.75) 30%, rgba(25,210,110,.6) 55%, rgba(25,90,255,.45) 78%, transparent 100%), radial-gradient(ellipse 60% 40% at 85% 62%, rgba(255,150,20,.7), rgba(40,220,120,.55) 50%, rgba(30,70,230,.45) 80%, transparent 100%), radial-gradient(ellipse 60% 30% at 30% 92%, rgba(255,60,40,.55), rgba(255,200,30,.4) 45%, transparent 100%); --hr-fire: #ff3a2a; --hr-danger: #ff3a2a; }
-      ${W2} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
-      ${W2} .esub, ${W2} .etitle, ${W2} .sub, ${W2} .blabel, ${W2} .dname, ${W2} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
-      ${W2} .tile, ${W2} .key, ${W2} .rocker, ${W2} .seg, ${W2} button, ${W2} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
-      ${W2} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
-      ${W2} .tile ha-icon, ${W2} .tile.dev ha-icon { color: #6fd0c0 !important; }
-      ${W2} .tile:not(.off) ha-icon { display: none; }
+      ${W3} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
+      ${W3} .esub, ${W3} .etitle, ${W3} .sub, ${W3} .blabel, ${W3} .dname, ${W3} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
+      ${W3} .tile, ${W3} .key, ${W3} .rocker, ${W3} .seg, ${W3} button, ${W3} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
+      ${W3} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
+      ${W3} .tile ha-icon, ${W3} .tile.dev ha-icon { color: #6fd0c0 !important; }
+      ${W3} .tile:not(.off) ha-icon { display: none; }
       /* heat spot (one soft blob per area, shape and place vary from element to element) */
-      ${W2} .tile, ${W2} .key, ${W2} .mini, ${W2} .appcell { --bx: 38%; --by: 56%; --bw: 46%; --bh: 64%; --sx: 22%; --sy: -14%; }
-      ${W2} :is(.tile, .key, .mini, .appcell):nth-child(4n+2) { --bx: 62%; --by: 46%; --bw: 44%; --bh: 70%; --sx: -18%; --sy: 16%; }
-      ${W2} :is(.tile, .key, .mini, .appcell):nth-child(4n+3) { --bx: 48%; --by: 62%; --bw: 52%; --bh: 60%; --sx: 20%; --sy: -10%; }
-      ${W2} :is(.tile, .key, .mini, .appcell):nth-child(4n) { --bx: 30%; --by: 44%; --bw: 42%; --bh: 72%; --sx: 24%; --sy: 14%; }
-      ${W2} .tile.dev.inuse, ${W2} .tile.on, ${W2} .tile.going { border-color: #4a3a90; color: #fff; background: ${BL}, ${BASE}; box-shadow: none; }
-      ${W2} .tile.dev.inuse *, ${W2} .tile.on *, ${W2} .tile.going *, ${W2} .tile.dev.sel * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
-      ${W2} .tile.dev.sel:not(.inuse) { border-color: #7a6ad0; color: #fff; background: ${BLO}, ${BASE}; box-shadow: none; }
+      ${W3} .tile, ${W3} .key, ${W3} .mini, ${W3} .appcell { --bx: 38%; --by: 56%; --bw: 46%; --bh: 64%; --sx: 22%; --sy: -14%; }
+      ${W3} :is(.tile, .key, .mini, .appcell):nth-child(4n+2) { --bx: 62%; --by: 46%; --bw: 44%; --bh: 70%; --sx: -18%; --sy: 16%; }
+      ${W3} :is(.tile, .key, .mini, .appcell):nth-child(4n+3) { --bx: 48%; --by: 62%; --bw: 52%; --bh: 60%; --sx: 20%; --sy: -10%; }
+      ${W3} :is(.tile, .key, .mini, .appcell):nth-child(4n) { --bx: 30%; --by: 44%; --bw: 42%; --bh: 72%; --sx: 24%; --sy: 14%; }
+      ${W3} .tile.dev.inuse, ${W3} .tile.on, ${W3} .tile.going { border-color: #4a3a90; color: #fff; background: ${BL}, ${BASE}; box-shadow: none; }
+      ${W3} .tile.dev.inuse *, ${W3} .tile.on *, ${W3} .tile.going *, ${W3} .tile.dev.sel * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${W3} .tile.dev.sel:not(.inuse) { border-color: #7a6ad0; color: #fff; background: ${BLO}, ${BASE}; box-shadow: none; }
       /* heat dots: one = belongs to the running activity, three = shown (selected); dots that are not lit stay invisible, the three fly in from outside */
-      ${W2} .tile.dev.inuse::after { display: none; }
-      ${W2} .tile.dev.inuse::before, ${W2} .tile.dev.sel::before, ${W2} .tile.on::before { ${DOTBOX} }
-      ${W2} .tile.dev.inuse::before { background-image: ${tri(1)}; } ${W2} .tile.dev.sel::before, ${W2} .tile.on::before { background-image: ${tri(3)}; animation: thfly .7s ease-out both; }
+      ${W3} .tile.dev.inuse::after { display: none; }
+      ${W3} .tile.dev.inuse::before, ${W3} .tile.dev.sel::before, ${W3} .tile.on::before { ${DOTBOX} }
+      ${W3} .tile.dev.inuse::before { background-image: ${tri(1)}; } ${W3} .tile.dev.sel::before, ${W3} .tile.on::before { background-image: ${tri(3)}; animation: thfly .7s ease-out both; }
       /* unavailable = cold blue, locked = darker violet (like a cold object in a heat image) */
-      ${W2} .tile.locked, ${W2} .key.locked, ${W2} .appcell.locked { opacity: 1; filter: none; background: radial-gradient(ellipse 80% 120% at 50% 60%, #1a1060 0%, #0a0630 75%) !important; border-color: #2a1a70; color: #5a3fb0 !important; box-shadow: none; }
-      ${W2} .tile.locked.offline, ${W2} .key:disabled, ${W2} .ib[disabled] { opacity: 1; background: radial-gradient(ellipse 80% 120% at 50% 60%, #1c2a8a 0%, #10104a 70%) !important; border-color: #2a3a9a; color: #4a62c8 !important; }
-      ${W2} .tile.locked *, ${W2} .key.locked *, ${W2} .appcell.locked *, ${W2} .key:disabled *, ${W2} .ib[disabled] * { color: inherit !important; text-shadow: none; }
-      ${W2} .tile .lockic { color: #5a3fb0 !important; } ${W2} .tile.offline .lockic { color: #4a62c8 !important; }
-      ${W2} .key { background: #0d0a3a; border-color: #5b3fd0; border-radius: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); color: #6fd0c0; }
-      ${W2} .key ha-icon { color: #6fd0c0 !important; }
+      ${W3} .tile.locked, ${W3} .key.locked, ${W3} .appcell.locked { opacity: 1; filter: none; background: radial-gradient(ellipse 80% 120% at 50% 60%, #1a1060 0%, #0a0630 75%) !important; border-color: #2a1a70; color: #5a3fb0 !important; box-shadow: none; }
+      ${W3} .tile.locked.offline, ${W3} .key:disabled, ${W3} .ib[disabled] { opacity: 1; background: radial-gradient(ellipse 80% 120% at 50% 60%, #1c2a8a 0%, #10104a 70%) !important; border-color: #2a3a9a; color: #4a62c8 !important; }
+      ${W3} .tile.locked *, ${W3} .key.locked *, ${W3} .appcell.locked *, ${W3} .key:disabled *, ${W3} .ib[disabled] * { color: inherit !important; text-shadow: none; }
+      ${W3} .tile .lockic { color: #5a3fb0 !important; } ${W3} .tile.offline .lockic { color: #4a62c8 !important; }
+      ${W3} .key { background: #0d0a3a; border-color: #5b3fd0; border-radius: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); color: #6fd0c0; }
+      ${W3} .key ha-icon { color: #6fd0c0 !important; }
       /* keys that carry a text label show only the segment text; icon-only keys (arrows, volume, transport) keep the icon */
-      ${W2} .key:not(.ic):has(span[data-segtxt]) ha-icon { display: none; }
+      ${W3} .key:not(.ic):has(span[data-segtxt]) ha-icon { display: none; }
       /* keyboard keys: icon keys keep their icon (the small label is hidden on narrow screens), held modifiers light up like any active key, narrow keys leave room for the slanted corners */
-      ${W2} .kk.isfav.shiftkey, ${W2} .kk.shiftkey.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; } ${W2} .kk.isfav.shiftkey *, ${W2} .kk.shiftkey.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
-      ${W2} .kbrow .kk span[data-segtxt] svg { max-width: 80%; }
-      ${W2} .key.sel:not(.mute), ${W2} .key.on:not(.mute), ${W2} .key.muted, ${W2} .appcell.svc.on, ${W2} .ic-row.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; }
-      ${W2} .key.sel *, ${W2} .key.on *, ${W2} .key.muted *, ${W2} .appcell.svc.on *, ${W2} .ic-row.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${W3} .kk.isfav.shiftkey, ${W3} .kk.shiftkey.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; } ${W3} .kk.isfav.shiftkey *, ${W3} .kk.shiftkey.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${W3} .kbrow .kk span[data-segtxt] svg { max-width: 80%; }
+      ${W3} .key.sel:not(.mute), ${W3} .key.on:not(.mute), ${W3} .key.muted, ${W3} .appcell.svc.on, ${W3} .ic-row.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; }
+      ${W3} .key.sel *, ${W3} .key.on *, ${W3} .key.muted *, ${W3} .appcell.svc.on *, ${W3} .ic-row.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
       /* press feedback: a pressed key lights up with a hot heat spot that then shrinks and cools down slowly (to green and teal), like residual heat */
-      ${W2} .key, ${W2} .mini, ${W2} .tile { position: relative; isolation: isolate; }
-      ${W2} .key::after, ${W2} .mini::after, ${W2} .tile::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: ${BLP}; opacity: 0; transform: scale(.55); filter: hue-rotate(95deg); transition: opacity 1.8s ease-out, transform 1.8s ease-out, filter 1.8s ease-out; }
-      ${W2} .key.lit::after, ${W2} .key:active::after, ${W2} .mini.lit::after, ${W2} .mini:active::after, ${W2} .tile.lit::after, ${W2} .tile:active::after { opacity: 1; transform: scale(1); filter: none; transition: opacity .05s, transform .15s, filter .05s; }
-      ${W2} .key.lit, ${W2} .key:active, ${W2} .mini.lit, ${W2} .mini:active, ${W2} .tile.lit, ${W2} .tile:active { border-color: #ff9a2a; }
-      ${W2} .key *, ${W2} .mini *, ${W2} .tile * { transition: color 1.8s ease-out; }
-      ${W2} .key.lit *, ${W2} .key:active *, ${W2} .mini.lit *, ${W2} .mini:active *, ${W2} .tile.lit *, ${W2} .tile:active * { color: #fff !important; text-shadow: 0 0 3px #2a0600, 0 0 7px #2a0600; transition: color .05s; }
-      ${W2} .appcell.svc { --c: #0a0724 !important; --fg: #6fd0c0 !important; }
-      ${W2} .tile.holdoff { background: #0b0830; border-color: #5a4ad0; color: #8fa6ff; position: relative; overflow: hidden; }
-      ${W2} .tile.holdoff::before { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 26px; margin: -13px 0 0 -40px; background: ${tri(0)}; background-size: 28px 26px; background-repeat: no-repeat; transform: scale(.8); display: block; }
-      ${W2} .tile.holdoff.holding::before { animation: thlock .7s steps(1) forwards; }
-      ${W2} .tile.holdoff.holding { animation: none; } ${W2} .holdoff .hring { display: none; }
-      ${W2} .holdoff.fired { background: radial-gradient(circle, #fff, #ffd24a 60%, #ff7a1c) !important; color: #2a0600; transition: background .3s; } ${W2} .holdoff.fired * { color: #2a0600 !important; }
-      ${W2} .seg { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-      ${W2} .seg .th { border-radius: 0; background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; } ${W2} .seg .lab { color: #6fd0c0; } ${W2} .seg .lab.a { color: #2a0600; }
-      ${W2} .volslider.h { -webkit-appearance: none; appearance: none; height: 22px; border: 1px solid #5b3fd0; border-radius: 0; background: linear-gradient(90deg, #1a1a8a, #1f7ab0, #1fb07a, #9ad21c, #ffe85a, #ff7a1c, #ff2a1a); }
-      ${W2} .volslider.h::-webkit-slider-runnable-track { height: 22px; background: transparent; } ${W2} .volslider.h::-moz-range-track { height: 22px; background: transparent; }
-      ${W2} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 28px; border-radius: 0; background: #fff; box-shadow: 0 0 8px #fff; border: none; margin-top: -3px; }
-      ${W2} .volslider.h::-moz-range-thumb { width: 4px; height: 28px; border-radius: 0; background: #fff; border: none; }
-      ${W2} .sw:has(> input) i { border-radius: 0; background: #0a0724; border: 1px solid #ffe36a; box-shadow: none; }
-      ${W2} .sw:has(> input) i::after { border-radius: 0; background: #4a3a90; box-shadow: none; }
-      ${W2} .sw:has(> input) input:checked + i::after { background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; }
-      ${W2} .hmenu { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; }
-      ${W2} select, ${W2} .profchip { background-color: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; color: #6fd0c0; }
-      ${W2} .hubtabs button.sel { background: linear-gradient(90deg, #6a1fb0, #ff3a2a); color: #fff; border-color: transparent; } ${W2} .hubtabs button { color: #6fd0c0; }
+      ${W3} .key, ${W3} .mini, ${W3} .tile { position: relative; isolation: isolate; }
+      ${W3} .key::after, ${W3} .mini::after, ${W3} .tile::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: ${BLP}; opacity: 0; transform: scale(.55); filter: hue-rotate(95deg); transition: opacity 1.8s ease-out, transform 1.8s ease-out, filter 1.8s ease-out; }
+      ${W3} .key.lit::after, ${W3} .key:active::after, ${W3} .mini.lit::after, ${W3} .mini:active::after, ${W3} .tile.lit::after, ${W3} .tile:active::after { opacity: 1; transform: scale(1); filter: none; transition: opacity .05s, transform .15s, filter .05s; }
+      ${W3} .key.lit, ${W3} .key:active, ${W3} .mini.lit, ${W3} .mini:active, ${W3} .tile.lit, ${W3} .tile:active { border-color: #ff9a2a; }
+      ${W3} .key *, ${W3} .mini *, ${W3} .tile * { transition: color 1.8s ease-out; }
+      ${W3} .key.lit *, ${W3} .key:active *, ${W3} .mini.lit *, ${W3} .mini:active *, ${W3} .tile.lit *, ${W3} .tile:active * { color: #fff !important; text-shadow: 0 0 3px #2a0600, 0 0 7px #2a0600; transition: color .05s; }
+      ${W3} .appcell.svc { --c: #0a0724 !important; --fg: #6fd0c0 !important; }
+      ${W3} .tile.holdoff { background: #0b0830; border-color: #5a4ad0; color: #8fa6ff; position: relative; overflow: hidden; }
+      ${W3} .tile.holdoff::before { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 26px; margin: -13px 0 0 -40px; background: ${tri(0)}; background-size: 28px 26px; background-repeat: no-repeat; transform: scale(.8); display: block; }
+      ${W3} .tile.holdoff.holding::before { animation: thlock .7s steps(1) forwards; }
+      ${W3} .tile.holdoff.holding { animation: none; } ${W3} .holdoff .hring { display: none; }
+      ${W3} .holdoff.fired { background: radial-gradient(circle, #fff, #ffd24a 60%, #ff7a1c) !important; color: #2a0600; transition: background .3s; } ${W3} .holdoff.fired * { color: #2a0600 !important; }
+      ${W3} .seg { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+      ${W3} .seg .th { border-radius: 0; background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; } ${W3} .seg .lab { color: #6fd0c0; } ${W3} .seg .lab.a { color: #2a0600; }
+      ${W3} .volslider.h { -webkit-appearance: none; appearance: none; height: 22px; border: 1px solid #5b3fd0; border-radius: 0; background: linear-gradient(90deg, #1a1a8a, #1f7ab0, #1fb07a, #9ad21c, #ffe85a, #ff7a1c, #ff2a1a); }
+      ${W3} .volslider.h::-webkit-slider-runnable-track { height: 22px; background: transparent; } ${W3} .volslider.h::-moz-range-track { height: 22px; background: transparent; }
+      ${W3} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 28px; border-radius: 0; background: #fff; box-shadow: 0 0 8px #fff; border: none; margin-top: -3px; }
+      ${W3} .volslider.h::-moz-range-thumb { width: 4px; height: 28px; border-radius: 0; background: #fff; border: none; }
+      ${W3} .sw:has(> input) i { border-radius: 0; background: #0a0724; border: 1px solid #ffe36a; box-shadow: none; }
+      ${W3} .sw:has(> input) i::after { border-radius: 0; background: #4a3a90; box-shadow: none; }
+      ${W3} .sw:has(> input) input:checked + i::after { background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; }
+      ${W3} .hmenu { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; }
+      ${W3} select, ${W3} .profchip { background-color: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; color: #6fd0c0; }
+      ${W3} .hubtabs button.sel { background: linear-gradient(90deg, #6a1fb0, #ff3a2a); color: #fff; border-color: transparent; } ${W3} .hubtabs button { color: #6fd0c0; }
       /* settings: every field follows the skin (closed dropdown, its list where the browser allows, text fields, labels) */
-      ${W2} input[type="text"], ${W2} input[type="search"], ${W2} input[type="number"], ${W2} input[type="password"], ${W2} textarea { background: #0a0724; color: #6fd0c0; border: 1px solid #5b3fd0; border-radius: 0; } ${W2} select option { background: #0a0724; color: #6fd0c0; }
+      ${W3} input[type="text"], ${W3} input[type="search"], ${W3} input[type="number"], ${W3} input[type="password"], ${W3} textarea { background: #0a0724; color: #6fd0c0; border: 1px solid #5b3fd0; border-radius: 0; } ${W3} select option { background: #0a0724; color: #6fd0c0; }
       ${X2} input[type="text"], ${X2} input[type="search"], ${X2} input[type="number"], ${X2} input[type="password"], ${X2} textarea { background: #120a08; color: #f0d9a8; border: 1px solid #8a6a2a; border-radius: 10px; } ${X2} select option { background: #120a08; color: #f0d9a8; }
-      ${N} input[type="text"], ${N} input[type="search"], ${N} input[type="number"], ${N} input[type="password"], ${N} textarea { background: #0d0700; color: #ffb000; border: 1px solid #7a5200; border-radius: 0; font-family: inherit; } ${N} select option { background: #120a00; color: #ffb000; }
-      ${R3} input[type="text"], ${R3} input[type="search"], ${R3} input[type="number"], ${R3} input[type="password"], ${R3} textarea { background: #2a1a10; color: #f1e3c1; border: 1px solid #c8a24a; } ${R3} select option { background: #2a1a10; color: #f1e3c1; }
-      ${W2} .editbox, ${W2} .egrp, ${W2} .erow { color: #6fd0c0; } ${X2} .editbox, ${X2} .egrp, ${X2} .erow { color: #f0d9a8; } ${N} .editbox, ${N} .egrp, ${N} .erow { color: #ffb000; }
-      ${W2} .etabs button.sel, ${W2} .editbox .sel { background: linear-gradient(90deg, #ffe85a, #ff7a1c); color: #2a0600; } ${N} .etabs button.sel { background: #ffb000; color: #1a0f00; } ${X2} .etabs button.sel { background: #ff9a3a; color: #1a0e06; }
+      ${N3} input[type="text"], ${N3} input[type="search"], ${N3} input[type="number"], ${N3} input[type="password"], ${N3} textarea { background: #0d0700; color: #ffb000; border: 1px solid #7a5200; border-radius: 0; font-family: inherit; } ${N3} select option { background: #120a00; color: #ffb000; }
+      ${R4} input[type="text"], ${R4} input[type="search"], ${R4} input[type="number"], ${R4} input[type="password"], ${R4} textarea { background: #2a1a10; color: #f1e3c1; border: 1px solid #c8a24a; } ${R4} select option { background: #2a1a10; color: #f1e3c1; }
+      ${W3} .editbox, ${W3} .egrp, ${W3} .erow { color: #6fd0c0; } ${X2} .editbox, ${X2} .egrp, ${X2} .erow { color: #f0d9a8; } ${N3} .editbox, ${N3} .egrp, ${N3} .erow { color: #ffb000; }
+      ${W3} .etabs button.sel, ${W3} .editbox .sel { background: linear-gradient(90deg, #ffe85a, #ff7a1c); color: #2a0600; } ${N3} .etabs button.sel { background: #ffb000; color: #1a0f00; } ${X2} .etabs button.sel { background: #ff9a3a; color: #1a0e06; }
       @keyframes thfly { from { background-position: -14px 40px, 56px 40px, 14px -26px; opacity: .2; } to { background-position: 14px 13px, 14px 13px, 14px 13px; opacity: 1; } }
       @keyframes thlock { 0% { background: ${tri(1)}; } 33% { background: ${tri(2)}; } 66%, 100% { background: ${tri(3)}; } }
 
       /* lock marks in the skin's own colour (never the default blue); Nixie: a locked tube stays dark and carries a brass lock */
       ${T3} .tile .lockic { color: #3dff6b !important; filter: drop-shadow(0 0 3px rgba(61,255,107,.6)); } ${T3} .tile.locked { color: #1fa63f; border-style: dashed; }
-      ${N} .tile .lockic { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); } ${N} .tile.locked { border-style: dashed; color: #a06a00; }
-      ${R3} .tile .lockic { color: #e8b84a !important; filter: drop-shadow(0 0 3px rgba(255,150,30,.6)); }
+      ${N3} .tile .lockic { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); } ${N3} .tile.locked { border-style: dashed; color: #a06a00; }
+      ${R4} .tile .lockic { color: #e8b84a !important; filter: drop-shadow(0 0 3px rgba(255,150,30,.6)); }
       ${X2} .tile .lockic { display: inline-block !important; position: absolute; top: 8px; right: 10px; color: #c9a23c !important; filter: drop-shadow(0 0 3px rgba(255,150,30,.5)); }
       ${X2} .tile.locked { opacity: 1; filter: none; background: linear-gradient(180deg, #0a0605, #030201) !important; border-color: #5a5a5a; }
       ${X2} .tile.locked::before { color: #24160c !important; text-shadow: none !important; }
@@ -8751,38 +8900,38 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* (the card itself carries the class "sec", so the selector is ha-card[...].sec, not a descendant) */
       :is(ha-card[data-skin="glass"], ha-card[data-skin="clay"], ha-card[data-skin="pebble"]).sec .fchip span { background: transparent !important; color: inherit !important; border-radius: inherit; box-shadow: none; }
       /* angular skins: chips have the corners of their keys, not pills */
-      :is(${W2}, ${N}, ${T3}).sec :is(.fchip, .fchip span, .favkind button, .pbtn) { border-radius: 0 !important; }
+      :is(${W3}, ${N3}, ${T3}).sec :is(.fchip, .fchip span, .favkind button, .pbtn) { border-radius: 0 !important; }
       ${X2}.sec .fchip span { border-radius: 6px !important; }
-      ${W2}.sec .fchip input:checked + span { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; box-shadow: inset 0 0 0 1px #4a3a90; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
-      ${W2}.sec .favkind button.sel { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; } ${W2}.sec .favkind button.sel * { color: #fff !important; }
-      ${W2}.sec .fchip span { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); padding-left: 12px; padding-right: 12px; }
+      ${W3}.sec .fchip input:checked + span { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; box-shadow: inset 0 0 0 1px #4a3a90; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${W3}.sec .favkind button.sel { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; } ${W3}.sec .favkind button.sel * { color: #fff !important; }
+      ${W3}.sec .fchip span { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); padding-left: 12px; padding-right: 12px; }
       /* hint bubbles (locked / unavailable / hold): each skin brings its own plate */
-      ${W2} .tile > .hintbub { left: 10px; right: 10px; }
-      ${W2} { --hint-bg: #0a0724; --hint-fg: #6fd0c0; --hint-bd: 1px solid #2f8f9a; --hint-r: 0; }
-      ${N} { --hint-bg: #120a00; --hint-fg: #ffb000; --hint-bd: 1px solid #ffb000; --hint-r: 0; }
+      ${W3} .tile > .hintbub { left: 10px; right: 10px; }
+      ${W3} { --hint-bg: #0a0724; --hint-fg: #6fd0c0; --hint-bd: 1px solid #2f8f9a; --hint-r: 0; }
+      ${N3} { --hint-bg: #120a00; --hint-fg: #ffb000; --hint-bd: 1px solid #ffb000; --hint-r: 0; }
       ${T3} { --hint-bg: #021a05; --hint-fg: #3dff6b; --hint-bd: 1px solid #3dff6b; --hint-r: 0; }
       ${X2} { --hint-bg: #120a08; --hint-fg: #f0d9a8; --hint-bd: 1px solid #8a6a2a; --hint-r: 6px; }
-      ${R3} { --hint-bg: #2a1a10; --hint-fg: #f1e3c1; --hint-bd: 1px solid #c8a24a; --hint-r: 10px; }
+      ${R4} { --hint-bg: #2a1a10; --hint-fg: #f1e3c1; --hint-bd: 1px solid #c8a24a; --hint-r: 10px; }
       ha-card[data-skin="glass"] { --hint-bg: rgba(14,20,26,.94); --hint-fg: #e8eef2; --hint-bd: 1px solid rgba(255,255,255,.3); --hint-r: 2px; --hint-sh: 0 0 10px rgba(255,255,255,.15); }
       ha-card[data-skin="clay"] { --hint-bg: #fffaf0; --hint-fg: #4a3a30; --hint-bd: 0; --hint-r: 14px; --hint-sh: 0 3px 8px rgba(60,80,50,.3); }
       ha-card[data-skin="pebble"] { --hint-bg: #e6d5a8; --hint-fg: #5e4620; --hint-bd: 0; --hint-r: 14px 12px 15px 11px; --hint-sh: 0 3px 8px rgba(0,60,70,.4), inset 0 1px 1px rgba(255,255,255,.5); }
       /* small badges (Fire TV dot at the room icon, hint count at the gear) in the skin's own colours */
-      ${W2} .fdot { border-radius: 0; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); background: #1a0a30; color: #ffe85a; box-shadow: 0 0 0 1px #ff7a1c, 0 0 8px 1px rgba(255,122,28,.8); width: 18px; height: 16px; }
-      ${W2} .fdot ha-icon { filter: drop-shadow(0 0 3px #ff7a1c); }
-      ${W2} .ib.gear .gbadge { border-radius: 0; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); background: linear-gradient(90deg, #ffe85a, #ff4a12); color: #2a0600; box-shadow: 0 0 8px 1px rgba(255,122,28,.8); }
-      ${N} .fdot { border-radius: 0; background: #120a00; color: #ffb000; box-shadow: 0 0 0 1px #ffb000; } ${N} .ib.gear .gbadge { border-radius: 0; background: #ffb000; color: #1a0f00; }
+      ${W3} .fdot { border-radius: 0; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); background: #1a0a30; color: #ffe85a; box-shadow: 0 0 0 1px #ff7a1c, 0 0 8px 1px rgba(255,122,28,.8); width: 18px; height: 16px; }
+      ${W3} .fdot ha-icon { filter: drop-shadow(0 0 3px #ff7a1c); }
+      ${W3} .ib.gear .gbadge { border-radius: 0; clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%); background: linear-gradient(90deg, #ffe85a, #ff4a12); color: #2a0600; box-shadow: 0 0 8px 1px rgba(255,122,28,.8); }
+      ${N3} .fdot { border-radius: 0; background: #120a00; color: #ffb000; box-shadow: 0 0 0 1px #ffb000; } ${N3} .ib.gear .gbadge { border-radius: 0; background: #ffb000; color: #1a0f00; }
       ${T3} .fdot { border-radius: 0; background: #021a05; color: #3dff6b; box-shadow: 0 0 0 1px #3dff6b; } ${T3} .ib.gear .gbadge { border-radius: 0; background: #3dff6b; color: #021a05; text-shadow: none; }
-      ${R3} .fdot, ${X2} .fdot { background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 60%, #5c4210); color: #2a170a; box-shadow: 0 0 0 1px #2a170a, 0 0 6px rgba(255,150,30,.6); } ${R3} .fdot ha-icon, ${X2} .fdot ha-icon { filter: none; }
+      ${R4} .fdot, ${X2} .fdot { background: radial-gradient(circle at 38% 32%, #fff3c4, #c9a23c 60%, #5c4210); color: #2a170a; box-shadow: 0 0 0 1px #2a170a, 0 0 6px rgba(255,150,30,.6); } ${R4} .fdot ha-icon, ${X2} .fdot ha-icon { filter: none; }
       /* Fire TV not reachable: a clearly readable dashed badge instead of a dim black square */
-      ${W2} .fdot.f-unknown, ${N} .fdot.f-unknown, ${T3} .fdot.f-unknown, ${R3} .fdot.f-unknown, ${X2} .fdot.f-unknown { opacity: 1; box-shadow: none; outline: 1px dashed currentColor; outline-offset: -1px; }
-      ${W2} .fdot.f-unknown { color: #b9a8ff; } ${N} .fdot.f-unknown { color: #e0a800; } ${T3} .fdot.f-unknown { color: #3dff6b; } ${R3} .fdot.f-unknown, ${X2} .fdot.f-unknown { color: #2a170a; }
-      ${W2} .fdot.f-unknown ha-icon, ${N} .fdot.f-unknown ha-icon, ${T3} .fdot.f-unknown ha-icon, ${R3} .fdot.f-unknown ha-icon, ${X2} .fdot.f-unknown ha-icon { color: currentColor !important; filter: none; }
+      ${W3} .fdot.f-unknown, ${N3} .fdot.f-unknown, ${T3} .fdot.f-unknown, ${R4} .fdot.f-unknown, ${X2} .fdot.f-unknown { opacity: 1; box-shadow: none; outline: 1px dashed currentColor; outline-offset: -1px; }
+      ${W3} .fdot.f-unknown { color: #b9a8ff; } ${N3} .fdot.f-unknown { color: #e0a800; } ${T3} .fdot.f-unknown { color: #3dff6b; } ${R4} .fdot.f-unknown, ${X2} .fdot.f-unknown { color: #2a170a; }
+      ${W3} .fdot.f-unknown ha-icon, ${N3} .fdot.f-unknown ha-icon, ${T3} .fdot.f-unknown ha-icon, ${R4} .fdot.f-unknown ha-icon, ${X2} .fdot.f-unknown ha-icon { color: currentColor !important; filter: none; }
       ${T3} .editdone.warn, ${T3} .key.warn { color: #021a05; }
-      ${W2} .lockmark.on { color: #ff5a1c; filter: drop-shadow(0 0 4px #ff5a1c); } ${W2} .lockmark.free { color: #ffe85a; }
-      ${N} .lockmark.on { color: #ffb000; filter: drop-shadow(0 0 3px #ff8a00); } ${N} .lockmark.free { color: #c9a23c; }
+      ${W3} .lockmark.on { color: #ff5a1c; filter: drop-shadow(0 0 4px #ff5a1c); } ${W3} .lockmark.free { color: #ffe85a; }
+      ${N3} .lockmark.on { color: #ffb000; filter: drop-shadow(0 0 3px #ff8a00); } ${N3} .lockmark.free { color: #c9a23c; }
       ${T3} .lockmark.on { color: #3dff6b; filter: drop-shadow(0 0 3px #3dff6b); } ${T3} .lockmark.free { color: #1fa83c; }
-      ${R3} .lockmark.on, ${X2} .lockmark.on { color: #e8b84a; filter: drop-shadow(0 0 3px rgba(255,150,30,.8)); } ${R3} .lockmark.free, ${X2} .lockmark.free { color: #9c8450; }
-      ${R3} .ib.gear .gbadge, ${X2} .ib.gear .gbadge { background: radial-gradient(circle at 38% 32%, #fff3c4, #ffb84a 60%, #a8480a); color: #2a170a; box-shadow: 0 0 0 1px #2a170a; }
+      ${R4} .lockmark.on, ${X2} .lockmark.on { color: #e8b84a; filter: drop-shadow(0 0 3px rgba(255,150,30,.8)); } ${R4} .lockmark.free, ${X2} .lockmark.free { color: #9c8450; }
+      ${R4} .ib.gear .gbadge, ${X2} .ib.gear .gbadge { background: radial-gradient(circle at 38% 32%, #fff3c4, #ffb84a 60%, #a8480a); color: #2a170a; box-shadow: 0 0 0 1px #2a170a; }
       /* ---------- Nixie: number tubes and brass toggle switches ---------- */
       ${X2} { counter-reset: nx; border: 6px solid #5a3a1c; border-radius: 22px; box-shadow: inset 0 0 40px rgba(0,0,0,.55); background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.08) 0 2px, transparent 2px 7px); font-family: Georgia, "Times New Roman", serif; }
       ${X2} .grid { counter-reset: nx; }
@@ -8834,51 +8983,51 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${X2} .holdoff.holding { background: #120a08 !important; }
 
       /* ---------- Nostromo: amber ship computer, no screen flicker (cursor, typing, afterglow instead) ---------- */
-      ${N} { font-family: "Courier New", ui-monospace, monospace; letter-spacing: .03em; border: 3px solid #5a3a00; border-radius: 6px; background-image: radial-gradient(ellipse at center, rgba(255,176,0,.06), transparent 75%); position: relative; overflow: hidden; --hr-fire: #ffb000; --hr-danger: #ffb000; }
-      ${N}::after { content: ""; position: absolute; left: 0; right: 0; top: -20%; height: 24px; pointer-events: none; z-index: 6; background: linear-gradient(180deg, transparent, rgba(255,176,0,.035), transparent); animation: nxrefresh 9s linear infinite; }
-      ${N} * { text-shadow: 0 0 5px rgba(255,176,0,.45); }
-      ${N} ha-icon { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); }
-      ${N} .tile, ${N} .key, ${N} .rocker, ${N} button, ${N} .hlink.hsel { border: 1px solid #7a5200; border-radius: 0; background-image: none; color: #ffb000; }
-      ${N} .key { background: linear-gradient(#2a1b00, #120a00); box-shadow: 0 2px 0 #3a2600, 0 3px 4px #000; transition: transform .1s, box-shadow .1s; }
-      ${N} .key.sel:not(.mute), ${N} .key.on:not(.mute), ${N} .key.muted, ${N} .ic-row.on, ${N} .appcell.svc.on, ${N} .key.lit, ${N} .key:active { background: #0d0700 !important; border-color: #ffb000; color: #ffc840; transform: translateY(2px); box-shadow: inset 0 2px 6px #000, 0 0 8px rgba(255,176,0,.5); }
-      ${N} .appcell.svc { --c: #120a00 !important; --fg: #ffb000 !important; border: 1px solid #7a5200; }
-      ${N} .grid { grid-template-columns: 1fr !important; gap: 4px !important; }
-      ${N} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 8px 12px; min-height: 40px; text-align: left; }
-      ${N} .tile:not(.dev):not(.off)::before { content: ">"; color: #a06a00; }
-      ${N} .tile.on, ${N} .tile.going { background: #ffb000; color: #1a0f00; box-shadow: 0 0 12px rgba(255,176,0,.45); text-shadow: none; }
-      ${N} .tile.on *, ${N} .tile.going * { color: #1a0f00 !important; text-shadow: none; } ${N} .tile.on::before { content: "\\25B6"; color: #1a0f00; }
-      ${N} .tile.on span::after { content: "\\2588"; margin-left: 4px; animation: nxcur 1.1s steps(1) infinite; }
-      ${N} .tile.going span { display: inline-block; overflow: hidden; white-space: nowrap; animation: nxtype .25s steps(14) 1; }
-      ${N} .tile.dev.sel { background: #ffb000; color: #1a0f00; } ${N} .tile.dev.sel * { color: #1a0f00 !important; text-shadow: none; }
-      ${N} .tile.dev.inuse { box-shadow: inset 0 0 14px rgba(255,176,0,.45); animation: nxglow 4s ease-in-out infinite; }
-      ${N} .tile.off.holdoff { justify-content: center; position: relative; overflow: hidden; }
-      ${N} .tile.off.holdoff::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 1%); background: repeating-linear-gradient(90deg, rgba(255,176,0,.75) 0 7px, transparent 7px 10px); }
-      ${N} .holdoff .hring { display: none; } ${N} .holdoff.fired { background: #ffb000 !important; } ${N} .holdoff.fired * { color: #1a0f00 !important; }
-      ${N} .volslider.h { -webkit-appearance: none; appearance: none; height: 24px; border: 1px solid #ffb000; border-radius: 0; background: repeating-linear-gradient(90deg, #ffb000 0 6px, transparent 6px 9px); }
-      ${N} .volslider.h::-webkit-slider-runnable-track { height: 24px; background: transparent; } ${N} .volslider.h::-moz-range-track { height: 24px; background: transparent; }
-      ${N} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 24px; border-radius: 0; background: #ffe08a; box-shadow: 0 0 8px #ffb000; border: none; }
-      ${N} .volslider.h::-moz-range-thumb { width: 6px; height: 24px; border-radius: 0; background: #ffe08a; border: none; }
-      ${N} .sw:has(> input) i { border-radius: 0; background: #0d0700; border: 1px solid #7a5200; box-shadow: none; } ${N} .sw:has(> input) i::after { border-radius: 0; background: #7a5200; box-shadow: none; }
-      ${N} .sw:has(> input) input:checked + i { border-color: #ffb000; } ${N} .sw:has(> input) input:checked + i::after { background: #ffb000; box-shadow: 0 0 8px #ffb000; }
-      ${N} .seg { background: #0d0700; border: 1px solid #7a5200; border-radius: 0; } ${N} .seg .th { border-radius: 0; background: #ffb000; } ${N} .seg .lab.a { color: #1a0f00 !important; text-shadow: none; }
-      ${N} .hmenu { background: #120a00; border: 1px solid #ffb000; border-radius: 0; } ${N} select, ${N} .profchip { background-color: #120a00; border: 1px solid #7a5200; border-radius: 0; color: #ffb000; }
-      ${N} .hubtabs button.sel { background: #ffb000; color: #1a0f00; text-shadow: none; }
-      ${N} .hubtabs button.sel .ico { background: #1a0f00; box-shadow: 0 0 0 1px #1a0f00; }
+      ${N3} { font-family: "Courier New", ui-monospace, monospace; letter-spacing: .03em; border: 3px solid #5a3a00; border-radius: 6px; background-image: radial-gradient(ellipse at center, rgba(255,176,0,.06), transparent 75%); position: relative; overflow: hidden; --hr-fire: #ffb000; --hr-danger: #ffb000; }
+      ${N3}::after { content: ""; position: absolute; left: 0; right: 0; top: -20%; height: 24px; pointer-events: none; z-index: 6; background: linear-gradient(180deg, transparent, rgba(255,176,0,.035), transparent); animation: nxrefresh 9s linear infinite; }
+      ${N3} * { text-shadow: 0 0 5px rgba(255,176,0,.45); }
+      ${N3} ha-icon { color: #ffb000 !important; filter: drop-shadow(0 0 3px rgba(255,176,0,.6)); }
+      ${N3} .tile, ${N3} .key, ${N3} .rocker, ${N3} button, ${N3} .hlink.hsel { border: 1px solid #7a5200; border-radius: 0; background-image: none; color: #ffb000; }
+      ${N3} .key { background: linear-gradient(#2a1b00, #120a00); box-shadow: 0 2px 0 #3a2600, 0 3px 4px #000; transition: transform .1s, box-shadow .1s; }
+      ${N3} .key.sel:not(.mute), ${N3} .key.on:not(.mute), ${N3} .key.muted, ${N3} .ic-row.on, ${N3} .appcell.svc.on, ${N3} .key.lit, ${N3} .key:active { background: #0d0700 !important; border-color: #ffb000; color: #ffc840; transform: translateY(2px); box-shadow: inset 0 2px 6px #000, 0 0 8px rgba(255,176,0,.5); }
+      ${N3} .appcell.svc { --c: #120a00 !important; --fg: #ffb000 !important; border: 1px solid #7a5200; }
+      ${N3} .grid { grid-template-columns: 1fr !important; gap: 4px !important; }
+      ${N3} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 8px 12px; min-height: 40px; text-align: left; }
+      ${N3} .tile:not(.dev):not(.off)::before { content: ">"; color: #a06a00; }
+      ${N3} .tile.on, ${N3} .tile.going { background: #ffb000; color: #1a0f00; box-shadow: 0 0 12px rgba(255,176,0,.45); text-shadow: none; }
+      ${N3} .tile.on *, ${N3} .tile.going * { color: #1a0f00 !important; text-shadow: none; } ${N3} .tile.on::before { content: "\\25B6"; color: #1a0f00; }
+      ${N3} .tile.on span::after { content: "\\2588"; margin-left: 4px; animation: nxcur 1.1s steps(1) infinite; }
+      ${N3} .tile.going span { display: inline-block; overflow: hidden; white-space: nowrap; animation: nxtype .25s steps(14) 1; }
+      ${N3} .tile.dev.sel { background: #ffb000; color: #1a0f00; } ${N3} .tile.dev.sel * { color: #1a0f00 !important; text-shadow: none; }
+      ${N3} .tile.dev.inuse { box-shadow: inset 0 0 14px rgba(255,176,0,.45); animation: nxglow 4s ease-in-out infinite; }
+      ${N3} .tile.off.holdoff { justify-content: center; position: relative; overflow: hidden; }
+      ${N3} .tile.off.holdoff::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--p, 0) * 1%); background: repeating-linear-gradient(90deg, rgba(255,176,0,.75) 0 7px, transparent 7px 10px); }
+      ${N3} .holdoff .hring { display: none; } ${N3} .holdoff.fired { background: #ffb000 !important; } ${N3} .holdoff.fired * { color: #1a0f00 !important; }
+      ${N3} .volslider.h { -webkit-appearance: none; appearance: none; height: 24px; border: 1px solid #ffb000; border-radius: 0; background: repeating-linear-gradient(90deg, #ffb000 0 6px, transparent 6px 9px); }
+      ${N3} .volslider.h::-webkit-slider-runnable-track { height: 24px; background: transparent; } ${N3} .volslider.h::-moz-range-track { height: 24px; background: transparent; }
+      ${N3} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 24px; border-radius: 0; background: #ffe08a; box-shadow: 0 0 8px #ffb000; border: none; }
+      ${N3} .volslider.h::-moz-range-thumb { width: 6px; height: 24px; border-radius: 0; background: #ffe08a; border: none; }
+      ${N3} .sw:has(> input) i { border-radius: 0; background: #0d0700; border: 1px solid #7a5200; box-shadow: none; } ${N3} .sw:has(> input) i::after { border-radius: 0; background: #7a5200; box-shadow: none; }
+      ${N3} .sw:has(> input) input:checked + i { border-color: #ffb000; } ${N3} .sw:has(> input) input:checked + i::after { background: #ffb000; box-shadow: 0 0 8px #ffb000; }
+      ${N3} .seg { background: #0d0700; border: 1px solid #7a5200; border-radius: 0; } ${N3} .seg .th { border-radius: 0; background: #ffb000; } ${N3} .seg .lab.a { color: #1a0f00 !important; text-shadow: none; }
+      ${N3} .hmenu { background: #120a00; border: 1px solid #ffb000; border-radius: 0; } ${N3} select, ${N3} .profchip { background-color: #120a00; border: 1px solid #7a5200; border-radius: 0; color: #ffb000; }
+      ${N3} .hubtabs button.sel { background: #ffb000; color: #1a0f00; text-shadow: none; }
+      ${N3} .hubtabs button.sel .ico { background: #1a0f00; box-shadow: 0 0 0 1px #1a0f00; }
       /* amber fills always carry dark ink, icons included (the generic amber icon rule would make them invisible) */
-      ${N} .favkind button.sel, ${N} .favkind button.sel *, ${N} .editdone, ${N} .editdone *, ${N} .hint-row button, ${N} .hint-row button *, ${N} .helpall, ${N} .helpall *, ${N} .pbtn.pri, ${N} .pbtn.pri *, ${N} .seg .lab.a, ${N} .seg .lab.a * { color: #1a0f00 !important; text-shadow: none; filter: none; }
-      ${N} .editdone, ${N} .hint-row button, ${N} .helpall, ${N} .pbtn.pri { background: #ffb000; border-color: #ffb000; }
+      ${N3} .favkind button.sel, ${N3} .favkind button.sel *, ${N3} .editdone, ${N3} .editdone *, ${N3} .hint-row button, ${N3} .hint-row button *, ${N3} .helpall, ${N3} .helpall *, ${N3} .pbtn.pri, ${N3} .pbtn.pri *, ${N3} .seg .lab.a, ${N3} .seg .lab.a * { color: #1a0f00 !important; text-shadow: none; filter: none; }
+      ${N3} .editdone, ${N3} .hint-row button, ${N3} .helpall, ${N3} .pbtn.pri { background: #ffb000; border-color: #ffb000; }
       @keyframes nxcur { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
       @keyframes nxtype { from { max-width: 0; } to { max-width: 30ch; } }
       @keyframes nxglow { 0%, 100% { box-shadow: inset 0 0 8px rgba(255,176,0,.3); } 50% { box-shadow: inset 0 0 18px rgba(255,176,0,.6); } }
       @keyframes nxrefresh { from { top: -20%; } to { top: 120%; } }
 
       /* the pager clips its content with the tile radius: with big radii it cut the bottom corners of the last tile row */
-      ${X2} .pager, ${R3} .pager { border-radius: 0; } ${X2} .pager .pane, ${R3} .pager .pane { padding: 2px 2px 10px; }
-      ${R3} .key.kk, ${X2} .key.kk { overflow: hidden; padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
+      ${X2} .pager, ${R4} .pager { border-radius: 0; } ${X2} .pager .pane, ${R4} .pager .pane { padding: 2px 2px 10px; }
+      ${R4} .key.kk, ${X2} .key.kk { overflow: hidden; padding-left: 3px; padding-right: 3px; letter-spacing: 0; }
       /* ---------- Tube radio: an active Fire TV direct key is a pressed brass key with a border (app keys stay dark glass) ---------- */
-      ${R3} .key.ic-row.on:not(.mute) { background: linear-gradient(180deg, #e3d5b0, #bba97f) !important; border: 2px solid #8a6a2a !important; color: #2a170a !important; animation: none !important; transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0,0,0,.45), 0 1px 0 #6b4a1a, 0 0 0 2px rgba(255,184,74,.55), 0 0 10px 2px rgba(255,150,30,.45) !important; }
-      ${R3} .key.ic-row.on:not(.mute) *, ${R3} .key.ic-row.on:not(.mute) ha-icon { color: #2a170a !important; text-shadow: none !important; }
-      @media (prefers-reduced-motion: reduce) { ${X2} .pwknob::after, ${W2} *, ${W2} *::before, ${W2} *::after, ${N}, ${N}::after, ${N} * { animation: none !important; transition: none !important; } ${X2} * { transition: none !important; } }
+      ${R4} .key.ic-row.on:not(.mute) { background: linear-gradient(180deg, #e3d5b0, #bba97f) !important; border: 2px solid #8a6a2a !important; color: #2a170a !important; animation: none !important; transform: translateY(3px); box-shadow: inset 0 3px 6px rgba(0,0,0,.45), 0 1px 0 #6b4a1a, 0 0 0 2px rgba(255,184,74,.55), 0 0 10px 2px rgba(255,150,30,.45) !important; }
+      ${R4} .key.ic-row.on:not(.mute) *, ${R4} .key.ic-row.on:not(.mute) ha-icon { color: #2a170a !important; text-shadow: none !important; }
+      @media (prefers-reduced-motion: reduce) { ${X2} .pwknob::after, ${W3} *, ${W3} *::before, ${W3} *::after, ${N3}, ${N3}::after, ${N3} * { animation: none !important; transition: none !important; } ${X2} * { transition: none !important; } }
 `;
 
   // src/deck/style.js
@@ -9022,8 +9171,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         border: none; border-radius: var(--hr-tile-radius); cursor: pointer; font: inherit; color: var(--hr-text); background: var(--hr-tile-bg);
         transition: background 0.2s, color 0.2s, transform 0.1s; }
       .tile:active { transform: scale(0.97); }
-      .tile ha-icon { --mdc-icon-size: 28px; color: var(--hr-muted); }
-      .tile span { font-size: 0.85em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+      .tile ha-icon { flex: none; --mdc-icon-size: 28px; color: var(--hr-muted); }
+      .tile span { font-size: 0.85em; line-height: 1.2; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
       .tile.on { background: color-mix(in srgb, var(--hr-accent) 14%, var(--hr-tile-bg)); color: var(--hr-accent); box-shadow: inset 0 0 0 2px var(--hr-accent), 0 0 14px color-mix(in srgb, var(--hr-accent) 40%, transparent); }
       .tile.on ha-icon { color: var(--hr-accent); }
       .as-icon .tile.on { background: var(--hr-tile-bg); color: var(--hr-text); box-shadow: none; font-weight: 700; }
@@ -9347,8 +9496,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .proflist { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
       .profrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--hr-tile-radius, 12px); background: var(--hr-tile-bg); border: 1px solid transparent; }
       .profrow.act { border-color: color-mix(in srgb, var(--hr-accent) 60%, transparent); background: color-mix(in srgb, var(--hr-accent) 22%, var(--hr-tile-bg)); }
-      .profrow .pname { flex: 1 1 140px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; } .profrow .pname ha-icon { --mdc-icon-size: 20px; color: var(--hr-muted); }
-      .profrow.act .pname ha-icon { color: var(--hr-accent); } .profrow .pname small { flex-basis: 100%; padding-left: 28px; }
+      .profrow .pname { flex: 1 1 140px; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 8px; } .profrow .pname b { overflow-wrap: anywhere; hyphens: auto; } .profrow .pname ha-icon { --mdc-icon-size: 20px; color: var(--hr-muted); }
+      .profrow.act .pname ha-icon { color: var(--hr-accent); } .profrow .pname small { grid-column: 2; }
       .pbtns { display: flex; gap: 6px; align-items: center; margin-left: auto; }
       .pbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: var(--hr-radius); border: 1px solid var(--divider-color, rgba(128,128,128,.4)); background: transparent; color: var(--hr-text); font: inherit; font-size: 0.9em; cursor: pointer; }
       .pbtn ha-icon { --mdc-icon-size: 18px; } .pbtn[disabled] { opacity: .4; cursor: default; } .pbtn.pri { background: var(--hr-accent); color: var(--hr-on-accent); border-color: transparent; }
@@ -9361,7 +9510,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .slimbar { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); background: transparent; color: var(--hr-text); font: inherit; cursor: pointer; }
       .slimbar > ha-icon { --mdc-icon-size: 20px; flex: none; color: var(--hr-muted); } .slimbar b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .slimbar .sw { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hr-accent); font-size: 0.9em; text-align: right; }
-      .slimbar .sw { align-self: center; line-height: 1.2; } .slimbar b { line-height: 1.2; }
+      .slimbar .sw { width: auto; height: auto; align-self: center; line-height: 1.2; } .slimbar b { line-height: 1.2; }
       section.collapsed { gap: 14px; }
       [hidden] { display: none !important; }
       ha-card { overflow: visible; }
@@ -9400,10 +9549,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .ib.gear[class*="sev-"] ha-icon { color: var(--gc); filter: drop-shadow(0 0 5px var(--gc)); }
       .ib.gear.fresh ha-icon { animation: gearpulse 1.6s ease-in-out infinite; } @keyframes gearpulse { 50% { opacity: .45; filter: none; } }
       .hmenu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; width: auto; max-height: min(72vh, 560px); overflow: auto; box-sizing: border-box; padding: 8px; border-radius: 14px; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); border: 1px solid var(--divider-color, rgba(128,128,128,.4)); box-shadow: 0 8px 24px rgba(0,0,0,.45); display: grid; gap: 4px; }
-      .whead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); position: sticky; top: -8px; background: inherit; z-index: 1; } .wtitle { flex: 1; font-weight: 600; font-size: .95em; } .whead .wclose { width: 32px; height: 32px; } .wbody { display: grid; gap: 6px; padding-top: 6px; }
-      .hmenu { overflow-x: hidden; } .win .hrow, .win .hkeys { flex-wrap: wrap; min-width: 0; } .win .hdev { min-width: 0; flex: 1 1 150px; } .wbody { min-width: 0; }
+      .whead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); position: sticky; top: -8px; background: inherit; z-index: 1; } .wtitle { flex: 1; font-weight: 600; font-size: .95em; } .whead .wclose { width: 32px; height: 32px; } .wbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 6px; }
+      .hmenu { overflow-x: hidden; } .win .hrow, .win .hkeys { flex-wrap: wrap; min-width: 0; } .win .hdev { min-width: 0; flex: 1 1 150px; } .win .hdev span { min-width: 0; white-space: normal; overflow-wrap: anywhere; hyphens: auto; } .wbody { min-width: 0; }
       .win .helpbox { background: none; border: none; padding: 0; box-shadow: none; } .win .helpbox .htitle { display: none; }
-      .plist { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .pitem.on { background: var(--hr-accent); color: var(--hr-on-accent, #fff); font-weight: 600; } .pitem.on ha-icon { color: inherit !important; } .pitem:disabled { opacity: .5; }
+      .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .pitem.on { background: var(--hr-accent); color: var(--hr-on-accent, #fff); font-weight: 600; } .pitem.on ha-icon { color: inherit !important; } .pitem:disabled { opacity: .5; }
       .helpkey.viadirect { position: relative; } .helpkey .dmark { position: absolute; right: 2px; bottom: 2px; --mdc-icon-size: 13px; color: var(--hr-accent); } .dleg { display: flex; align-items: center; gap: 6px; } .dleg ha-icon { --mdc-icon-size: 16px; color: var(--hr-accent); flex: none; }
       .profchip.sel { box-shadow: inset 0 0 0 2px var(--hr-accent); }
       /* room switch: tabs wide, one icon stone (with a menu) in compact mode and on narrow containers; profile and fullscreen move into the gear menu there */
@@ -9417,13 +9566,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .hubpick { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; text-align: left; font-size: 0.95em; } .hubpick.on { box-shadow: inset 0 0 0 2px var(--hr-accent); }
       .hubpick .ico { position: relative; flex: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--hr-tile-bg); } .hubpick .ico ha-icon { --mdc-icon-size: 18px; } .hubpick.live .ico ha-icon { color: var(--hr-accent); }
       .hpn { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; } .hpn b, .hpn small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .hpn small { color: var(--hr-muted); font-size: 0.8em; }
-      .mentries.narrowonly { grid-template-columns: 1fr 1fr; } .mentries.narrowonly .mentry span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .mentries.narrowonly { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mentries.narrowonly .mentry span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .win.shake { animation: winshake .4s ease; } @keyframes winshake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
       .mhints { display: grid; gap: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); } .mhints:last-child { border: none; padding: 0; }
       .hint-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px; border-radius: 10px; font-size: 0.85em; color: var(--hr-text); }
       .hint-row > ha-icon { --mdc-icon-size: 18px; flex: none; } .hint-row.r > ha-icon { color: #e53935; } .hint-row.o > ha-icon { color: #fb8c00; } .hint-row.b > ha-icon { color: var(--hr-accent); }
       .hint-row > span { flex: 1 1 160px; min-width: 0; } .hint-row button { margin-left: auto; border: none; cursor: pointer; font: inherit; padding: 6px 12px; border-radius: 999px; background: var(--hr-accent); color: var(--hr-on-accent); }
-      .mentries { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .mentry { display: flex; align-items: center; gap: 8px; border: none; font: inherit; font-size: 0.85em; cursor: pointer; padding: 10px; border-radius: 10px; background: var(--hr-tile-bg); color: var(--hr-text); text-align: left; } .mentry ha-icon { --mdc-icon-size: 18px; color: var(--hr-muted); flex: none; }
+      .mentries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .mentry span { min-width: 0; overflow-wrap: anywhere; } .mentry { display: flex; align-items: center; gap: 8px; border: none; font: inherit; font-size: 0.85em; cursor: pointer; padding: 10px; border-radius: 10px; background: var(--hr-tile-bg); color: var(--hr-text); text-align: left; } .mentry ha-icon { --mdc-icon-size: 18px; color: var(--hr-muted); flex: none; }
       .mnone { padding: 12px; text-align: center; color: var(--hr-muted); font-size: 0.85em; }
       details.hubinfo { margin-bottom: 8px; } details.hubinfo > summary { cursor: pointer; list-style: none; } details.hubinfo > summary::-webkit-details-marker { display: none; } details.hubinfo:not([open]) > summary { border-bottom: none; padding-bottom: 0; margin-bottom: 0; } details.hubinfo > summary::after { content: "\\25BE"; margin-left: 6px; color: var(--hr-muted); } details.hubinfo[open] > summary::after { content: "\\25B4"; }
       @media (prefers-reduced-motion: reduce) { .ib.gear.fresh ha-icon { animation: none; } }
@@ -9553,6 +9702,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* 0.11 readability: text at least 12 px, tap targets at least 40 px in the editor (display review) */
       .etitle { font-size: max(12px, 0.72em); } .raw pre { font-size: max(12px, 0.72em); }
       .mini.txt { font-size: max(12px, 0.85em); min-height: 40px; padding: 4px 14px; }
+      /* network devices, narrow: name on its own line, player and gear below it */
+      @container (max-width: 519px) { .ddline { flex-wrap: wrap; } .ddline .ddname { flex: 1 1 calc(100% - 30px); font-size: 0.88em; } .ddline select { flex: 1 1 60%; } .ddname ha-icon { flex: none; } .ddname span { white-space: normal; overflow-wrap: anywhere; hyphens: auto; } .ddrow + .ddrow { margin-top: 6px; } }
       .ddrow .esub { display: flex; align-items: center; gap: 6px; } .ddquirk { margin-top: 4px; } .ddcaps { margin-top: 6px; }
       .etabs button, .iconbtn, .copyraw, .devhead .actlink { min-height: 40px; }
       .tile.dev small, .key.svc small, .hubtabs small { font-size: max(11px, 0.68em); }
@@ -9717,7 +9868,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
     setConfig(config) {
       this._config = { columns: 3, compact: false, ...config };
-      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+      if (!this.shadowRoot) this._watchTyping(this.attachShadow({ mode: "open" }));
       this._key = "";
       this._edit = false;
       this._info = this._info || null;
@@ -9764,7 +9915,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         hubs.map((h) => [this._lockInfo(h.id), [...this._secLocked(h.id)], this._actionList(h.id).flatMap((a) => a.steps.filter((s) => s.type === "ha").map((s) => this._hass.states?.[s.entity]?.state)), (({ state, step, error, action }) => [state, step, error, action])(this._seqState(h.id))])
       ]);
       this._eyeUpdate(hubs);
-      if (key === this._key || this._holdingAct || this._holdingTile || this._volDrag || this._mDrag) return;
+      if (key === this._key || this._holdingAct || this._holdingTile || this._volDrag || this._mDrag || this._holdDraw()) return;
       this._key = key;
       const keep = this._scrollRemote ? null : this._scrollState();
       this._render(hubs);
@@ -9786,12 +9937,18 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       window.addEventListener("pagehide", this._onViewLeave);
       window.addEventListener("scroll", this._onViewScroll, { capture: true, passive: true });
       this._onHoldEnd = this._onHoldEnd || (() => {
+        this._pressed = false;
         this._keyHold?.();
         this._holdingTile?.();
       });
       ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onHoldEnd, true));
       document.addEventListener("visibilitychange", this._onHoldEnd);
       this._fitListen(true);
+      this._onShow = this._onShow || (() => {
+        if (!document.hidden) this._loadStale();
+      });
+      document.addEventListener("visibilitychange", this._onShow);
+      this._loadStale(true);
       this._winOff?.();
       this._winOff = attachWin(this, { open: () => this._winAny(), dirty: () => this._winDirty(), close: () => this._winClose(), shake: () => this._winShake() });
     }
@@ -9809,6 +9966,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onHoldEnd, true));
       document.removeEventListener("visibilitychange", this._onHoldEnd);
       this._fitListen(false);
+      document.removeEventListener("visibilitychange", this._onShow);
+      clearTimeout(this._loadT);
+      clearTimeout(this._lateT);
+      this._unlisten();
       this._winOff?.();
       this._winOff = null;
       if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);
@@ -9820,7 +9981,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, storeMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 
@@ -10120,6 +10281,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   .sechead { display: flex; align-items: center; gap: 10px; font-size: 1.05em; } .sechead ha-icon { color: var(--hr-accent); --mdc-icon-size: 24px; flex: none; }
   .sechead span { color: var(--hr-muted); font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sec section { gap: 12px; }
+  .sec .hubtabs { flex-wrap: wrap; overflow: visible; } .sec .hubtabs button { flex: 0 1 auto; max-width: 100%; min-width: 0; } .sec .hubtabs .ico { flex: none; } .sec .hubtabs .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sec .esec { background: var(--hr-tile-bg); }
   .sec details.esec > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; } .sec details.esec > summary::-webkit-details-marker { display: none; }
   .sec details.esec > summary::after { content: "▾"; margin-left: auto; color: var(--hr-muted); } .sec details.esec:not([open]) > summary::after { content: "▸"; }
@@ -10190,6 +10352,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const skin = skinKey(this._config.skin || d?.roomSkins?.[sel0?.id] || d?.skin || "homebase");
       const glassBg = ["dark", "carbon", "alu", "board"].includes(this._config.glass_bg) ? this._config.glass_bg : ["dark", "carbon", "alu", "board"].includes(d?.glassBg) ? d.glassBg : "dark";
       const glassLook = ["a", "b", "c"].includes(this._config.glass_look) ? this._config.glass_look : ["a", "b", "c"].includes(d?.glassLook) ? d.glassLook : "c";
+      const pick = (yaml, stored, values) => [this._config[yaml], d?.[stored]].find((v) => values.includes(v)) || values[0];
+      const glassAccent = pick("glass_accent", "glassAccent", ["violet", "cyan", "pink", "amber"]);
+      const glassPress = pick("glass_press", "glassPress", ["blue", "white", "warm"]);
       const pebblePaint = ["off", "a", "b", "c"].includes(this._config.pebble_paint) ? this._config.pebble_paint : ["off", "a", "b", "c"].includes(d?.pebblePaint) ? d.pebblePaint : "a";
       const pebbleFlaw = ["clean", "light", "strong"].includes(this._config.pebble_flaw) ? this._config.pebble_flaw : ["clean", "light", "strong"].includes(d?.pebbleFlaw) ? d.pebbleFlaw : "light";
       const pebbleBg = ["a", "b", "c", "d"].includes(this._config.pebble_bg) ? this._config.pebble_bg : ["a", "b", "c", "d"].includes(d?.pebbleBg) ? d.pebbleBg : "c";
@@ -10199,7 +10364,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const body = !d ? `<p class="empty">…</p>` : d.available === false ? `<p class="empty">${esc(t.sec.notAvailable)}</p>` : !sel ? `<p class="empty">${esc(t.sec.noHubs)}</p>` : this._hubHtml(sel, t);
       const keep = this._scrollKeep();
       this.shadowRoot.innerHTML = `${styleMixin._style.call({ _config: {} })}${securityStyle}
-      <ha-card style="${esc(vars)}" data-skin="${esc(skin)}" class="gl-${glassLook} gb-${glassBg} pp-${pebblePaint} pb-${pebbleBg} pf-${pebbleFlaw} sec g-see ks-skin lay-narrow as-ring hl-auto">
+      <ha-card lang="${esc(this._textLang || "")}" style="${esc(vars)}" data-skin="${esc(skin)}" class="gl-${glassLook} ga-${glassAccent} gp-${glassPress} gb-${glassBg} pp-${pebblePaint} pb-${pebbleBg} pf-${pebbleFlaw} sec g-see ks-skin lay-narrow as-ring hl-auto">
         <div class="sechead"><ha-icon icon="mdi:shield-lock-outline"></ha-icon><b>${esc(this._config.title || t.sec.title)}</b>${sel && hubs.length < 2 ? `<span>${esc(sel.name)}</span>` : ""}</div>
         ${tabs}${body}
       </ha-card>`;

@@ -14,10 +14,11 @@ from typing import Any, Protocol
 
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 
 from . import directdev, mismatch
-from .const import DOMAIN
+from .const import DOMAIN, SIGNAL_CHANGED
 
 _LOGGER = logging.getLogger(__name__)
 _TIMEOUT = 30
@@ -269,6 +270,22 @@ def _volume_by_steps(hass: HomeAssistant, entity: str, value: Any, context: Cont
     return True
 
 
+def stop_steps(hass: HomeAssistant) -> None:
+    """End running volume steps (unload)."""
+    tasks = (hass.data.get(DOMAIN) or {}).get("_volume_steps") or {}
+    for task in list(tasks.values()):
+        task.cancel()
+    tasks.clear()
+
+
+def fire_players(hass: HomeAssistant, hub: str) -> list[str]:
+    """Every Fire TV linked to a hub, the one of ``fire_all`` first (the lock watches all of them)."""
+    first = (fire_all(hass).get(hub) or {}).get("entity")
+    links = config(hass).get(hub) or {}
+    more = [links[d]["entity"] for d in sorted(links) if "fire" in links[d] or PAGES.get(platform(hass, links[d]["entity"]) or "") == "firetv"]
+    return list(dict.fromkeys(e for e in (first, *more) if e))
+
+
 def platform(hass: HomeAssistant, entity: str) -> str | None:
     """Integration an entity comes from (entity registry), e.g. "lg_netcast", "webostv"; None if not registered."""
     entry = er.async_get(hass).async_get(entity)
@@ -482,6 +499,8 @@ async def set_tech(hass: HomeAssistant, entity: str, patch: dict[str, Any]) -> N
     links = {hub: {label: ({**link, "tech": tech} if link.get("entity") == entity else link) for label, link in devices.items()}
              for hub, devices in config(hass).items()}
     d["settings"] = {**d["settings"], "directDevices": links}
+    d["rev"] = d.get("rev", 0) + 1
+    async_dispatcher_send(hass, SIGNAL_CHANGED, "settings")
     await d["store"].async_save({"global": d["settings"], "profiles": d["profiles"], "assign": d["assign"]})
     if screen := d.get("screen"):
         screen.sync()           # at once, so the entity shows its new value

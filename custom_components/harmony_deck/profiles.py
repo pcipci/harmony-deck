@@ -10,6 +10,7 @@ favourites, icons and visibility belongs to the profile, so each profile can loo
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 import copy
 from typing import Any
 
@@ -102,13 +103,30 @@ def users_of(data: dict[str, Any], name: str) -> list[str]:
     return sorted(u for u, n in data["assign"].items() if n == name)
 
 
-def save(data: dict[str, Any], name: str, settings: dict[str, Any], all_keys: tuple[str, ...]) -> None:
-    """Store flat settings: global keys into the global part, the rest into the profile."""
+def save(data: dict[str, Any], name: str, changes: dict[str, Any], all_keys: tuple[str, ...], remove: Iterable[str] = ()) -> None:
+    """Store changed flat settings: global keys into the global part, the rest into the profile.
+
+    Only the keys in ``changes`` and ``remove`` are touched. Everything else stays as stored: a card that holds old
+    (or no) settings cannot undo what was changed elsewhere, and marks like "fireLinked" survive.
+    """
     if name not in data["profiles"]:
         raise ValueError("unknown_profile")
-    glob, prof = split(settings, all_keys)
-    data["global"] = glob
-    data["profiles"][name] = prof
+    glob, prof = split(changes, all_keys)
+    gone = {k for k in remove if k in all_keys and k not in changes}
+    data["global"] = {**{k: v for k, v in data["global"].items() if k not in gone or k not in GLOBAL_KEYS}, **glob}
+    data["profiles"][name] = {**{k: v for k, v in data["profiles"][name].items() if k not in gone}, **prof}
+
+
+def rename_entity(value: Any, old: str, new: str) -> Any:
+    """A copy of stored settings with an entity id replaced, as key and as value, at any depth (exact ids only)."""
+    if isinstance(value, dict):
+        out = {k: rename_entity(v, old, new) for k, v in value.items() if k != old}
+        if old in value:        # what is stored for the renamed entity wins over leftovers under the new name
+            out[new] = rename_entity(value[old], old, new)
+        return out
+    if isinstance(value, list):
+        return [rename_entity(v, old, new) for v in value]
+    return new if value == old else value
 
 
 def valid_name(name: Any) -> str:

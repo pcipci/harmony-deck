@@ -11,7 +11,8 @@ Per Harmony config entry (one hub) this keeps a small state in memory and refres
    data is not used.
 
 ``collect_hubs`` (sync) only reads the result (``layer_data``). ``async_ensure_fresh`` starts one refresh in the
-background and waits for it at most ``DEFAULT_TIMEOUT`` seconds, so the info call is never held up longer and never
+background and waits for it at most ``DEFAULT_TIMEOUT`` seconds, and only while a hub was never checked. What comes
+later is announced to the open cards (SIGNAL_CHANGED). So the info call is never held up longer and never
 fails because of NG. Statuses: ``ok``, ``stale``, ``mismatch``, ``same_host``, ``needs_token``, ``token_rejected``,
 ``unreachable``, ``none`` (no NG hub / no address), ``disabled``, ``pending`` (not checked yet).
 
@@ -28,7 +29,7 @@ import time
 from typing import Any
 
 from . import detect, hubsettings
-from .const import HARMONY_DOMAIN
+from .const import HARMONY_DOMAIN, SIGNAL_CHANGED
 from .ng.client import DEFAULT_TIMEOUT, NgAuthError, NgClient, NgError, normalize_host
 from .ng.inputs import match_report
 from .ng.models import NgData
@@ -37,6 +38,9 @@ from .providers.ng import _store, ng_provider
 _LOGGER = logging.getLogger(__name__)
 
 DETECT_INTERVAL = 600.0
+RETRY_INTERVAL = 45.0       # after no answer (hub off, still starting): ask again soon
+QUICK_WAIT = 0.1            # with older data at hand: enough for a fresh cache or a quick hub, not noticeable
+NO_ANSWER = ("timeout", "unreachable")
 USABLE = ("ok", "stale")
 
 _now: Callable[[], float] = time.monotonic
@@ -124,18 +128,20 @@ async def _refresh_hub(hass: Any, entry: Any, same: list[str], session: Callable
         st.status, st.data = "same_host", None
         return
     now = _now()
-    if force or st.detected_at is None or now - st.detected_at >= DETECT_INTERVAL:
+    pause = RETRY_INTERVAL if st.kind == "unknown" and st.last_error in NO_ANSWER else DETECT_INTERVAL
+    if force or st.detected_at is None or now - st.detected_at >= pause:
         found = await detect.probe(NgClient(session(), host, None, timeout=timeout), (f"{HARMONY_DOMAIN}:{hub_id}",))
         st.detected_at = now
         if found.kind == "ng":
             st.kind, st.login_required, st.version, st.last_error = "ng", found.login_required, found.version, None
-        elif st.kind == "ng" and found.reason in ("timeout", "unreachable"):
+        elif st.kind == "ng" and found.reason in NO_ANSWER:
             st.last_error = found.reason        # an NG hub that is away for a moment stays an NG hub (stale data)
         else:
             st.kind, st.login_required, st.version = found.kind, None, None
             st.last_error = None if found.reason in ("refused", "not_ng") else found.reason
     if st.kind != "ng":
-        st.status, st.data = "none", None
+        # No answer says nothing about the kind of hub; only a refusal or another answer means "no NG hub".
+        st.status, st.data = ("unreachable" if st.last_error in NO_ANSWER else "none"), None
         return
     token = settings["token"]
     if st.login_required and not token:
@@ -186,19 +192,37 @@ async def async_refresh(
             st.status, st.data, st.last_error = "unreachable", None, type(err).__name__
 
 
+def _signature(hass: Any) -> dict[str, tuple[Any, ...]]:
+    return {k: (s.status, s.kind, s.data) for k, s in _states(hass).items()}
+
+
+async def _refresh_and_tell(hass: Any, store: dict[str, Any]) -> None:
+    """Refresh; if a caller did not wait for the end and something changed, tell the open cards."""
+    before = _signature(hass)
+    await async_refresh(hass)
+    if store.get("late") and _signature(hass) != before:
+        from homeassistant.helpers.dispatcher import async_dispatcher_send
+
+        async_dispatcher_send(hass, SIGNAL_CHANGED, "hubs")
+
+
 async def async_ensure_fresh(hass: Any, *, wait: float = DEFAULT_TIMEOUT) -> None:
-    """Start one background refresh (if none runs) and wait for it at most ``wait`` seconds."""
+    """Start one background refresh (if none runs); wait for it (at most ``wait`` seconds) only if a hub has no state yet."""
     store = _store(hass)
     task = store.get("task")
     if task is None or task.done():
         create = getattr(hass, "async_create_background_task", None)
-        coro = async_refresh(hass)
+        store["late"] = False
+        coro = _refresh_and_tell(hass, store)
         task = create(coro, "harmony_deck_ng_refresh") if create else asyncio.ensure_future(coro)
         store["task"] = task
+    states = _states(hass)
+    if all(getattr(states.get(e.entry_id), "status", "pending") != "pending" for e in harmony_entries(hass)):
+        wait = min(wait, QUICK_WAIT)
     try:
         await asyncio.wait_for(asyncio.shield(task), wait)
     except (asyncio.TimeoutError, TimeoutError):
-        pass
+        store["late"] = True
     except Exception as err:  # noqa: BLE001
         _LOGGER.debug("NG refresh failed: %s", type(err).__name__)
 

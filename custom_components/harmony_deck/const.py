@@ -15,3 +15,6 @@ SETTING_KEYS = ("skin", "names", "hidden", "hiddenHubs", "devices", "favorites",
 
 # Sent when the stored actions changed (buttons and the sensor "Actions" follow).
 SIGNAL_ACTIONS = f"{DOMAIN}_actions_changed"
+
+# Sent with "settings" or "hubs" when open cards should read harmony_deck/info again.
+SIGNAL_CHANGED = f"{DOMAIN}_changed"

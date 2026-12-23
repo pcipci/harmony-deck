@@ -9,12 +9,12 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .actionsmodel import clean_actions
 from .irvolume import clean_config
 from .directdev import clean_config as clean_direct, clean_suggest
-from .const import DOMAIN, HARMONY_DOMAIN, SETTING_KEYS, SIGNAL_ACTIONS
+from .const import DOMAIN, HARMONY_DOMAIN, SETTING_KEYS, SIGNAL_ACTIONS, SIGNAL_CHANGED
 from . import profiles as prof, traffic
 from .hub import clean_routing, clean_setup_edit, combine_hub_info, hub_info, merge_conf_commands
 from .lockws import lock_overview
@@ -37,6 +37,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_info)
     websocket_api.async_register_command(hass, ws_save_settings)
     websocket_api.async_register_command(hass, ws_profiles)
+    websocket_api.async_register_command(hass, ws_subscribe)
     from .ngws import async_register_ng_websocket
 
     async_register_ng_websocket(hass)
@@ -171,7 +172,34 @@ async def _commit(hass: HomeAssistant, data: dict[str, Any]) -> None:
     """Keep the changed data (profiles.py may replace whole parts) and write it to the store."""
     d = hass.data[DOMAIN]
     d["settings"], d["profiles"], d["assign"] = data["global"], data["profiles"], data["assign"]
+    d["rev"] = d.get("rev", 0) + 1
+    async_dispatcher_send(hass, SIGNAL_CHANGED, "settings")
     await d["store"].async_save(data)
+
+
+async def async_entity_renamed(hass: HomeAssistant, old: str, new: str) -> None:
+    """An entity got a new id: the settings follow (a hub's remote is the key of nearly all of them)."""
+    data = _data(hass)
+    moved = prof.rename_entity(data, old, new)
+    if moved == data:
+        return
+    await _commit(hass, moved)
+    if watch := hass.data[DOMAIN].get("direct_watch"):
+        watch.refresh()
+    async_dispatcher_send(hass, SIGNAL_ACTIONS)
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
+@callback
+def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Tell an open card when settings or hub data changed ({"what", "rev"}, no contents): it then asks for info again."""
+
+    @callback
+    def changed(what: str) -> None:
+        connection.send_message(websocket_api.event_message(msg["id"], {"what": what, "rev": hass.data[DOMAIN].get("rev", 0)}))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_CHANGED, changed)
+    connection.send_result(msg["id"])
 
 
 async def _users(hass: HomeAssistant) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
@@ -208,10 +236,15 @@ async def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
 
     confs = await load_confs(hass)
     try:
-        await ngwire.async_ensure_fresh(hass)       # bounded by the NG client timeout; the info call never waits longer
+        await ngwire.async_ensure_fresh(hass)       # waits only while nothing is known yet, bounded by the NG client timeout
     except Exception:  # noqa: BLE001 - NG must never break the info call
         pass
     hubs, diag = HarmonyProvider(hass).hubs_with_diagnostics(confs, settings.get("routing"), settings.get("setupEdit"))
+    admin = bool(connection.user and connection.user.is_admin)
+    if not admin:
+        for hub in hubs.values():       # addresses only for administrators
+            for key in ("host", "macs"):
+                hub["meta"].pop(key, None)
     fire_apps = hass.data[DOMAIN].get("fire_apps")
     result = {
         "hubs": hubs,
@@ -219,11 +252,12 @@ async def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
         "lock": {remote: {"entities": hub["entities"]} for remote, hub in lock_overview(hass).items()},
         "packages": {entity: item["list"] for entity, item in fire_apps.cached().items()} if fire_apps else {},
         "settings": settings,
+        "rev": hass.data[DOMAIN].get("rev", 0),
         "profile": overview,
         "diagnostics": diag,
         "version": hass.data[DOMAIN].get("version"),
     }
-    if connection.user and connection.user.is_admin:
+    if admin:
         result["users"], result["usersAll"] = await _users(hass)
         result["assign"] = dict(hass.data[DOMAIN]["assign"])
     connection.send_result(msg["id"], result)
@@ -247,13 +281,21 @@ def _keep_tech(hass: HomeAssistant, links: dict[str, Any]) -> dict[str, Any]:
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/save_settings", vol.Required("settings"): dict, vol.Optional("profile"): str}
+    {vol.Required("type"): f"{DOMAIN}/save_settings", vol.Required("settings"): dict, vol.Optional("remove"): [str],
+     vol.Optional("profile"): str}
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Store the settings edited in the card into the given profile (administrators only)."""
+    """Store changed settings into the given profile (administrators only).
+
+    ``settings`` holds only the changed keys, ``remove`` the keys that go back to their default; all others stay.
+    A named profile that no longer exists is refused (else the values would land in another profile).
+    """
     data = _data(hass)
+    if msg.get("profile") and msg["profile"] not in data["profiles"]:
+        connection.send_error(msg["id"], "unknown_profile", "This profile no longer exists")
+        return
     name = prof.resolve(data, connection.user.id if connection.user else None, msg.get("profile"))
     settings = {k: v for k, v in msg["settings"].items() if k in SETTING_KEYS}
     if "actions" in settings:
@@ -288,15 +330,17 @@ async def ws_save_settings(hass: HomeAssistant, connection: websocket_api.Active
         except (TypeError, ValueError):
             settings.pop("volumeCap")
     settings = prof.clean_platz(settings)
-    prof.save(data, name, settings, SETTING_KEYS)
+    remove = msg.get("remove") or []
+    prof.save(data, name, settings, SETTING_KEYS, remove)
+    touched = {*settings, *remove}
     await _commit(hass, data)
-    if "directDevices" in settings and (watch := hass.data[DOMAIN].get("direct_watch")):
+    if "directDevices" in touched and (watch := hass.data[DOMAIN].get("direct_watch")):
         watch.refresh()
-    if "actions" in settings:
+    if "actions" in touched:
         async_dispatcher_send(hass, SIGNAL_ACTIONS)
-    if "trafficLog" in settings:
+    if "trafficLog" in touched:
         traffic.setup(hass)
-    connection.send_result(msg["id"], {"settings": prof.merged(data, name), "profile": name})
+    connection.send_result(msg["id"], {"settings": prof.merged(data, name), "profile": name, "rev": hass.data[DOMAIN]["rev"]})
 
 
 @websocket_api.websocket_command(

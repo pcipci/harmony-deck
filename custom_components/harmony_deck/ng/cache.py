@@ -2,10 +2,11 @@
 
 * **TTL:** a value younger than ``ttl`` seconds is returned without a request.
 * **Minimum interval:** after a request (successful or not) the next one for the same key waits at least
-  ``min_interval`` seconds, also when forced; until then the last value (or the last error) is returned.
+  ``min_interval`` seconds (``FORCED_INTERVAL`` when forced, e.g. "Check now"); until then the last value (or the last error) is returned.
 * **Single flight:** callers that ask for the same key at the same time share one request.
 * **Stale on error:** when a refresh fails and an older value exists, the older value is returned (``stale`` in
-  ``info``); without one the error is raised.
+  ``info``); without one the error is raised. A rejected sign-in (error kind "auth") is no such hiccup: the older
+  value is dropped and the error raised.
 
 Pure asyncio, no Home Assistant; the clock can be injected for tests.
 """
@@ -22,6 +23,7 @@ T = TypeVar("T")
 
 DEFAULT_TTL = 300.0
 DEFAULT_MIN_INTERVAL = 30.0
+FORCED_INTERVAL = 2.0       # only against double taps
 
 
 @dataclass
@@ -53,8 +55,9 @@ class NgCache(Generic[T]):
     def _fresh(self, entry: _Entry[T], now: float) -> bool:
         return entry.has_value and entry.fetched_at is not None and now - entry.fetched_at < self.ttl
 
-    def _too_soon(self, entry: _Entry[T], now: float) -> bool:
-        return entry.tried_at is not None and now - entry.tried_at < self.min_interval
+    def _too_soon(self, entry: _Entry[T], now: float, force: bool) -> bool:
+        wait = min(FORCED_INTERVAL, self.min_interval) if force else self.min_interval
+        return entry.tried_at is not None and now - entry.tried_at < wait
 
     def _cached(self, entry: _Entry[T]) -> T:
         if entry.has_value:
@@ -70,7 +73,7 @@ class NgCache(Generic[T]):
         now = self._clock()
         if not force and self._fresh(entry, now):
             return entry.value  # type: ignore[return-value]
-        if self._too_soon(entry, now) and (entry.has_value or entry.error is not None):
+        if self._too_soon(entry, now, force) and (entry.has_value or entry.error is not None):
             return self._cached(entry)
         entry.task = asyncio.ensure_future(self._refresh(key, entry, fetch))
         return await asyncio.shield(entry.task)
@@ -84,6 +87,8 @@ class NgCache(Generic[T]):
             except Exception as err:  # noqa: BLE001 - kept and re-raised (or replaced by the stale value)
                 entry.tried_at = self._clock()
                 entry.error = err
+                if getattr(err, "kind", None) == "auth":
+                    entry.value, entry.has_value, entry.fetched_at = None, False, None
                 if entry.has_value:
                     return entry.value  # type: ignore[return-value]
                 raise

@@ -35,16 +35,17 @@ def _entry(hass: HomeAssistant, entry_id: str) -> Any:
 
 def _result(hass: HomeAssistant, connection: websocket_api.ActiveConnection, only: str | None = None) -> dict[str, Any]:
     entries = [e for e in ngwire.harmony_entries(hass) if only is None or e.entry_id == only]
-    return {
-        "hubs": {e.entry_id: ngwire.hub_view(hass, e) for e in entries},
-        "admin": bool(connection.user and connection.user.is_admin),
-    }
+    admin = bool(connection.user and connection.user.is_admin)
+    hubs = {e.entry_id: ngwire.hub_view(hass, e) for e in entries}
+    if not admin:
+        hubs = {k: {f: v for f, v in view.items() if f not in ("host", "host_override")} for k, view in hubs.items()}
+    return {"hubs": hubs, "admin": admin}
 
 
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/ng_get", vol.Optional("entry_id"): str})
 @callback
 def ws_ng_get(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """NG state of every Harmony hub (or one): kind, address, sign-in, has_token, status; never the token."""
+    """NG state of every Harmony hub (or one): kind, address (administrators only), sign-in, has_token, status; never the token."""
     only = msg.get("entry_id")
     if only is not None and _entry(hass, only) is None:
         connection.send_error(msg["id"], "not_found", "Unknown hub")

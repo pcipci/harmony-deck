@@ -345,9 +345,10 @@ async def test_cache_ttl_and_min_interval():
     assert await cache.get("hub", fetch) == 1                  # fresh
     clock.now += 2
     assert await cache.get("hub", fetch) == 2                  # older than the TTL: asked again
-    clock.now += 10
-    assert await cache.get("hub", fetch, force=True) == 2      # forced, but within the minimum interval
-    clock.now += 25
+    clock.now += 1
+    assert await cache.get("hub", fetch, force=True) == 2      # forced twice in a row: one request
+    clock.now += 9
+    assert await cache.get("hub", fetch) == 2
     assert await cache.get("hub", fetch, force=True) == 3
     assert await cache.get("other", fetch) == 4                # keys are independent
     assert cache.peek("hub") == 3 and cache.peek("none") is None
@@ -407,6 +408,24 @@ async def test_cache_stale_on_error():
     state["fail"] = False
     clock.now += 10
     assert await cache.get("hub", fetch) == "v3" and cache.info("hub")["stale"] is False
+
+
+async def test_cache_rejected_sign_in_is_never_hidden_by_old_data():
+    clock, state = Clock(), {"fail": False}
+
+    async def fetch():
+        if state["fail"]:
+            raise NgAuthError("revoked", 401)
+        return "v"
+
+    cache = NgCache(ttl=60, min_interval=10, clock=clock)
+    assert await cache.get("hub", fetch) == "v"
+    state["fail"] = True
+    clock.now += 61
+    for _ in range(2):          # the request itself and the remembered error
+        with pytest.raises(NgAuthError):
+            await cache.get("hub", fetch)
+    assert cache.peek("hub") is None
 
 
 async def test_cache_error_without_value_is_raised_and_not_retried_at_once():

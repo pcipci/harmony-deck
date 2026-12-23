@@ -9,7 +9,8 @@ from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
 from .coordinator import DeckCoordinator
@@ -22,7 +23,7 @@ from .const import CARD_FILE, CARD_URL, DOMAIN, SETTING_KEYS, STORAGE_KEY, STORA
 from .profiles import migrate
 from .actionws import async_register_action_api
 from .directws import async_register_direct_websocket
-from .websocket import async_register_websocket
+from .websocket import async_entity_renamed, async_register_websocket
 
 _LOGGER = logging.getLogger(__name__)
 _VERSION_KEY = "card_url"
@@ -72,6 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     traffic.setup(hass)
     async_register_websocket(hass)
+    domain_data["renames"] = _follow_renames(hass)
     async_register_action_api(hass)
     async_register_direct_websocket(hass)
     if not domain_data.get("lock_ws_registered"):
@@ -104,6 +106,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
+def _follow_renames(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Settings refer to entity ids: when one is renamed in Home Assistant, the settings follow."""
+
+    async def renamed(event: Event) -> None:
+        old = event.data.get("old_entity_id")
+        if event.data.get("action") == "update" and old and old != event.data["entity_id"]:
+            await async_entity_renamed(hass, old, event.data["entity_id"])
+
+    return hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, renamed)
+
+
 def _ensure_devices(hass: HomeAssistant, entry: ConfigEntry, coordinator: DeckCoordinator) -> None:
     """Create the parent devices first (Harmony Deck, then the hubs), so the ones below can point to them by id."""
     from .devinfo import ensure_parent
@@ -133,8 +146,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         log.stop()
     if screen := domain_data.pop("screen", None):
         screen.stop()
-    from . import ngwire
+    if renames := domain_data.pop("renames", None):
+        renames()
+    from . import direct, ngwire
 
+    direct.stop_steps(hass)
     ngwire.stop(hass)
     if getattr(entry, "runtime_data", None):
         unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

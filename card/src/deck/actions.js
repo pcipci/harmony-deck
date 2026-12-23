@@ -47,7 +47,7 @@ export const actionsMixin = {
   async _runAction(hubId, id, extra = {}) {
     this._buzz();
     if (this._actionList(hubId).find((a) => a.id === id)?.steps.length > 1) { this._actPanel = { ...(this._actPanel || {}), [hubId]: id }; this._rerender(); }
-    try { await this._hass.callWS({ type: "harmony_deck/action/run", hub: hubId, action_id: id, ...extra }); } catch (e) { /* busy or gone: the sensor shows the state */ }
+    try { await this._hass.callWS({ type: "harmony_deck/action/run", hub: hubId, action_id: id, ...extra }); } catch (e) { if (e?.code === "locked") this._notice("actLocked"); /* busy or gone: the sensor shows the state */ }
   },
 
   // Events of the action buttons: a tap starts, a tap while something runs only explains, holding a running one stops it.

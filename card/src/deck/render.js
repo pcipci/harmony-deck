@@ -55,7 +55,7 @@ export const renderMixin = {
     const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
     this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
     this._tabsShown = !!tabs;
-    const warn = this._hubDownHtml(t);
+    const warn = this._noticeHtml(t) + this._hubDownHtml(t);
     const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
     // Hold the card height while the markup is replaced, so the page does not shrink for a moment and the browser keeps the scroll position.
     const held = this.offsetHeight;

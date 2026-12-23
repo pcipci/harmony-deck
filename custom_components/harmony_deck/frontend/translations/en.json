@@ -74,6 +74,11 @@
   "skin": "Look",
   "palette": "Palette",
   "hubDown": "Hub not reachable right now, still trying",
+  "saveWait": "Harmony Deck has not answered yet. The settings are being loaded, please try again in a moment.",
+  "saveFail": "Not saved, the old value is back. Please try again.",
+  "saveAdmin": "Not saved: only administrators change settings.",
+  "saveProfile": "Not saved: this profile no longer exists. The card now shows the profile that applies.",
+  "actLocked": "The lock is on: actions are not possible now.",
   "roomOnly": "Only for this room",
   "skins": {
     "homebase": "Homebase",

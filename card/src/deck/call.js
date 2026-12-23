@@ -34,15 +34,15 @@ export const callMixin = {
   _hubFail(key) {
     this._hubDown = { ...(this._hubDown || {}), [key]: Date.now() };
     clearTimeout(this._hubDownTm);
-    this._hubDownTm = setTimeout(() => { this._hubDown = {}; this._rerender?.(); }, HINT_MS);
-    this._rerender?.();
+    this._hubDownTm = setTimeout(() => { this._hubDown = {}; this._redrawSoft?.(); }, HINT_MS);
+    this._redrawSoft?.();
   },
 
   _hubOk(key) {
     if (!this._hubDown?.[key]) return;
     const { [key]: gone, ...rest } = this._hubDown;
     this._hubDown = rest;
-    this._rerender?.();
+    this._redrawSoft?.();
   },
 
   _hubDownHtml(t) {

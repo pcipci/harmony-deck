@@ -33,7 +33,12 @@ export const favoritesMixin = {
       <label class="erow"><span>${t.activity}</span><select data-afsel data-hub="${esc(h.id)}">${acts.map((n) => `<option ${n === sel ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${devs || `<div class="ehint">${t.favHint}</div>`}</div>`;
   },
 
-  _favs(hubId, device) { return this._settings().favorites?.[hubId]?.[device] || []; },
+  // Favourites of a device; keys the hub does not know (now) are left out but stay stored.
+  _favs(hubId, device) {
+    const list = this._settings().favorites?.[hubId]?.[device] || [];
+    const known = this._devicesRaw(hubId);
+    return Object.keys(known).length ? list.filter((c) => known[device]?.includes(c)) : list;
+  },
 
   _favBlock(h, device, cmds, t, overrides) {
     if (!cmds.length && !this._edit) return "";

@@ -137,18 +137,21 @@ export const panelMixin = {
 
   // Tap sends once; holding repeats (not for mute and menu keys).
   _bindKey(b) {
-    let delay = null, loop = null;
+    let delay = null, loop = null, open = 0;
     const send = () => {
       this._buzz();
       const pre = b.dataset.pre;   // key that needs two commands in a row (Löschen = cursor left + Delete)
-      this._sendCmd(b.dataset.hub, b.dataset.device, pre ? [pre, b.dataset.cmd] : b.dataset.cmd, pre ? { delay_secs: 0.15 } : {});
+      const done = () => { open--; };
+      open++;
+      Promise.resolve(this._sendCmd(b.dataset.hub, b.dataset.device, pre ? [pre, b.dataset.cmd] : b.dataset.cmd, pre ? { delay_secs: 0.15 } : {})).then(done, done);
     };
     // 0.26: a held key must always stop. A redraw while holding (the volume changed, a state came in) replaces this
     // button, so its own pointerup never comes; the card also stops on any pointerup of the page, when the app is
     // hidden, and after at most MAX_REPEAT sends.
+    // A slow hub: no repeat while a command is still on its way, else they pile up and go on after the release.
     let count = 0;
     const stop = () => { clearTimeout(delay); clearInterval(loop); delay = loop = null; if (this._keyHold === stop) this._keyHold = null; };
-    const repeat = () => { if (++count > MAX_REPEAT || !this.isConnected) { stop(); return; } send(); };
+    const repeat = () => { if (++count > MAX_REPEAT || !this.isConnected) { stop(); return; } if (!open) send(); };
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       if (this._edit) {

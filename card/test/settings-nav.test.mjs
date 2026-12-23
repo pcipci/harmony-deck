@@ -157,7 +157,8 @@ assert.ok(!page(card("homebase", 1), "behave").includes("data-fit"), "Platz is o
   assert.equal(c._compactOn(), false);
   const last = sent.at(-1);
   assert.equal(last.type, "harmony_deck/save_settings");
-  assert.ok(!("swipeRows" in last.settings), "the snapshot without the Platz keys is stored again");
+  assert.deepEqual(last.settings, {}, "nothing but the changed keys is sent");
+  assert.deepEqual([...last.remove].sort(), ["compactBar", "fitMode", "swipeRows"], "keys that were not set before go back to their default");
 }
 
 // Every text the pages name through a table exists in all three languages.

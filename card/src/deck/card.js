@@ -61,6 +61,7 @@ import { ngConnMixin } from "./ng-conn.js";
 import { sequencePanelMixin } from "./sequence-panel.js";
 import { settingsEditorMixin } from "./settings-editor.js";
 import { skinDecorMixin } from "./skin-decor.js";
+import { storeMixin } from "./store.js";
 import { styleMixin } from "./style.js";
 import { viewStateMixin } from "./viewstate.js";
 import { volSliderMixin } from "./volslider.js";
@@ -73,7 +74,7 @@ export class HarmonyDeckCard extends HTMLElement {
 
   setConfig(config) {
     this._config = { columns: 3, compact: false, ...config };
-    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (!this.shadowRoot) this._watchTyping(this.attachShadow({ mode: "open" }));
     this._key = "";
     this._edit = false;
     this._info = this._info || null;
@@ -97,7 +98,7 @@ export class HarmonyDeckCard extends HTMLElement {
       hubs.map((h) => [this._lockInfo(h.id), [...this._secLocked(h.id)], this._actionList(h.id).flatMap((a) => a.steps.filter((s) => s.type === "ha").map((s) => this._hass.states?.[s.entity]?.state)), (({ state, step, error, action }) => [state, step, error, action])(this._seqState(h.id))])]);
     // While a running action is held to stop it, a new step must not redraw the button under the finger.
     this._eyeUpdate(hubs);
-    if (key === this._key || this._holdingAct || this._holdingTile || this._volDrag || this._mDrag) return;
+    if (key === this._key || this._holdingAct || this._holdingTile || this._volDrag || this._mDrag || this._holdDraw()) return;
     this._key = key;
     // Every redraw keeps the scroll position (a state change must not throw the page back to the top); jumps to the remote are asked for explicitly.
     const keep = this._scrollRemote ? null : this._scrollState();
@@ -117,10 +118,13 @@ export class HarmonyDeckCard extends HTMLElement {
     window.addEventListener("scroll", this._onViewScroll, { capture: true, passive: true });
     // A held key stops on every release anywhere on the page, also when its button was redrawn meanwhile.
     // Same for a tile held to switch the activity (activities.js): a release or cancel anywhere ends it.
-    this._onHoldEnd = this._onHoldEnd || (() => { this._keyHold?.(); this._holdingTile?.(); });
+    this._onHoldEnd = this._onHoldEnd || (() => { this._pressed = false; this._keyHold?.(); this._holdingTile?.(); });
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onHoldEnd, true));
     document.addEventListener("visibilitychange", this._onHoldEnd);
     this._fitListen(true);
+    this._onShow = this._onShow || (() => { if (!document.hidden) this._loadStale(); });
+    document.addEventListener("visibilitychange", this._onShow);
+    this._loadStale(true);      // was taken off the page: changes made meanwhile were not heard
     // One backdrop for every window (gear, help, profile, rooms): tap outside or Esc closes, unsaved input keeps it open.
     this._winOff?.();
     this._winOff = attachWin(this, { open: () => this._winAny(), dirty: () => this._winDirty(), close: () => this._winClose(), shake: () => this._winShake() });
@@ -139,6 +143,9 @@ export class HarmonyDeckCard extends HTMLElement {
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onHoldEnd, true));
     document.removeEventListener("visibilitychange", this._onHoldEnd);
     this._fitListen(false);
+    document.removeEventListener("visibilitychange", this._onShow);
+    clearTimeout(this._loadT); clearTimeout(this._lateT);
+    this._unlisten();
     this._winOff?.(); this._winOff = null;
     if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);
   }
@@ -149,6 +156,6 @@ export class HarmonyDeckCard extends HTMLElement {
 }
 
 // The functions of the card live in one module per area; here they are attached to the class.
-for (const part of [dataMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
+for (const part of [dataMixin, storeMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
   Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
 }

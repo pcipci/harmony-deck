@@ -33,7 +33,7 @@ export const fitMixin = {
     const local = Object.fromEntries(Object.entries(OLD).map(([k, key]) => [k, lsGet(key)]));
     if (Object.values(local).every((v) => v == null)) { lsSet(K_DONE, "1"); return; }
     const patch = platzMigrate(this._settings(), local);
-    if (patch && !(await this._saveSettings(patch))) return;   // not saved: try again next time
+    if (patch && !(await this._saveSettings(patch, { quiet: true }))) return;   // not saved: try again next time
     Object.values(OLD).forEach(lsDel);
     lsSet(K_DONE, "1");
   },

@@ -61,11 +61,11 @@ export const deviceStateMixin = {
     return null;
   },
 
-  // Send one command of a Harmony device: directly if possible, else over the hub.
+  // Send one command of a Harmony device: directly if possible, else over the hub. Resolves when the command is through.
   _sendCmd(hub, device, command, extra = {}) {
     const route = this._directRoute(hub, device, command);
-    if (route) { this._call("media_player", route.service, { entity_id: this._reach(hub, device).entity, ...route.data }); return; }
-    this._call("remote", "send_command", { entity_id: hub, device, command, ...extra, ...this._holdOpt() });
+    if (route) return this._call("media_player", route.service, { entity_id: this._reach(hub, device).entity, ...route.data });
+    return this._call("remote", "send_command", { entity_id: hub, device, command, ...extra, ...this._holdOpt() });
   },
 
   // Target state of a switch that was just pressed and is not confirmed by the device yet (null = nothing pending).
@@ -83,6 +83,6 @@ export const deviceStateMixin = {
     this._buzz();
     this._sendCmd(hub, device, on ? "PowerOn" : "PowerOff");
     clearTimeout(this._pwrT);
-    this._pwrT = setTimeout(() => { this._key = ""; this._rerender?.(); }, 20500);
+    this._pwrT = setTimeout(() => { this._redrawSoft?.(); }, 20500);
   },
 };

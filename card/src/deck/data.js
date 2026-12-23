@@ -1,4 +1,4 @@
-// Data access of the main card: hub knowledge from the integration, shared settings, sending commands.
+// Data access of the main card: hubs, roles and commands from what the integration told (store.js), sending commands.
 import { ALIASES, GROUP_OF } from "../shared/commands.js";
 import { hubName } from "../shared/hubs.js";
 
@@ -10,78 +10,6 @@ export const dataMixin = {
     if (!command) return;
     this._buzz();
     this._sendCmd(hub, device, command, Array.isArray(command) ? { delay_secs: 0.15 } : {});
-  },
-
-  // Hub knowledge from the integration: per hub {name, activities: {A: {volume, nav, channel, transport}}, devices: {D: [commands]}}
-  // and shared settings {hidden: {hub: [..]}, skin, names: {hub: label}}.
-  async _loadInfo() {
-    try {
-      const req = this._profileReq();
-      this._info = await this._hass.callWS({ type: "harmony_deck/info", ...(req ? { profile: req } : {}) });
-    } catch (e) {
-      this._info = { hubs: {}, settings: {} };
-    }
-    this._takePackages(this._info.packages);
-    this._key = "";
-    this.hass = this._hass;
-    this._prune();
-    this._platzMove();
-  },
-
-  // Removes settings that point to activities, devices or commands the hub no longer has.
-  async _prune() {
-    if (!this._hass?.user?.is_admin) return;
-    const st = this._settings();
-    const patch = {};
-    const states = this._hass.states || {};
-    const hidden = {};
-    let changed = false;
-    for (const [hub, list] of Object.entries(st.hidden || {})) {
-      const known = states[hub]?.attributes?.activity_list;
-      if (!Array.isArray(known) || !known.length) { hidden[hub] = list; continue; }
-      const keep = list.filter((n) => known.includes(n));
-      if (keep.length !== list.length) changed = true;
-      if (keep.length) hidden[hub] = keep; else changed = true;
-    }
-    if (changed) patch.hidden = hidden;
-    const favs = {};
-    let favChanged = false;
-    for (const [hub, devs] of Object.entries(st.favorites || {})) {
-      const known = this._info?.hubs?.[hub]?.devices;
-      if (!known || !Object.keys(known).length) { favs[hub] = devs; continue; }
-      for (const [dev, cmds] of Object.entries(devs)) {
-        if (!known[dev]) { favChanged = true; continue; }
-        const keep = cmds.filter((c) => known[dev].includes(c));
-        if (keep.length !== cmds.length) favChanged = true;
-        if (keep.length) (favs[hub] ||= {})[dev] = keep; else favChanged = true;
-      }
-    }
-    if (favChanged) patch.favorites = favs;
-    const links = {};
-    let linkChanged = false;
-    for (const [hub, list] of Object.entries(st.links || {})) {
-      const known = states[hub]?.attributes?.activity_list;
-      if (!Array.isArray(known) || !known.length) { links[hub] = list; continue; }
-      const keep = list.filter((l) => known.includes(l.activity)).map((l) => ({ ...l, lockActivities: (l.lockActivities || []).filter((a) => known.includes(a)) }));
-      if (JSON.stringify(keep) !== JSON.stringify(list)) linkChanged = true;
-      if (keep.length) links[hub] = keep;
-    }
-    if (linkChanged) patch.links = links;
-    // Favourites of activities: drop activities the hub no longer has and commands a device no longer knows.
-    const actFavs = {};
-    let actFavChanged = false;
-    for (const [hub, acts] of Object.entries(st.activityFavs || {})) {
-      const knownActs = states[hub]?.attributes?.activity_list;
-      const knownDevs = this._info?.hubs?.[hub]?.devices;
-      if (!Array.isArray(knownActs) || !knownActs.length || !knownDevs || !Object.keys(knownDevs).length) { actFavs[hub] = acts; continue; }
-      for (const [act, list] of Object.entries(acts || {})) {
-        const keep = knownActs.includes(act) ? (list || []).filter((x) => knownDevs[x.d]?.includes(x.c)) : [];
-        if (keep.length !== (list || []).length) actFavChanged = true;
-        if (keep.length) (actFavs[hub] ||= {})[act] = keep;
-      }
-    }
-    if (actFavChanged) patch.activityFavs = actFavs;
-    if (Object.keys(patch).length) await this._saveSettings(patch);
   },
 
   _settings() { return this._info?.settings || {}; },
@@ -185,18 +113,5 @@ export const dataMixin = {
     if (fromHub && Object.keys(fromHub).length) return fromHub;
     const cfg = this._config.devices?.[hubId];
     return cfg ? Object.fromEntries(Object.entries(cfg).map(([d, c]) => [d, c.map((x) => (typeof x === "string" ? x : x.command))])) : {};
-  },
-
-  // Returns whether the integration stored them (false: kept for this session only, e.g. not an administrator).
-  async _saveSettings(patch) {
-    const settings = { ...this._settings(), ...patch };
-    this._info = { ...(this._info || { hubs: {} }), settings };
-    let ok = true;
-    try { await this._hass.callWS({ type: "harmony_deck/save_settings", settings, profile: this._prof().active }); } catch (e) { ok = false; }
-    // Other Harmony Deck cards on the page (security card) pick the new look up at once.
-    try { window.dispatchEvent(new CustomEvent("harmony-deck-settings")); } catch (e) { /* no window */ }
-    this._key = "";
-    this.hass = this._hass;
-    return ok;
   },
 };

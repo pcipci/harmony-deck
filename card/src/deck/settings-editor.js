@@ -91,7 +91,7 @@ export const settingsEditorMixin = {
   // Did the settings change since they were opened? A profile switched meanwhile is the new starting point (its settings are not "changes").
   _setChanged() {
     const active = this._prof().active;
-    if (this._snap && this._snapProf !== active) { this._snap = JSON.parse(JSON.stringify(this._settings())); this._snapProf = active; }
+    if (this._snap && this._snapProf !== active) this._snapStart();
     return settingsChanged(this._snap, this._settings());
   },
 
@@ -358,24 +358,21 @@ export const settingsEditorMixin = {
     else if (act === "cancelyes") {
       this._cancelAsk = false;
       this._actClose();
-      const snap = this._snap;
-      const before = this._settings();
-      this._editMode = null; this._snap = null; this._retPage = null;
-      if (snap) {
-        this._info = { ...(this._info || { hubs: {} }), settings: snap };
-        try { await this._hass.callWS({ type: "harmony_deck/save_settings", settings: snap, profile: this._prof().active }); } catch (e) { /* kept for this session only */ }
-        // The effective key routing and setup come from the integration: fetch them again when the cancelled edit had changed them.
-        const differs = (k) => JSON.stringify(snap[k] || {}) !== JSON.stringify(before[k] || {});
-        if (differs("routing") || differs("setupEdit")) this._loadInfo();
-      }
-    } else if (act === "off") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snap = null; this._cancelAsk = false; this._retPage = null; }
+      this._editMode = null; this._retPage = null;
+      const back = await this._discard();
+      // The effective key routing and setup come from the integration: fetch them again when the cancelled edit had changed them.
+      if (back.includes("routing") || back.includes("setupEdit")) this._loadInfo();
+    } else if (act === "off") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snapEnd(); this._cancelAsk = false; this._retPage = null; }
     else if (act === "back") {
       if (this._editMode === "actions") await this._actFlush();
       this._cancelAsk = false;
       if (this._retPage) { this._editMode = "settings"; this._spage = this._retPage; this._retPage = null; }
-      else { this._editMode = null; this._snap = null; }
+      else { this._editMode = null; this._snapEnd(); }
     } else {
-      if (!this._edit) { this._snap = JSON.parse(JSON.stringify(this._settings())); this._snapProf = this._prof().active; }
+      if (!this._edit) {
+        if (!this._infoReady()) { this._retNext = null; this._winSet(this._hubSel, null); this._notice("saveWait"); this._loadInfo({ soft: true }); return; }
+        this._snapStart();
+      }
       this._retPage = this._retNext || null; this._retNext = null;
       this._editMode = act; this._winSet(this._hubSel, null);
       if (act === "settings") { this._spage = page; this._sroom = null; this._rsub = null; this._cancelAsk = false; }

@@ -74,6 +74,11 @@
   "skin": "Aussehen",
   "palette": "Farbpalette",
   "hubDown": "Hub gerade nicht erreichbar, es wird weiter versucht",
+  "saveWait": "Noch keine Verbindung zu Harmony Deck. Die Einstellungen werden geladen, bitte gleich noch einmal versuchen.",
+  "saveFail": "Nicht gespeichert, der alte Wert gilt wieder. Bitte noch einmal versuchen.",
+  "saveAdmin": "Nicht gespeichert: Einstellungen ändern nur Administratoren.",
+  "saveProfile": "Nicht gespeichert: Dieses Profil gibt es nicht mehr. Die Karte zeigt jetzt das gültige Profil.",
+  "actLocked": "Die Sperre ist aktiv: Aktionen sind jetzt nicht möglich.",
   "roomOnly": "Nur für diesen Raum",
   "skins": {
     "homebase": "Homebase",

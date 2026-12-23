@@ -64,7 +64,7 @@ export const helpMixin = {
     else if (fireLive) { this._adb(f.entity, "input keyevent 223"); this._offRelated(hub); }
     else this._call("remote", "turn_off", { entity_id: hub });
     (this._offPend ||= {})[hub] = Date.now();
-    setTimeout(() => this._rerender(), 8200);
+    setTimeout(() => this._redrawSoft(), 8200);
     setTimeout(() => this._rerender(), 350); // let the red flash be seen first
   },
 

@@ -255,6 +255,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (jet
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.41.0
+Einstellungen werden einzeln gespeichert, ein Handy oder Tablet mit alter Seite macht Änderungen von anderswo also nicht mehr rückgängig; offene Karten übernehmen Änderungen, und die Karte sagt, wenn das Speichern scheitert. Einstellungen folgen einer umbenannten Fernbedienung oder einem umbenannten Player. Die Sperre überwacht jeden verknüpften Fire TV eines Hubs und lehnt gespeicherte Aktionen ab, solange sie wirkt. Viele Korrekturen der Darstellung für schmale Karten, Pebble und Glas.
+
 ### 0.40.0
 Harmony-NG-Hubs liest Harmony Deck selbst (Eingänge aus der Startsequenz jeder Aktivität, Tastenrollen je Aktivität); neue Seite Verbindung je Raum mit Typ, Datenquelle, Status und Token. Extras 0.3 ist nur noch für originale Logitech-Hubs; Tokens aus Extras 0.2.x werden nicht übernommen (in Harmony Deck neu eingeben). Die Einstellungen sind eine Liste aus fünf Seiten plus Sicherheit und Info und Diagnose, mit Übernehmen / Verwerfen unten und einer eingeklappten Gruppe Erweitert; die Gruppe Platz ist ins Profil gewandert. Der Chip „Harmony: <Aktivität>“ entfällt, wenn er nur den Kopf wiederholt, der Status-Chip verknüpfter Geräte ist weg.
 

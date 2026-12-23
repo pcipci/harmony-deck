@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.40.0";
+  var VERSION = "0.41.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -2702,11 +2702,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!cur[hubId].length) delete cur[hubId];
       return this._ddSuggestSave({ never: cur });
     },
-    _ddStateText(st, t) {
-      if (!st) return "";
-      const on3 = st.on === true ? t.ddOn : st.on === false ? t.ddOff : t.ddUnknown;
-      return [on3, st.volume != null ? fmtText(t.ddVolume, [String(st.volume)]) : "", st.source || "", st.app || ""].filter(Boolean).join(" · ");
-    },
     // Room of a player (area of the entity or of its device) and, for LG, the kind of TV; empty parts are left out.
     _ddWhere(id) {
       const h = this._hass;
@@ -3863,13 +3858,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._scrollRemote = true;
       this._scrollAt = Date.now();
       this._rerender();
-    },
-    // The activity a device belongs to right now (running Harmony activity, else the Fire TV activity while the Fire TV is on), or null.
-    _runningActOf(h, dev) {
-      const cur = h.current && h.current !== "PowerOff" ? h.current : null;
-      const f = this._fireInfo(h.id);
-      const act = cur || (f && (f.mode === "on" || f.mode === "playing") ? this._fireActivity(h) : null);
-      return act && this._setupOf(h, act).some((it) => it.device === dev) ? act : null;
     },
     // Events of the help box and of hold-to-switch-off.
     _bindHelp(root) {
@@ -5221,6 +5209,27 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/shared/look-options.js
+  var LOOK_OPTIONS = {
+    // Glass: a = plate lights, b = text lights, c = mix.
+    glassLook: { yaml: "glass_look", css: "gl", values: ["c", "a", "b"] },
+    // Glass: the one colour of activities and the light of a pressed normal key.
+    glassAccent: { yaml: "glass_accent", css: "ga", values: ["violet", "cyan", "pink", "amber"] },
+    glassPress: { yaml: "glass_press", css: "gp", values: ["blue", "white", "warm"] },
+    glassBg: { yaml: "glass_bg", css: "gb", values: ["dark", "carbon", "alu", "board"] },
+    // Pebble: painted lettering off / a one colour / b rainbow / c painted pictograms.
+    pebblePaint: { yaml: "pebble_paint", css: "pp", values: ["a", "off", "b", "c"] },
+    // Pebble background: a slate, b warm anthracite, c dark teal, d river bed.
+    pebbleBg: { yaml: "pebble_bg", css: "pb", values: ["c", "a", "b", "d"] },
+    pebbleFlaw: { yaml: "pebble_flaw", css: "pf", values: ["light", "clean", "strong"] }
+  };
+  var lookOption = (key, config, settings) => {
+    const { yaml, values } = LOOK_OPTIONS[key];
+    const v = config?.[yaml] ?? settings?.[key];
+    return values.includes(v) ? v : values[0];
+  };
+  var lookClasses = (config, settings) => Object.entries(LOOK_OPTIONS).map(([key, o]) => `${o.css}-${lookOption(key, config, settings)}`).join(" ");
+
   // src/shared/skins.js
   var SKINS = {
     homebase: {},
@@ -5570,7 +5579,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const a = this._config.active_style ?? this._settings().activeStyle;
       return a === "fill" || a === "icon" ? a : "ring";
     },
-    // Look of the Glas skin: a = plate lights, b = text lights, c = mix (default).
+    // Options of the skins Glass and Pebble: values and defaults in shared/look-options.js.
     _actColors() {
       return (this._config.glass_act_colors ?? this._settings().glassActColors) === "on";
     },
@@ -5582,34 +5591,25 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return i < 0 ? "" : pal[i % pal.length];
     },
     _glassBg() {
-      const g = this._config.glass_bg ?? this._settings().glassBg;
-      return ["dark", "carbon", "alu", "board"].includes(g) ? g : "dark";
+      return lookOption("glassBg", this._config, this._settings());
     },
-    // Pebble skin (0.23): painted lettering off / a one colour / b rainbow / c painted pictograms; background a slate, b warm anthracite, c dark teal (default), d river bed.
     _pebblePaint() {
-      const g = this._config.pebble_paint ?? this._settings().pebblePaint;
-      return ["off", "a", "b", "c"].includes(g) ? g : "a";
+      return lookOption("pebblePaint", this._config, this._settings());
     },
     _pebbleFlaw() {
-      const g = this._config.pebble_flaw ?? this._settings().pebbleFlaw;
-      return ["clean", "light", "strong"].includes(g) ? g : "light";
+      return lookOption("pebbleFlaw", this._config, this._settings());
     },
     _pebbleBg() {
-      const g = this._config.pebble_bg ?? this._settings().pebbleBg;
-      return ["a", "b", "c", "d"].includes(g) ? g : "c";
+      return lookOption("pebbleBg", this._config, this._settings());
     },
-    // Glass (0.28): the one colour of activities (violet default) and the light of a pressed normal key (light blue default).
     _glassAccent() {
-      const g = this._config.glass_accent ?? this._settings().glassAccent;
-      return ["cyan", "pink", "amber"].includes(g) ? g : "violet";
+      return lookOption("glassAccent", this._config, this._settings());
     },
     _glassPress() {
-      const g = this._config.glass_press ?? this._settings().glassPress;
-      return ["white", "warm"].includes(g) ? g : "blue";
+      return lookOption("glassPress", this._config, this._settings());
     },
     _glassLook() {
-      const g = this._config.glass_look ?? this._settings().glassLook;
-      return ["a", "b", "c"].includes(g) ? g : "c";
+      return lookOption("glassLook", this._config, this._settings());
     },
     _keyStyle() {
       const k = this._config.key_style ?? this._settings().keyStyle;
@@ -6200,7 +6200,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const held = this.offsetHeight;
       if (held) this.style.minHeight = `${held}px`;
       this.shadowRoot.innerHTML = `${this._style()}
-      <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="gl-${this._glassLook()} ga-${this._glassAccent()} gp-${this._glassPress()} gb-${this._glassBg()} pp-${this._pebblePaint()} pb-${this._pebbleBg()} pf-${this._pebbleFlaw()} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`;
@@ -9269,7 +9269,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .hubtabs button.off { opacity: 0.45; }
       .stripcap { display: none; }
       :host { --hr-fire: #ff9900; }
-      ha-card[data-skin="pebble"], ha-card[data-skin="classic"] { --hr-fire: #19b6c9; }
+      ha-card[data-skin="pebble"] { --hr-fire: #19b6c9; }
       .fdot { position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); color: var(--hr-fire); box-shadow: 0 0 0 1px var(--hr-card-bg, var(--card-background-color, #1e2126)); }
       .fdot ha-icon { --mdc-icon-size: 12px; width: 12px; height: 12px; filter: drop-shadow(0 0 3px var(--hr-fire)); }
       .fdot.f-unknown { color: var(--hr-muted); opacity: .75; } .fdot.f-unknown ha-icon { filter: none; }
@@ -10350,21 +10350,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._key = key;
       const sel0 = hubs.find((h) => h.id === this._hubSel);
       const skin = skinKey(this._config.skin || d?.roomSkins?.[sel0?.id] || d?.skin || "homebase");
-      const glassBg = ["dark", "carbon", "alu", "board"].includes(this._config.glass_bg) ? this._config.glass_bg : ["dark", "carbon", "alu", "board"].includes(d?.glassBg) ? d.glassBg : "dark";
-      const glassLook = ["a", "b", "c"].includes(this._config.glass_look) ? this._config.glass_look : ["a", "b", "c"].includes(d?.glassLook) ? d.glassLook : "c";
-      const pick = (yaml, stored, values) => [this._config[yaml], d?.[stored]].find((v) => values.includes(v)) || values[0];
-      const glassAccent = pick("glass_accent", "glassAccent", ["violet", "cyan", "pink", "amber"]);
-      const glassPress = pick("glass_press", "glassPress", ["blue", "white", "warm"]);
-      const pebblePaint = ["off", "a", "b", "c"].includes(this._config.pebble_paint) ? this._config.pebble_paint : ["off", "a", "b", "c"].includes(d?.pebblePaint) ? d.pebblePaint : "a";
-      const pebbleFlaw = ["clean", "light", "strong"].includes(this._config.pebble_flaw) ? this._config.pebble_flaw : ["clean", "light", "strong"].includes(d?.pebbleFlaw) ? d.pebbleFlaw : "light";
-      const pebbleBg = ["a", "b", "c", "d"].includes(this._config.pebble_bg) ? this._config.pebble_bg : ["a", "b", "c", "d"].includes(d?.pebbleBg) ? d.pebbleBg : "c";
       const vars = Object.entries({ ...SKINS[skin], ...this._config.skin_vars || {} }).map(([k, v]) => `${k}:${v}`).join(";");
       const sel = hubs.find((h) => h.id === this._hubSel);
       const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";
       const body = !d ? `<p class="empty">…</p>` : d.available === false ? `<p class="empty">${esc(t.sec.notAvailable)}</p>` : !sel ? `<p class="empty">${esc(t.sec.noHubs)}</p>` : this._hubHtml(sel, t);
       const keep = this._scrollKeep();
       this.shadowRoot.innerHTML = `${styleMixin._style.call({ _config: {} })}${securityStyle}
-      <ha-card lang="${esc(this._textLang || "")}" style="${esc(vars)}" data-skin="${esc(skin)}" class="gl-${glassLook} ga-${glassAccent} gp-${glassPress} gb-${glassBg} pp-${pebblePaint} pb-${pebbleBg} pf-${pebbleFlaw} sec g-see ks-skin lay-narrow as-ring hl-auto">
+      <ha-card lang="${esc(this._textLang || "")}" style="${esc(vars)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, d)} sec g-see ks-skin lay-narrow as-ring hl-auto">
         <div class="sechead"><ha-icon icon="mdi:shield-lock-outline"></ha-icon><b>${esc(this._config.title || t.sec.title)}</b>${sel && hubs.length < 2 ? `<span>${esc(sel.name)}</span>` : ""}</div>
         ${tabs}${body}
       </ha-card>`;

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.41.0
+
+### Changed
+- **Settings are saved one by one:** a card sends only what was changed. A phone or tablet with an older page open no longer undoes changes made on another device, and an empty or outdated card cannot wipe settings.
+- **Open cards follow changes** made on other devices without reloading the page.
+- **Actions while locked:** stored actions are refused while the lock of the hub is on, also when an automation starts them.
+- **Hub addresses** (IP, MAC) are shown to administrators only.
+- **Traffic log:** typed text is no longer written to the log.
+
+### Fixed
+- **Saving that fails is no longer silent:** the card says so and shows the old value again. Saving into a profile that was renamed or deleted meanwhile is refused instead of landing in another profile.
+- **Renamed entities:** when the remote of a hub or a linked player gets a new entity id, names, favourites, key assignment, actions and links follow.
+- **Lock:** watches every linked Fire TV of a hub, not only the first one; if one step of an intervention fails, the others still run.
+- **Harmony NG hubs:** the card no longer waits for a slow hub when data is already known, and a hub that was off when Home Assistant started is found soon after it comes back.
+- **Keys and typing:** holding a key on a slow hub no longer piles up commands, typing is not interrupted by a redraw, and the volume slider sends only the newest value.
+- **Security card:** uses the chosen accent and press colour of the Glass skin; room tabs wrap instead of being cut off.
+- **Pebble:** even height of the status row, power row and knob as a stone, readable names, text stays inside its stones.
+- **Narrow cards:** windows shrink to the width of the card, network devices use two lines, long names and tile icons keep their place, the text of the slim bar is centred. The red, green, yellow and blue keys are recognisable in all skins, and the room menu of the Radio skin is readable.
+
+### Internal
+- One central list of hubs in the backend, prepared for further kinds of hubs. All entities, devices and stored settings keep their ids; nothing has to be set up again.
+- Hub data is collected in one module, skin options are defined once for both cards, unused code is gone.
+- The card tests run with every check, with new guards for the parts the cards are put together from.
+
+### Notes
+- Not tested on real devices.
+
 ## 0.40.0
 
 ### Added

@@ -257,6 +257,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.41.0
+Settings are saved one by one, so a phone or tablet with an old page no longer undoes changes made elsewhere; open cards follow changes, and the card says when saving failed. Settings follow a renamed remote or player. The lock watches every linked Fire TV of a hub and refuses stored actions while it is on. Many display fixes for narrow cards, Pebble and Glass.
+
 ### 0.40.0
 Harmony NG hubs are read by Harmony Deck itself (inputs from the start sequence of each activity, key roles per activity); new page Connection per room with type, data source, status and token. Extras 0.3 is only for original Logitech hubs; tokens from Extras 0.2.x are not taken over (enter them again in Harmony Deck). Settings are a list of five pages plus Security and Info and diagnostics, with Keep / Discard at the bottom and a collapsed group Advanced; the group Space moved into the profile. The chip "Harmony: <activity>" is hidden when it only repeats the head, and the status chip of linked devices is gone.
 

@@ -261,12 +261,433 @@
     el.querySelectorAll("[data-rnudge]").forEach((b) => b.addEventListener("click", () => onChange(clean(Number(input.value) + Number(b.dataset.rnudge) * step))));
   }
 
+  // src/shared/fit.js
+  var FIT_MODES = ["auto", "100", "90", "80", "70"];
+  var FIT_MINS = [60, 70, 80];
+  function fitScale(natural, avail, min, mode) {
+    const lo = (() => {
+      const m = Number(min);
+      return m > 1 ? Math.min(1, m / 100) : m > 0 ? m : 0.7;
+    })();
+    if (mode !== "auto") {
+      const f = Number(mode) / 100;
+      return f > 0 && f <= 1 ? f : 1;
+    }
+    if (!(natural > 0) || !(avail > 0)) return 1;
+    const s = Math.floor(avail / natural * 100) / 100;
+    return Math.max(lo, Math.min(1, s));
+  }
+  var fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
+  var fitAvail = (innerHeight, header, fullscreen, above = 0) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28 - Math.max(0, above || 0));
+  var fitNatural = (shown, scale) => shown > 0 && scale > 0 && scale <= 1 ? shown / scale : 0;
+  var fitKeep = (last) => last > 0 && last < 0.995 ? Math.min(1, last) : 1;
+  var PLATZ_DEFAULTS = { fitMode: "100", fitMin: 70, compactBar: false, swipeRows: false };
+  var PLATZ_KEYS = Object.keys(PLATZ_DEFAULTS);
+  function platzRead(settings) {
+    const s = settings || {};
+    const mode = String(s.fitMode ?? "");
+    const min = Number(s.fitMin);
+    return {
+      fitMode: FIT_MODES.includes(mode) ? mode : PLATZ_DEFAULTS.fitMode,
+      fitMin: FIT_MINS.includes(min) ? min : PLATZ_DEFAULTS.fitMin,
+      compactBar: s.compactBar === true,
+      swipeRows: s.swipeRows === true
+    };
+  }
+  function platzStrip(settings) {
+    const out = { ...settings || {} };
+    const now = platzRead(out);
+    for (const k of PLATZ_KEYS) if (k in out && now[k] === PLATZ_DEFAULTS[k]) delete out[k];
+    return out;
+  }
+  function platzMigrate(settings, local) {
+    const s = settings || {};
+    if (PLATZ_KEYS.some((k) => k in s)) return null;
+    const l = local || {};
+    const patch = {};
+    if (l.fit != null && FIT_MODES.includes(String(l.fit))) patch.fitMode = String(l.fit);
+    if (l.min != null && FIT_MINS.includes(Number(l.min))) patch.fitMin = Number(l.min);
+    if (l.compact != null && (l.compact === "1" || l.compact === "0")) patch.compactBar = l.compact === "1";
+    if (l.swipe != null && (l.swipe === "1" || l.swipe === "0")) patch.swipeRows = l.swipe === "1";
+    return Object.keys(patch).length ? patch : null;
+  }
+
+  // src/shared/skins.js
+  var SKINS = {
+    homebase: {},
+    // Dunkel: the former skins "Fernbedienung" and "Gerät" in one (round remote look).
+    dark: {
+      "--hr-text": "#e8eaed",
+      "--hr-muted": "#9aa0a6",
+      "--hr-card-bg": "#14171c",
+      "--hr-opt-bg": "#2b2f37",
+      "color-scheme": "dark",
+      "--hr-tile-bg": "linear-gradient(180deg, #343841, #262a31)",
+      "--hr-key-bg": "linear-gradient(180deg, #3a3f49, #2a2e35)",
+      "--hr-radius": "999px",
+      "--hr-tile-radius": "20px",
+      "--hr-panel-bg": "#1b1e23",
+      "--hr-accent": "#ff9800",
+      "--hr-on-accent": "#1b1e23",
+      "--hr-select-bg": "#2b2f37"
+    },
+    catppuccin: {
+      "--hr-opt-bg": "#313244",
+      "color-scheme": "dark",
+      "--hr-tile-bg": "#313244",
+      "--hr-key-bg": "#45475a",
+      "--hr-radius": "14px",
+      "--hr-tile-radius": "16px",
+      "--hr-panel-bg": "#181825",
+      "--hr-accent": "#cba6f7",
+      "--hr-on-accent": "#1e1e2e",
+      "--hr-text": "#cdd6f4",
+      "--hr-muted": "#a6adc8",
+      "--hr-card-bg": "#1e1e2e",
+      "--hr-select-bg": "#313244",
+      "--hr-rocker-radius": "22px",
+      "--hr-rk-radius": "16px",
+      "--hr-seg-radius": "12px"
+    },
+    synthwave: {
+      "--hr-opt-bg": "#2a1b54",
+      "color-scheme": "dark",
+      "--hr-tile-bg": "#2a1b54",
+      "--hr-key-bg": "#3a2670",
+      "--hr-radius": "10px",
+      "--hr-tile-radius": "12px",
+      "--hr-panel-bg": "#140b2b",
+      "--hr-accent": "#ff2fd0",
+      "--hr-on-accent": "#14082b",
+      "--hr-text": "#f5e9ff",
+      "--hr-muted": "#b39ddb",
+      "--hr-card-bg": "#1a1033",
+      "--hr-select-bg": "#2a1b54",
+      "--hr-rocker-radius": "16px",
+      "--hr-rk-radius": "10px",
+      "--hr-seg-radius": "8px",
+      "--hr-key-shadow": "0 0 8px rgba(255,47,208,.22), inset 0 1px 0 rgba(255,255,255,.08)"
+    },
+    // Sonnenpapier: ink on paper. Flat, thin outlines, small corners, blue ink as accent.
+    paper: {
+      "--hr-opt-bg": "#efe8d3",
+      "color-scheme": "light",
+      "--hr-tile-bg": "#efe8d3",
+      "--hr-key-bg": "#fbf7ea",
+      "--hr-radius": "4px",
+      "--hr-tile-radius": "6px",
+      "--hr-panel-bg": "#f2ebd6",
+      "--hr-accent": "#234a7a",
+      "--hr-on-accent": "#fff",
+      "--hr-text": "#2d2a24",
+      "--hr-muted": "#7a7260",
+      "--hr-card-bg": "#f8f2e0",
+      "--hr-select-bg": "#efe8d3",
+      "--hr-rocker-radius": "8px",
+      "--hr-rk-radius": "4px",
+      "--hr-seg-radius": "4px",
+      "--hr-dpad-radius": "14px",
+      "--hr-ok-radius": "8px",
+      "--hr-key-shadow": "0 0 0 1px rgba(60,50,30,.30)"
+    },
+    nord: {
+      "--hr-opt-bg": "#3b4252",
+      "color-scheme": "dark",
+      "--hr-tile-bg": "#3b4252",
+      "--hr-key-bg": "#434c5e",
+      "--hr-radius": "8px",
+      "--hr-tile-radius": "10px",
+      "--hr-panel-bg": "#272c36",
+      "--hr-accent": "#88c0d0",
+      "--hr-on-accent": "#2e3440",
+      "--hr-text": "#eceff4",
+      "--hr-muted": "#9aa5b8",
+      "--hr-card-bg": "#2e3440",
+      "--hr-select-bg": "#3b4252",
+      "--hr-rocker-radius": "14px",
+      "--hr-rk-radius": "8px",
+      "--hr-seg-radius": "8px"
+    },
+    // Glas: dark acrylic plates that light from behind (function colours green / blue / red / amber), all corners square.
+    // The look itself is in skin-css-020.js; three light styles a/b/c are chosen with the class gl-a / gl-b / gl-c.
+    glass: {
+      "--hr-text": "#e9f0f4",
+      "--hr-muted": "#8fa3b2",
+      "--hr-panel-sep": "rgba(255,255,255,.16)",
+      "--hr-opt-bg": "#131a20",
+      "color-scheme": "dark",
+      "--hr-tile-bg": "#131a20",
+      "--hr-key-bg": "#131a20",
+      "--hr-radius": "2px",
+      "--hr-tile-radius": "2px",
+      "--hr-panel-bg": "rgba(255,255,255,.03)",
+      "--hr-accent": "var(--gl-acc, #c9b8ff)",
+      "--hr-on-accent": "var(--gl-onacc, #1a1230)",
+      "--hr-card-bg": "#0d1318",
+      "--hr-select-bg": "#131a20",
+      "--hr-rocker-radius": "2px",
+      "--hr-rk-radius": "2px",
+      "--hr-seg-radius": "2px",
+      "--hr-dpad-radius": "2px",
+      "--hr-ok-radius": "2px",
+      "--hr-d-big": "2px",
+      "--hr-d-small": "2px",
+      "--hr-key-shadow": "none"
+    },
+    // Knetmasse: modelling clay. Pastel green, thick rounded shapes with a heavy shadow, coral accent.
+    clay: {
+      "--hr-opt-bg": "#c5d9bd",
+      "color-scheme": "light",
+      "--hr-tile-bg": "#c5d9bd",
+      "--hr-key-bg": "#eaf3e4",
+      "--hr-radius": "22px",
+      "--hr-tile-radius": "26px",
+      "--hr-panel-bg": "#cfe0c8",
+      "--hr-accent": "#e4573d",
+      "--hr-on-accent": "#fff",
+      "--hr-text": "#2a3a26",
+      "--hr-muted": "#5f7558",
+      "--hr-card-bg": "#d9e8d2",
+      "--hr-select-bg": "#c5d9bd",
+      "--hr-rocker-radius": "28px",
+      "--hr-rk-radius": "22px",
+      "--hr-seg-radius": "20px",
+      "--hr-dpad-radius": "50%",
+      "--hr-ok-radius": "50%",
+      "--hr-key-shadow": "inset 0 -4px 0 rgba(0,0,0,.16), 0 4px 0 rgba(60,90,50,.28)"
+    },
+    // Kiesel (0.23): grey river stones on a dark water-teal ground. Light stones carry dark engraved lettering, the ground and the hollows light lettering.
+    // The look itself is in skin-css-023.js; painted names (setting pebblePaint) and background (pebbleBg) are classes pp-* / pb-*.
+    pebble: {
+      "--hr-opt-bg": "#1c2426",
+      "color-scheme": "dark",
+      "--hr-tile-bg": "#b4babb",
+      "--hr-key-bg": "#b4babb",
+      "--hr-radius": "999px",
+      "--hr-tile-radius": "30px",
+      "--hr-panel-bg": "transparent",
+      "--hr-accent": "#4fd1c5",
+      "--hr-on-accent": "#0d2022",
+      "--hr-text": "#ffffff",
+      "--hr-muted": "#e2f3f1",
+      "--hr-card-bg": "#1b9498",
+      "--hr-select-bg": "#1c2426",
+      "--hr-dpad-radius": "50%",
+      "--hr-ok-radius": "50%",
+      "--hr-rocker-radius": "40px",
+      "--hr-rk-radius": "30px",
+      "--hr-seg-radius": "999px",
+      "--hr-key-shadow": "none"
+    },
+    light: {
+      "--hr-opt-bg": "#f1f3f6",
+      "color-scheme": "light",
+      "--hr-tile-bg": "#f1f3f6",
+      "--hr-key-bg": "#e6e9ee",
+      "--hr-radius": "12px",
+      "--hr-tile-radius": "12px",
+      "--hr-panel-bg": "transparent",
+      "--hr-accent": "#1a73e8",
+      "--hr-on-accent": "#fff",
+      "--hr-text": "#202124",
+      "--hr-muted": "#5f6368",
+      "--hr-card-bg": "#fff"
+    },
+    // Terminal / Radio: colours here, shapes and effects in skin-css.js.
+    terminal: {
+      "--hr-card-bg": "#021a05",
+      "--hr-tile-bg": "#04210a",
+      "--hr-key-bg": "#062b0e",
+      "--hr-panel-bg": "#031507",
+      "--hr-accent": "#3dff6b",
+      "--hr-on-accent": "#021a05",
+      "--hr-text": "#3dff6b",
+      "--hr-muted": "#1fa63f",
+      "--hr-opt-bg": "#04210a",
+      "--hr-select-bg": "#04210a",
+      "color-scheme": "dark",
+      "--hr-radius": "3px",
+      "--hr-tile-radius": "3px",
+      "--hr-rocker-radius": "3px",
+      "--hr-rk-radius": "3px",
+      "--hr-seg-radius": "3px",
+      "--hr-dpad-radius": "0px",
+      "--hr-ok-radius": "0px",
+      "--hr-d-big": "0px",
+      "--hr-d-small": "0px"
+    },
+    // Wärmebild: heat-vision look (violet-blue night, heat colours blue-teal-green-yellow-orange-red), names in segment letters.
+    thermal: {
+      "--hr-card-bg": "#0a0724",
+      "--hr-tile-bg": "#0d0a3a",
+      "--hr-key-bg": "#0d0a3a",
+      "--hr-panel-bg": "#0a0724",
+      "--hr-accent": "#ff3a2a",
+      "--hr-on-accent": "#2a0600",
+      "--hr-text": "#6fd0c0",
+      "--hr-muted": "#ff6a4a",
+      "--hr-opt-bg": "#0d0a3a",
+      "--hr-select-bg": "#0d0a3a",
+      "color-scheme": "dark",
+      "--hr-radius": "2px",
+      "--hr-tile-radius": "2px",
+      "--hr-rocker-radius": "2px",
+      "--hr-rk-radius": "2px",
+      "--hr-seg-radius": "2px",
+      "--hr-dpad-radius": "0px",
+      "--hr-ok-radius": "0px",
+      "--hr-d-big": "0px",
+      "--hr-d-small": "0px"
+    },
+    // Nixie: dark wood, number tubes with glowing digits, brass toggle switches.
+    nixie: {
+      "--hr-card-bg": "#2b1a10",
+      "--hr-tile-bg": "#120a08",
+      "--hr-key-bg": "#e3d5b0",
+      "--hr-panel-bg": "#24150c",
+      "--hr-accent": "#ff9a3a",
+      "--hr-on-accent": "#1a0e06",
+      "--hr-text": "#f0d9a8",
+      "--hr-muted": "#c8964a",
+      "--hr-opt-bg": "#120a08",
+      "--hr-select-bg": "#120a08",
+      "color-scheme": "dark",
+      "--hr-radius": "5px",
+      "--hr-tile-radius": "26px",
+      "--hr-rocker-radius": "8px",
+      "--hr-rk-radius": "5px",
+      "--hr-seg-radius": "6px",
+      "--hr-dpad-radius": "20px",
+      "--hr-ok-radius": "50%",
+      "--hr-d-big": "8px",
+      "--hr-d-small": "3px"
+    },
+    // Nostromo: amber monochrome ship computer.
+    nostromo: {
+      "--hr-card-bg": "#120a00",
+      "--hr-tile-bg": "#1a1000",
+      "--hr-key-bg": "#2a1b00",
+      "--hr-panel-bg": "#120a00",
+      "--hr-accent": "#ffb000",
+      "--hr-on-accent": "#1a0f00",
+      "--hr-text": "#ffb000",
+      "--hr-muted": "#a06a00",
+      "--hr-opt-bg": "#1a1000",
+      "--hr-select-bg": "#1a1000",
+      "color-scheme": "dark",
+      "--hr-radius": "2px",
+      "--hr-tile-radius": "2px",
+      "--hr-rocker-radius": "2px",
+      "--hr-rk-radius": "2px",
+      "--hr-seg-radius": "2px",
+      "--hr-dpad-radius": "0px",
+      "--hr-ok-radius": "0px",
+      "--hr-d-big": "0px",
+      "--hr-d-small": "0px"
+    },
+    radio: {
+      "--hr-card-bg": "#4a2c17",
+      "--hr-tile-bg": "#2a1a10",
+      "--hr-key-bg": "#e3d5b0",
+      "--hr-panel-bg": "#2f1c0e",
+      "--hr-accent": "#ffb84a",
+      "--hr-on-accent": "#2a170a",
+      "--hr-text": "#f1e3c1",
+      "--hr-muted": "#c8a24a",
+      "--hr-opt-bg": "#2a1a10",
+      "--hr-select-bg": "#2a1a10",
+      "color-scheme": "dark",
+      "--hr-radius": "999px",
+      "--hr-tile-radius": "22px",
+      "--hr-rocker-radius": "30px",
+      "--hr-rk-radius": "22px"
+    }
+  };
+  var skinOrder = () => {
+    const front = ["homebase", "terminal", "radio", "thermal", "nixie", "nostromo"].filter((k) => k in SKINS);
+    return [...front, ...Object.keys(SKINS).filter((k) => !front.includes(k))];
+  };
+  var SKIN_ALIAS = { remote: "dark", device: "dark" };
+  var skinKey = (k) => {
+    const a = SKIN_ALIAS[k] || k;
+    return SKINS[a] ? a : "homebase";
+  };
+  var SCHEME_SKINS = ["dark", "light", "catppuccin", "nord", "synthwave", "paper"];
+  var skinGroup = (k) => SCHEME_SKINS.includes(k) ? "scheme" : k;
+  var skinGroups = () => {
+    const all = new Set(skinOrder().map(skinGroup));
+    return ["homebase", "scheme", "glass", "pebble", "clay", "terminal", "radio", "thermal", "nixie", "nostromo"].filter((g) => all.has(g));
+  };
+
+  // src/shared/settings-table.js
+  var SETTINGS = {
+    skin: { yaml: "skin", label: "skin", attr: "data-skin", tip: "skin", own: true },
+    // read by skinOf, values: skins.js
+    // Glass: a = plate lights, b = text lights, c = mix.
+    glassLook: { yaml: "glass_look", skin: "glass", css: "gl", values: ["c", "a", "b"], label: "glassLook", opts: "glassLooks", attr: "data-glasslook", tip: "glassLook" },
+    // Glass: the one colour of activities and the light of a pressed normal key.
+    glassAccent: { yaml: "glass_accent", skin: "glass", css: "ga", values: ["violet", "cyan", "pink", "amber"], label: "glassAccent", opts: "glassAccents", attr: "data-glassacc", tip: "glassAccent" },
+    glassPress: { yaml: "glass_press", skin: "glass", css: "gp", values: ["blue", "white", "warm"], label: "glassPress", opts: "glassPresses", attr: "data-glasspress", tip: "glassPress" },
+    glassBg: { yaml: "glass_bg", skin: "glass", css: "gb", values: ["dark", "carbon", "alu", "board"], label: "glassBg", opts: "glassBgs", attr: "data-glassbg", tip: "glassBg" },
+    // Pebble: painted lettering off / a one colour / b rainbow / c painted pictograms.
+    pebblePaint: { yaml: "pebble_paint", skin: "pebble", css: "pp", values: ["a", "off", "b", "c"], label: "pebblePaint", opts: "pebblePaints", attr: "data-pebblepaint", tip: "pebblePaint" },
+    // Pebble background: a slate, b warm anthracite, c dark teal, d river bed.
+    pebbleBg: { yaml: "pebble_bg", skin: "pebble", css: "pb", values: ["c", "a", "b", "d"], label: "pebbleBg", opts: "pebbleBgs", attr: "data-pebblebg", tip: "pebbleBg" },
+    pebbleFlaw: { yaml: "pebble_flaw", skin: "pebble", css: "pf", values: ["light", "clean", "strong"], label: "pebbleFlaw", opts: "pebbleFlaws", attr: "data-pebbleflaw", tip: "pebbleFlaw" },
+    glassActColors: { yaml: "glass_act_colors", skin: "glass", values: ["off", "on"], label: "glassActColors", opts: "glassActColorsOpts", attr: "data-glassac", tip: "glassActColors" },
+    tileStyle: { yaml: "tile_style", values: ["icon_text", "icon", "text"], label: "tileStyle", opts: "tileStyles", attr: "data-tilestyle", tip: "tileStyle" },
+    colorIcons: { yaml: "colored_icons", def: true, label: "colorIcons", tip: "colorIcons" },
+    fillView: { yaml: "fill_view", label: "fillView", tip: "fillView" },
+    layout: { yaml: "layout", values: ["auto", "narrow", "wide"], label: "layout", opts: "layouts", attr: "data-layout", tip: "layout" },
+    activeStyle: { yaml: "active_style", values: ["ring", "fill", "icon"], label: "activeStyle", opts: "activeStyles", attr: "data-activestyle", tip: "activeStyle" },
+    keyStyle: { yaml: "key_style", values: ["skin", "flat", "raised"], label: "keyStyle", opts: "keyStyles", attr: "data-keystyle", tip: "keyStyle" },
+    glow: { yaml: "glow", values: ["see", "ring", "glow", "both", "fill"], label: "glow", opts: "glows", attr: "data-glow", tip: "glow" },
+    labels: { yaml: "labels", values: ["auto", "always", "never"], label: "labels", opts: "labelOpts", attr: "data-labels", tip: "labels" },
+    noBlur: { yaml: "no_blur", label: "noBlur" },
+    // "Platz" (fit.js holds values and defaults)
+    fitMode: { values: FIT_MODES, def: PLATZ_DEFAULTS.fitMode, label: "fitSize", opts: "%", attr: "data-fit", own: true },
+    fitMin: { values: FIT_MINS, def: PLATZ_DEFAULTS.fitMin, number: true, label: "fitSmallest", opts: "%", attr: "data-fitmin", own: true },
+    compactBar: { def: PLATZ_DEFAULTS.compactBar, label: "compactBar", attr: "data-compactbar", own: true },
+    swipeRows: { def: PLATZ_DEFAULTS.swipeRows, label: "swipeRows", attr: "data-swipe", own: true },
+    // Behaviour
+    vibrate: { yaml: "vibrate", label: "vibrate", tip: "vibrate" },
+    // Switching from a running activity to another needs a long press.
+    holdSwitch: { yaml: "hold_switch", label: "holdSwitch", tip: "holdSwitch" },
+    keyboardControl: { yaml: "keyboard_control", label: "keyCtl", tip: "keyCtl" },
+    jumpRunning: { yaml: "jump_running", def: true, label: "jumpRunning", tip: "jumpRunning" },
+    rememberView: { yaml: "remember_view", values: [0, 30, 120, 360], def: 120, number: true, label: "rememberView", opts: "rememberViewOpts", attr: "data-remview", tip: "rememberView", own: true },
+    // minutes, 0 = off
+    collapseHeader: { yaml: "collapse_header", def: true, label: "collapseHeader", tip: "collapseHeader" },
+    helpNames: { yaml: "help_names", def: true, label: "helpNames", tip: "helpNames" },
+    helpManual: { label: "helpManualSet", tip: "helpManual" },
+    volumeCap: { values: [50, 60, 70, 80, 90, 100], def: 80, number: true, any: true, label: "volumeCap", opts: "%", attr: "data-volcap" },
+    trafficLog: { label: "trafficLog", tip: "trafficLog" }
+  };
+  var YAML_NAMES = Object.values(SETTINGS).map((o) => o.yaml).filter(Boolean);
+  var settingDefault = (key) => {
+    const { def, values } = SETTINGS[key];
+    return def ?? (values ? values[0] : false);
+  };
+  function settingValue(key, config, settings) {
+    if (key in PLATZ_DEFAULTS) return platzRead(settings)[key];
+    const { yaml, values, number, any } = SETTINGS[key];
+    const raw = (yaml ? config?.[yaml] : void 0) ?? settings?.[key];
+    if (!values) return !!(raw ?? settingDefault(key));
+    const v = number ? Number(raw) : raw;
+    return (any ? v : values.includes(v)) ? v : settingDefault(key);
+  }
+  var skinOf = (config, settings, hubId) => skinKey(config?.skin || settings?.roomSkins?.[hubId] || settings?.skin || "homebase");
+  var settingControl = (key) => {
+    const { attr, values } = SETTINGS[key];
+    return attr ? `${values || key === "skin" ? "select" : "input"}[${attr}]` : `input[data-setting="${key}"]`;
+  };
+
   // src/deck/steps/ha-values.js
   var MP = { volume: 4, mute: 8, source: 2048 };
   var COLOR = ["hs", "xy", "rgb", "rgbw", "rgbww"];
   var SWATCHES = [[0, 100], [25, 100], [50, 100], [120, 80], [190, 90], [220, 100], [275, 80], [320, 90], [35, 40]];
   var SET_ONLY = ["number", "input_number"];
-  var DEFAULT_CAP = 80;
+  var DEFAULT_CAP = settingDefault("volumeCap");
   var dom = (e) => (e || "").split(".")[0];
   var feat = (a, bit) => !!((Number(a.supported_features) || 0) & bit);
   var pct = (v) => `${Math.round(v)} %`;
@@ -1368,7 +1789,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           tm = null;
           if (this._holdingAct) {
             this._holdingAct = false;
-            this._key = "";
+            this._stale();
             setTimeout(() => {
               this.hass = this._hass;
             }, 0);
@@ -1509,7 +1930,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const free = () => {
           if (this._holdingTile !== stop) return;
           this._holdingTile = null;
-          this._key = "";
+          this._stale();
           setTimeout(() => {
             this.hass = this._hass;
           }, 0);
@@ -1630,57 +2051,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   function worstSev(list) {
     const l = (list || []).filter((s) => s && s !== "q");
     return l.includes("r") ? "r" : l.includes("o") ? "o" : l.length ? "b" : "";
-  }
-
-  // src/shared/fit.js
-  var FIT_MODES = ["auto", "100", "90", "80", "70"];
-  var FIT_MINS = [60, 70, 80];
-  function fitScale(natural, avail, min, mode) {
-    const lo = (() => {
-      const m = Number(min);
-      return m > 1 ? Math.min(1, m / 100) : m > 0 ? m : 0.7;
-    })();
-    if (mode !== "auto") {
-      const f = Number(mode) / 100;
-      return f > 0 && f <= 1 ? f : 1;
-    }
-    if (!(natural > 0) || !(avail > 0)) return 1;
-    const s = Math.floor(avail / natural * 100) / 100;
-    return Math.max(lo, Math.min(1, s));
-  }
-  var fitOverflows = (shown, avail) => shown > 0 && avail > 0 && shown > avail + 2;
-  var fitAvail = (innerHeight, header, fullscreen, above = 0) => Math.max(0, innerHeight - (fullscreen ? 0 : header) - 28 - Math.max(0, above || 0));
-  var fitNatural = (shown, scale) => shown > 0 && scale > 0 && scale <= 1 ? shown / scale : 0;
-  var fitKeep = (last) => last > 0 && last < 0.995 ? Math.min(1, last) : 1;
-  var PLATZ_DEFAULTS = { fitMode: "100", fitMin: 70, compactBar: false, swipeRows: false };
-  var PLATZ_KEYS = Object.keys(PLATZ_DEFAULTS);
-  function platzRead(settings) {
-    const s = settings || {};
-    const mode = String(s.fitMode ?? "");
-    const min = Number(s.fitMin);
-    return {
-      fitMode: FIT_MODES.includes(mode) ? mode : PLATZ_DEFAULTS.fitMode,
-      fitMin: FIT_MINS.includes(min) ? min : PLATZ_DEFAULTS.fitMin,
-      compactBar: s.compactBar === true,
-      swipeRows: s.swipeRows === true
-    };
-  }
-  function platzStrip(settings) {
-    const out = { ...settings || {} };
-    const now = platzRead(out);
-    for (const k of PLATZ_KEYS) if (k in out && now[k] === PLATZ_DEFAULTS[k]) delete out[k];
-    return out;
-  }
-  function platzMigrate(settings, local) {
-    const s = settings || {};
-    if (PLATZ_KEYS.some((k) => k in s)) return null;
-    const l = local || {};
-    const patch = {};
-    if (l.fit != null && FIT_MODES.includes(String(l.fit))) patch.fitMode = String(l.fit);
-    if (l.min != null && FIT_MINS.includes(Number(l.min))) patch.fitMin = Number(l.min);
-    if (l.compact != null && (l.compact === "1" || l.compact === "0")) patch.compactBar = l.compact === "1";
-    if (l.swipe != null && (l.swipe === "1" || l.swipe === "0")) patch.swipeRows = l.swipe === "1";
-    return Object.keys(patch).length ? patch : null;
   }
 
   // src/deck/fit.js
@@ -2731,9 +3101,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         if (cur && !ids.includes(cur)) ids.push(cur);
         const fits = (item.fits || []).filter((id) => ids.includes(id));
         const same2 = (id) => ids.filter((x) => name2(x) === name2(id)).length > 1;
-        const option = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name2(id))}${same2(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
+        const option2 = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name2(id))}${same2(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
         const rest = ids.filter((id) => !fits.includes(id));
-        const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option).join("")}</optgroup>` : rest.map(option).join("")}`;
+        const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option2).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option2).join("")}</optgroup>` : rest.map(option2).join("")}`;
         let suggest = "";
         if (!cur && item.suggest) {
           suggest = `<div class="ddsug"><span class="ddsugtx" title="${esc(item.suggest)}">${fmtText(t.ddSuggest, [esc(name2(item.suggest))])}</span><button type="button" class="mini ic" data-ddtake="${esc(item.suggest)}" data-dev="${esc(d)}" title="${esc(t.ddTake)}" aria-label="${esc(t.ddTake)}"><ha-icon icon="mdi:check"></ha-icon></button><button type="button" class="mini ic" data-ddnever data-dev="${esc(d)}" title="${esc(t.ddNever)}" aria-label="${esc(t.ddNever)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
@@ -2767,7 +3137,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const live = this._hass.states?.[link.entity];
       const st = { ...item.state || {}, ...live && !["unavailable", "unknown"].includes(live.state) ? { on: live.state !== "off", ...live.attributes?.source != null ? { source: live.attributes.source } : {}, ...live.attributes?.volume_level != null ? { volume: Math.round(live.attributes.volume_level * 100) } : {}, ...live.attributes?.is_volume_muted != null ? { muted: !!live.attributes.is_volume_muted } : {} } : {} };
       const seen = item.sourcesLive === false || live?.state === "off";
-      const cap = this._settings().volumeCap || 80;
+      const cap = settingValue("volumeCap", this._config, this._settings());
       const row2 = (label, ctl) => `<div class="erow ddctl"><span>${label}</span><span class="ddctls">${ctl}</span></div>`;
       const btn2 = (attrs, text, icon) => `<button type="button" class="mini txt" ${attrs} data-dev="${esc(d)}">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<span>${esc(text)}</span></button>`;
       const rowsHtml = [
@@ -5182,8 +5552,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       for (const id of Object.keys(next)) if (!this._mmHubs().includes(id)) delete next[id];
       if (JSON.stringify(next) !== JSON.stringify(this._mm || {})) {
         this._mm = next;
-        this._key = "";
-        this.hass = this._hass;
+        this._redraw();
       }
     },
     // One target/actual difference as a hint row with its fix (shown in the gear window since 0.16).
@@ -5209,334 +5578,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
-  // src/shared/look-options.js
-  var LOOK_OPTIONS = {
-    // Glass: a = plate lights, b = text lights, c = mix.
-    glassLook: { yaml: "glass_look", css: "gl", values: ["c", "a", "b"] },
-    // Glass: the one colour of activities and the light of a pressed normal key.
-    glassAccent: { yaml: "glass_accent", css: "ga", values: ["violet", "cyan", "pink", "amber"] },
-    glassPress: { yaml: "glass_press", css: "gp", values: ["blue", "white", "warm"] },
-    glassBg: { yaml: "glass_bg", css: "gb", values: ["dark", "carbon", "alu", "board"] },
-    // Pebble: painted lettering off / a one colour / b rainbow / c painted pictograms.
-    pebblePaint: { yaml: "pebble_paint", css: "pp", values: ["a", "off", "b", "c"] },
-    // Pebble background: a slate, b warm anthracite, c dark teal, d river bed.
-    pebbleBg: { yaml: "pebble_bg", css: "pb", values: ["c", "a", "b", "d"] },
-    pebbleFlaw: { yaml: "pebble_flaw", css: "pf", values: ["light", "clean", "strong"] }
-  };
-  var lookOption = (key, config, settings) => {
-    const { yaml, values } = LOOK_OPTIONS[key];
-    const v = config?.[yaml] ?? settings?.[key];
-    return values.includes(v) ? v : values[0];
-  };
-  var lookClasses = (config, settings) => Object.entries(LOOK_OPTIONS).map(([key, o]) => `${o.css}-${lookOption(key, config, settings)}`).join(" ");
-
-  // src/shared/skins.js
-  var SKINS = {
-    homebase: {},
-    // Dunkel: the former skins "Fernbedienung" and "Gerät" in one (round remote look).
-    dark: {
-      "--hr-text": "#e8eaed",
-      "--hr-muted": "#9aa0a6",
-      "--hr-card-bg": "#14171c",
-      "--hr-opt-bg": "#2b2f37",
-      "color-scheme": "dark",
-      "--hr-tile-bg": "linear-gradient(180deg, #343841, #262a31)",
-      "--hr-key-bg": "linear-gradient(180deg, #3a3f49, #2a2e35)",
-      "--hr-radius": "999px",
-      "--hr-tile-radius": "20px",
-      "--hr-panel-bg": "#1b1e23",
-      "--hr-accent": "#ff9800",
-      "--hr-on-accent": "#1b1e23",
-      "--hr-select-bg": "#2b2f37"
-    },
-    catppuccin: {
-      "--hr-opt-bg": "#313244",
-      "color-scheme": "dark",
-      "--hr-tile-bg": "#313244",
-      "--hr-key-bg": "#45475a",
-      "--hr-radius": "14px",
-      "--hr-tile-radius": "16px",
-      "--hr-panel-bg": "#181825",
-      "--hr-accent": "#cba6f7",
-      "--hr-on-accent": "#1e1e2e",
-      "--hr-text": "#cdd6f4",
-      "--hr-muted": "#a6adc8",
-      "--hr-card-bg": "#1e1e2e",
-      "--hr-select-bg": "#313244",
-      "--hr-rocker-radius": "22px",
-      "--hr-rk-radius": "16px",
-      "--hr-seg-radius": "12px"
-    },
-    synthwave: {
-      "--hr-opt-bg": "#2a1b54",
-      "color-scheme": "dark",
-      "--hr-tile-bg": "#2a1b54",
-      "--hr-key-bg": "#3a2670",
-      "--hr-radius": "10px",
-      "--hr-tile-radius": "12px",
-      "--hr-panel-bg": "#140b2b",
-      "--hr-accent": "#ff2fd0",
-      "--hr-on-accent": "#14082b",
-      "--hr-text": "#f5e9ff",
-      "--hr-muted": "#b39ddb",
-      "--hr-card-bg": "#1a1033",
-      "--hr-select-bg": "#2a1b54",
-      "--hr-rocker-radius": "16px",
-      "--hr-rk-radius": "10px",
-      "--hr-seg-radius": "8px",
-      "--hr-key-shadow": "0 0 8px rgba(255,47,208,.22), inset 0 1px 0 rgba(255,255,255,.08)"
-    },
-    // Sonnenpapier: ink on paper. Flat, thin outlines, small corners, blue ink as accent.
-    paper: {
-      "--hr-opt-bg": "#efe8d3",
-      "color-scheme": "light",
-      "--hr-tile-bg": "#efe8d3",
-      "--hr-key-bg": "#fbf7ea",
-      "--hr-radius": "4px",
-      "--hr-tile-radius": "6px",
-      "--hr-panel-bg": "#f2ebd6",
-      "--hr-accent": "#234a7a",
-      "--hr-on-accent": "#fff",
-      "--hr-text": "#2d2a24",
-      "--hr-muted": "#7a7260",
-      "--hr-card-bg": "#f8f2e0",
-      "--hr-select-bg": "#efe8d3",
-      "--hr-rocker-radius": "8px",
-      "--hr-rk-radius": "4px",
-      "--hr-seg-radius": "4px",
-      "--hr-dpad-radius": "14px",
-      "--hr-ok-radius": "8px",
-      "--hr-key-shadow": "0 0 0 1px rgba(60,50,30,.30)"
-    },
-    nord: {
-      "--hr-opt-bg": "#3b4252",
-      "color-scheme": "dark",
-      "--hr-tile-bg": "#3b4252",
-      "--hr-key-bg": "#434c5e",
-      "--hr-radius": "8px",
-      "--hr-tile-radius": "10px",
-      "--hr-panel-bg": "#272c36",
-      "--hr-accent": "#88c0d0",
-      "--hr-on-accent": "#2e3440",
-      "--hr-text": "#eceff4",
-      "--hr-muted": "#9aa5b8",
-      "--hr-card-bg": "#2e3440",
-      "--hr-select-bg": "#3b4252",
-      "--hr-rocker-radius": "14px",
-      "--hr-rk-radius": "8px",
-      "--hr-seg-radius": "8px"
-    },
-    // Glas: dark acrylic plates that light from behind (function colours green / blue / red / amber), all corners square.
-    // The look itself is in skin-css-020.js; three light styles a/b/c are chosen with the class gl-a / gl-b / gl-c.
-    glass: {
-      "--hr-text": "#e9f0f4",
-      "--hr-muted": "#8fa3b2",
-      "--hr-panel-sep": "rgba(255,255,255,.16)",
-      "--hr-opt-bg": "#131a20",
-      "color-scheme": "dark",
-      "--hr-tile-bg": "#131a20",
-      "--hr-key-bg": "#131a20",
-      "--hr-radius": "2px",
-      "--hr-tile-radius": "2px",
-      "--hr-panel-bg": "rgba(255,255,255,.03)",
-      "--hr-accent": "var(--gl-acc, #c9b8ff)",
-      "--hr-on-accent": "var(--gl-onacc, #1a1230)",
-      "--hr-card-bg": "#0d1318",
-      "--hr-select-bg": "#131a20",
-      "--hr-rocker-radius": "2px",
-      "--hr-rk-radius": "2px",
-      "--hr-seg-radius": "2px",
-      "--hr-dpad-radius": "2px",
-      "--hr-ok-radius": "2px",
-      "--hr-d-big": "2px",
-      "--hr-d-small": "2px",
-      "--hr-key-shadow": "none"
-    },
-    // Knetmasse: modelling clay. Pastel green, thick rounded shapes with a heavy shadow, coral accent.
-    clay: {
-      "--hr-opt-bg": "#c5d9bd",
-      "color-scheme": "light",
-      "--hr-tile-bg": "#c5d9bd",
-      "--hr-key-bg": "#eaf3e4",
-      "--hr-radius": "22px",
-      "--hr-tile-radius": "26px",
-      "--hr-panel-bg": "#cfe0c8",
-      "--hr-accent": "#e4573d",
-      "--hr-on-accent": "#fff",
-      "--hr-text": "#2a3a26",
-      "--hr-muted": "#5f7558",
-      "--hr-card-bg": "#d9e8d2",
-      "--hr-select-bg": "#c5d9bd",
-      "--hr-rocker-radius": "28px",
-      "--hr-rk-radius": "22px",
-      "--hr-seg-radius": "20px",
-      "--hr-dpad-radius": "50%",
-      "--hr-ok-radius": "50%",
-      "--hr-key-shadow": "inset 0 -4px 0 rgba(0,0,0,.16), 0 4px 0 rgba(60,90,50,.28)"
-    },
-    // Kiesel (0.23): grey river stones on a dark water-teal ground. Light stones carry dark engraved lettering, the ground and the hollows light lettering.
-    // The look itself is in skin-css-023.js; painted names (setting pebblePaint) and background (pebbleBg) are classes pp-* / pb-*.
-    pebble: {
-      "--hr-opt-bg": "#1c2426",
-      "color-scheme": "dark",
-      "--hr-tile-bg": "#b4babb",
-      "--hr-key-bg": "#b4babb",
-      "--hr-radius": "999px",
-      "--hr-tile-radius": "30px",
-      "--hr-panel-bg": "transparent",
-      "--hr-accent": "#4fd1c5",
-      "--hr-on-accent": "#0d2022",
-      "--hr-text": "#ffffff",
-      "--hr-muted": "#e2f3f1",
-      "--hr-card-bg": "#1b9498",
-      "--hr-select-bg": "#1c2426",
-      "--hr-dpad-radius": "50%",
-      "--hr-ok-radius": "50%",
-      "--hr-rocker-radius": "40px",
-      "--hr-rk-radius": "30px",
-      "--hr-seg-radius": "999px",
-      "--hr-key-shadow": "none"
-    },
-    light: {
-      "--hr-opt-bg": "#f1f3f6",
-      "color-scheme": "light",
-      "--hr-tile-bg": "#f1f3f6",
-      "--hr-key-bg": "#e6e9ee",
-      "--hr-radius": "12px",
-      "--hr-tile-radius": "12px",
-      "--hr-panel-bg": "transparent",
-      "--hr-accent": "#1a73e8",
-      "--hr-on-accent": "#fff",
-      "--hr-text": "#202124",
-      "--hr-muted": "#5f6368",
-      "--hr-card-bg": "#fff"
-    },
-    // Terminal / Radio: colours here, shapes and effects in skin-css.js.
-    terminal: {
-      "--hr-card-bg": "#021a05",
-      "--hr-tile-bg": "#04210a",
-      "--hr-key-bg": "#062b0e",
-      "--hr-panel-bg": "#031507",
-      "--hr-accent": "#3dff6b",
-      "--hr-on-accent": "#021a05",
-      "--hr-text": "#3dff6b",
-      "--hr-muted": "#1fa63f",
-      "--hr-opt-bg": "#04210a",
-      "--hr-select-bg": "#04210a",
-      "color-scheme": "dark",
-      "--hr-radius": "3px",
-      "--hr-tile-radius": "3px",
-      "--hr-rocker-radius": "3px",
-      "--hr-rk-radius": "3px",
-      "--hr-seg-radius": "3px",
-      "--hr-dpad-radius": "0px",
-      "--hr-ok-radius": "0px",
-      "--hr-d-big": "0px",
-      "--hr-d-small": "0px"
-    },
-    // Wärmebild: heat-vision look (violet-blue night, heat colours blue-teal-green-yellow-orange-red), names in segment letters.
-    thermal: {
-      "--hr-card-bg": "#0a0724",
-      "--hr-tile-bg": "#0d0a3a",
-      "--hr-key-bg": "#0d0a3a",
-      "--hr-panel-bg": "#0a0724",
-      "--hr-accent": "#ff3a2a",
-      "--hr-on-accent": "#2a0600",
-      "--hr-text": "#6fd0c0",
-      "--hr-muted": "#ff6a4a",
-      "--hr-opt-bg": "#0d0a3a",
-      "--hr-select-bg": "#0d0a3a",
-      "color-scheme": "dark",
-      "--hr-radius": "2px",
-      "--hr-tile-radius": "2px",
-      "--hr-rocker-radius": "2px",
-      "--hr-rk-radius": "2px",
-      "--hr-seg-radius": "2px",
-      "--hr-dpad-radius": "0px",
-      "--hr-ok-radius": "0px",
-      "--hr-d-big": "0px",
-      "--hr-d-small": "0px"
-    },
-    // Nixie: dark wood, number tubes with glowing digits, brass toggle switches.
-    nixie: {
-      "--hr-card-bg": "#2b1a10",
-      "--hr-tile-bg": "#120a08",
-      "--hr-key-bg": "#e3d5b0",
-      "--hr-panel-bg": "#24150c",
-      "--hr-accent": "#ff9a3a",
-      "--hr-on-accent": "#1a0e06",
-      "--hr-text": "#f0d9a8",
-      "--hr-muted": "#c8964a",
-      "--hr-opt-bg": "#120a08",
-      "--hr-select-bg": "#120a08",
-      "color-scheme": "dark",
-      "--hr-radius": "5px",
-      "--hr-tile-radius": "26px",
-      "--hr-rocker-radius": "8px",
-      "--hr-rk-radius": "5px",
-      "--hr-seg-radius": "6px",
-      "--hr-dpad-radius": "20px",
-      "--hr-ok-radius": "50%",
-      "--hr-d-big": "8px",
-      "--hr-d-small": "3px"
-    },
-    // Nostromo: amber monochrome ship computer.
-    nostromo: {
-      "--hr-card-bg": "#120a00",
-      "--hr-tile-bg": "#1a1000",
-      "--hr-key-bg": "#2a1b00",
-      "--hr-panel-bg": "#120a00",
-      "--hr-accent": "#ffb000",
-      "--hr-on-accent": "#1a0f00",
-      "--hr-text": "#ffb000",
-      "--hr-muted": "#a06a00",
-      "--hr-opt-bg": "#1a1000",
-      "--hr-select-bg": "#1a1000",
-      "color-scheme": "dark",
-      "--hr-radius": "2px",
-      "--hr-tile-radius": "2px",
-      "--hr-rocker-radius": "2px",
-      "--hr-rk-radius": "2px",
-      "--hr-seg-radius": "2px",
-      "--hr-dpad-radius": "0px",
-      "--hr-ok-radius": "0px",
-      "--hr-d-big": "0px",
-      "--hr-d-small": "0px"
-    },
-    radio: {
-      "--hr-card-bg": "#4a2c17",
-      "--hr-tile-bg": "#2a1a10",
-      "--hr-key-bg": "#e3d5b0",
-      "--hr-panel-bg": "#2f1c0e",
-      "--hr-accent": "#ffb84a",
-      "--hr-on-accent": "#2a170a",
-      "--hr-text": "#f1e3c1",
-      "--hr-muted": "#c8a24a",
-      "--hr-opt-bg": "#2a1a10",
-      "--hr-select-bg": "#2a1a10",
-      "color-scheme": "dark",
-      "--hr-radius": "999px",
-      "--hr-tile-radius": "22px",
-      "--hr-rocker-radius": "30px",
-      "--hr-rk-radius": "22px"
-    }
-  };
-  var skinOrder = () => {
-    const front = ["homebase", "terminal", "radio", "thermal", "nixie", "nostromo"].filter((k) => k in SKINS);
-    return [...front, ...Object.keys(SKINS).filter((k) => !front.includes(k))];
-  };
-  var SKIN_ALIAS = { remote: "dark", device: "dark" };
-  var skinKey = (k) => {
-    const a = SKIN_ALIAS[k] || k;
-    return SKINS[a] ? a : "homebase";
-  };
-  var SCHEME_SKINS = ["dark", "light", "catppuccin", "nord", "synthwave", "paper"];
-  var skinGroup = (k) => SCHEME_SKINS.includes(k) ? "scheme" : k;
-  var skinGroups = () => {
-    const all = new Set(skinOrder().map(skinGroup));
-    return ["homebase", "scheme", "glass", "pebble", "clay", "terminal", "radio", "thermal", "nixie", "nostromo"].filter((g) => all.has(g));
-  };
-
   // src/shared/skin-traits.js
   var SKIN_TRAITS = {
     radio: { powerKnob: true, keyHoldMs: 120, dial: true, premium: true },
@@ -5551,37 +5592,41 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var skinTrait = (skin, name2, fallback = false) => SKIN_TRAITS[skin]?.[name2] ?? fallback;
 
   // src/deck/options.js
+  var option = (key) => function value() {
+    return settingValue(key, this._config, this._settings());
+  };
   var optionsMixin = {
     _trait(name2, fallback = false) {
       return skinTrait(this._skin(), name2, fallback);
     },
-    // Skin of the room (hub) shown; a skin set in the card's YAML wins, then the room skin (0.18), then the default skin.
+    // Skin of the room (hub) shown.
     _skinFor(hubId) {
-      return skinKey(this._config.skin || this._settings().roomSkins?.[hubId] || this._settings().skin || "homebase");
+      return skinOf(this._config, this._settings(), hubId);
     },
     _skin() {
       return this._skinFor(this._hubSel);
     },
+    // An empty value in the YAML counts as none here.
     _tileStyle() {
-      return this._config.tile_style || this._settings().tileStyle || "icon_text";
+      return settingValue("tileStyle", { tile_style: this._config.tile_style || void 0 }, this._settings());
     },
-    _colorful() {
-      return this._config.colored_icons ?? this._settings().colorIcons ?? true;
-    },
-    _helpNames() {
-      return this._config.help_names ?? this._settings().helpNames ?? true;
-    },
-    _layout() {
-      const l = this._config.layout ?? this._settings().layout;
-      return ["narrow", "wide"].includes(l) ? l : "auto";
-    },
-    _activeStyle() {
-      const a = this._config.active_style ?? this._settings().activeStyle;
-      return a === "fill" || a === "icon" ? a : "ring";
-    },
-    // Options of the skins Glass and Pebble: values and defaults in shared/look-options.js.
+    _colorful: option("colorIcons"),
+    _helpNames: option("helpNames"),
+    _layout: option("layout"),
+    _activeStyle: option("activeStyle"),
+    _keyStyle: option("keyStyle"),
+    _labels: option("labels"),
+    _glow: option("glow"),
+    _collapseOn: option("collapseHeader"),
+    _jumpOn: option("jumpRunning"),
+    _fillView: option("fillView"),
+    _noBlur: option("noBlur"),
+    _holdSwitchOn: option("holdSwitch"),
+    _vibrateOn: option("vibrate"),
+    _keyboardOn: option("keyboardControl"),
+    _viewMinutes: option("rememberView"),
     _actColors() {
-      return (this._config.glass_act_colors ?? this._settings().glassActColors) === "on";
+      return settingValue("glassActColors", this._config, this._settings()) === "on";
     },
     // Colour of an activity when "colour per activity" is on: a fixed place in the full list, colours the function colours do not use
     _actColor(h, n) {
@@ -5589,58 +5634,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const pal = ["#9b7bff", "#2fd8e8", "#ff5fd2", "#ff9a3a", "#8fa0ff"];
       const i = (h.list || []).filter((x) => x !== "PowerOff").indexOf(n);
       return i < 0 ? "" : pal[i % pal.length];
-    },
-    _glassBg() {
-      return lookOption("glassBg", this._config, this._settings());
-    },
-    _pebblePaint() {
-      return lookOption("pebblePaint", this._config, this._settings());
-    },
-    _pebbleFlaw() {
-      return lookOption("pebbleFlaw", this._config, this._settings());
-    },
-    _pebbleBg() {
-      return lookOption("pebbleBg", this._config, this._settings());
-    },
-    _glassAccent() {
-      return lookOption("glassAccent", this._config, this._settings());
-    },
-    _glassPress() {
-      return lookOption("glassPress", this._config, this._settings());
-    },
-    _glassLook() {
-      return lookOption("glassLook", this._config, this._settings());
-    },
-    _keyStyle() {
-      const k = this._config.key_style ?? this._settings().keyStyle;
-      return ["flat", "raised"].includes(k) ? k : "skin";
-    },
-    _labels() {
-      const l = this._config.labels ?? this._settings().labels;
-      return ["always", "never"].includes(l) ? l : "auto";
-    },
-    _glow() {
-      const g = this._config.glow ?? this._settings().glow;
-      return ["fill", "ring", "glow", "both"].includes(g) ? g : "see";
-    },
-    _collapseOn() {
-      return this._config.collapse_header ?? this._settings().collapseHeader ?? true;
-    },
-    _jumpOn() {
-      return this._config.jump_running ?? this._settings().jumpRunning ?? true;
-    },
-    _fillView() {
-      return !!(this._config.fill_view ?? this._settings().fillView);
-    },
-    _noBlur() {
-      return !!(this._config.no_blur ?? this._settings().noBlur);
-    },
-    // Switching from a running activity to another needs a long press (card option hold_switch wins over the shared setting).
-    _holdSwitchOn() {
-      return this._config.hold_switch ?? !!this._settings().holdSwitch;
-    },
-    _vibrateOn() {
-      return this._config.vibrate ?? !!this._settings().vibrate;
     },
     _layoutMode(hubId, act) {
       const m = this._settings().layoutMode?.[hubId]?.[act];
@@ -5868,7 +5861,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         }
         return;
       }
-      if (!(this._config.keyboard_control ?? this._settings().keyboardControl) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!this._keyboardOn() || e.metaKey || e.ctrlKey || e.altKey) return;
       const h = this._hubs().find((x) => x.id === this._hubSel) || this._hubs()[0];
       if (!h?.current || h.current === "PowerOff") return;
       const r = this._roles(h.id, h.current);
@@ -6128,17 +6121,53 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
-  // src/deck/render.js
-  var renderMixin = {
+  // src/deck/redraw.js
+  var DRAW_FIELDS = ["_mm", "_sl", "_info", "_editMode", "_modeState", "_device", "_hubSel", "_menuOpen", "_hubMenuOpen", "_hintSeen", "_actPanel", "_actPanelOff"];
+  var DRAW_STATES = {
+    hubs: (c, hubs) => hubs.map((h) => [h.id, h.name, h.state, h.current, h.starting, h.list]),
+    watched: (c, hubs) => hubs.map((h) => c._watched(h)),
+    media: (c, hubs) => c._mediaSig(hubs),
+    fire: (c, hubs) => hubs.map((h) => {
+      const f = c._fireInfo(h.id);
+      return f && [f.mode, f.app];
+    }),
+    lock: (c, hubs) => hubs.map((h) => [c._lockInfo(h.id), [...c._secLocked(h.id)]]),
+    actionStates: (c, hubs) => hubs.map((h) => c._actionList(h.id).flatMap((a) => a.steps.filter((s) => s.type === "ha").map((s) => c._hass.states?.[s.entity]?.state))),
+    sequence: (c, hubs) => hubs.map((h) => {
+      const { state, step, error, action } = c._seqState(h.id);
+      return [state, step, error, action];
+    })
+  };
+  var redrawMixin = {
+    _drawKey(hubs) {
+      return JSON.stringify([DRAW_FIELDS.map((f) => this[f]), Object.values(DRAW_STATES).map((fn) => fn(this, hubs))]);
+    },
+    // The next update of Home Assistant draws in any case. soft: nobody asked for it, it waits while someone types (_holdDraw).
+    _stale(soft = false) {
+      this._key = soft ? "soft" : "";
+    },
+    // Draw now (unless a tile, slider or key is being held).
+    _redraw(soft = false) {
+      this._stale(soft);
+      if (this._hass) this.hass = this._hass;
+    },
+    // Draw now and keep the scroll position also over the frame that follows.
     _rerender() {
       const keep = this._scrollRemote ? null : this._scrollState();
-      this._key = "";
-      this.hass = this._hass;
+      this._redraw();
       if (keep) {
         keep();
         requestAnimationFrame(keep);
       }
-    },
+    }
+  };
+
+  // src/shared/look-options.js
+  var LOOK_OPTIONS = Object.fromEntries(Object.entries(SETTINGS).filter(([, o]) => o.css));
+  var lookClasses = (config, settings) => Object.entries(LOOK_OPTIONS).map(([key, o]) => `${o.css}-${settingValue(key, config, settings)}`).join(" ");
+
+  // src/deck/render.js
+  var renderMixin = {
     // Remember the scroll position of the page (and scrollable parents) so that a re-render does not jump to the top.
     _scrollState() {
       const els = /* @__PURE__ */ new Set([document.scrollingElement]);
@@ -6781,103 +6810,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
-  // src/deck/viewstate.js
-  var KEY2 = "harmony_deck_view";
-  var VIEW_CHOICES = [0, 30, 120, 360];
-  var DEFAULT_MIN = 120;
-  function viewToRestore(saved, now, minutes, hubs) {
-    if (!saved || typeof saved !== "object" || !minutes || typeof saved.at !== "number") return null;
-    if (now - saved.at > minutes * 6e4 || now < saved.at) return null;
-    const ids = new Set(hubs.map((h) => h.id));
-    const current = saved.current || {};
-    if (hubs.some((h) => h.id in current && (current[h.id] || "") !== (h.current || ""))) return null;
-    const devices = {};
-    for (const [hub, dev] of Object.entries(saved.device || {})) if (ids.has(hub) && typeof dev === "string") devices[hub] = dev;
-    const collapsed = {};
-    for (const [hub, on3] of Object.entries(saved.collapsed || {})) if (ids.has(hub)) collapsed[hub] = !!on3;
-    return {
-      hub: ids.has(saved.hub) ? saved.hub : null,
-      mode: saved.mode === "devices" || saved.mode === "activities" ? saved.mode : null,
-      device: devices,
-      collapsed,
-      scroll: Array.isArray(saved.scroll) ? saved.scroll.filter((s) => Array.isArray(s) && s.length === 2 && s.every(Number.isFinite)) : []
-    };
-  }
-  var viewStateMixin = {
-    _viewMinutes() {
-      const v = this._config.remember_view ?? this._settings().rememberView;
-      return VIEW_CHOICES.includes(Number(v)) ? Number(v) : DEFAULT_MIN;
-    },
-    _viewKey() {
-      return `${KEY2}:${window.location.pathname}`;
-    },
-    // The scrollable parents of the card, from the card outwards (the same walk as _scrollState in render.js).
-    _viewScrollers() {
-      const out = [];
-      let n = this;
-      while (n) {
-        out.push(n);
-        n = n.parentElement || n.getRootNode?.().host || null;
-      }
-      out.push(document.scrollingElement);
-      return out.filter(Boolean);
-    },
-    // Called once on the first full render (hub list and configuration known), before the jump to the running activity.
-    _viewRestore(hubs) {
-      if (this._viewTried) return;
-      this._viewTried = true;
-      if (this._edit || this._editMode) return;
-      let saved = null;
-      try {
-        saved = JSON.parse(localStorage.getItem(this._viewKey()) || "null");
-      } catch (e) {
-      }
-      const v = viewToRestore(saved, Date.now(), this._viewMinutes(), hubs);
-      if (!v) return;
-      if (v.hub) this._hubSel = v.hub;
-      if (v.mode) this._modeState = v.mode;
-      const devs = {};
-      for (const [hub, dev] of Object.entries(v.device)) if (this._devicesOf(hub)?.[dev]) devs[hub] = dev;
-      if (Object.keys(devs).length) this._device = { ...this._device || {}, ...devs };
-      if (Object.keys(v.collapsed).length) this._hdrCollapsed = { ...this._hdrCollapsed || {}, ...v.collapsed };
-      this._jumped = true;
-      this._scrollRemote = false;
-      if (v.scroll.length) {
-        const put = () => {
-          const els = this._viewScrollers();
-          v.scroll.forEach(([i, y]) => {
-            if (els[i] && Math.abs(els[i].scrollTop - y) > 1) els[i].scrollTop = y;
-          });
-        };
-        [0, 250, 800].forEach((ms) => setTimeout(() => requestAnimationFrame(put), ms));
-      }
-    },
-    _viewSave() {
-      if (!this._viewTried || !this._viewMinutes() || this._edit || this._editMode) return;
-      const hubs = this._hubs?.() || [];
-      const scroll = this._viewScrollers().map((e, i) => [i, e.scrollTop || 0]).filter(([, y]) => y > 0);
-      const data = {
-        at: Date.now(),
-        hub: this._hubSel || "",
-        mode: this._modeState || "",
-        device: this._device || {},
-        collapsed: this._hdrCollapsed || {},
-        scroll,
-        current: Object.fromEntries(hubs.map((h) => [h.id, h.current || ""]))
-      };
-      try {
-        localStorage.setItem(this._viewKey(), JSON.stringify(data));
-      } catch (e) {
-      }
-    },
-    _viewForget() {
-      try {
-        localStorage.removeItem(this._viewKey());
-      } catch (e) {
-      }
-    }
-  };
-
   // src/deck/settings-nav.js
   var SETTINGS_ENTRIES = [
     { id: "look", icon: "mdi:palette-outline", title: "setLook", info: "setLookInfo" },
@@ -6958,6 +6890,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _selRow(label, attrs, items, cur) {
       return `<label class="erow"><span>${label}</span><select ${attrs}>${Object.entries(items).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
     },
+    // The row of one setting of the table (settings-table.js), empty when the skin shown does not have it.
+    _optRow(t, key) {
+      const o = SETTINGS[key];
+      if (o.skin && !this._trait(`${o.skin}Look`)) return "";
+      const v = settingValue(key, this._config, this._settings());
+      if (!o.values) return this._swRow(t[o.label], o.attr || `data-setting="${key}"`, v);
+      const name2 = (x) => o.opts !== "%" ? t[o.opts][x] : x === "auto" ? t.fitAuto : `${x} %`;
+      const items = o.opts === "%" || o.number ? Object.fromEntries(o.values.map((x) => [String(x), name2(x)])) : t[o.opts];
+      return this._selRow(t[o.label], o.attr, items, String(v));
+    },
     // Shared "Advanced" fold at the end of a page: closed by default, remembers being opened across redraws (every change redraws the page).
     _advFold(key, t, rows) {
       return `<details class="esec fold adv" data-adv="${esc(key)}" ${this._advOpen?.[key] ? "open" : ""}><summary>${esc(t.advanced)}</summary>${rows}</details>`;
@@ -7006,7 +6948,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       else if (p === "keys") inner = this._setKeysHtml(t);
       else if (p === "profiles") inner = this._profilesEdit(t);
       else if (p === "security") inner = this._setSecHtml(t);
-      else if (p === "info") inner = `<div class="esec">${this._grp("", this._swRow(t.trafficLog, 'data-setting="trafficLog"', !!this._settings().trafficLog))}</div>${this._infoArea(h, t)}`;
+      else if (p === "info") inner = `<div class="esec">${this._grp("", this._optRow(t, "trafficLog"))}</div>${this._infoArea(h, t)}`;
       return `<div class="editbox edset ${p === "info" ? "infoarea" : ""}">${this._setHead(t, h)}${this._setHint(t, tab)}${inner}</div>`;
     },
     // Did the settings change since they were opened? A profile switched meanwhile is the new starting point (its settings are not "changes").
@@ -7086,42 +7028,23 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const plain = !this._trait("premium");
       const g = t.groups || {};
       const many = this._hubs().length > 1;
+      const rows = (...keys) => keys.map((k) => this._optRow(t, k)).join("");
       const look = () => `<div class="esec" data-t="look"><div class="etitle">${t.setLook}</div>
-        ${this._grp(g.space, `${this._selRow(t.fitSize, "data-fit", { auto: t.fitAuto, ...Object.fromEntries([100, 90, 80, 70].map((n) => [String(n), `${n} %`])) }, this._fitMode())}
-          ${this._selRow(t.fitSmallest, "data-fitmin", Object.fromEntries(FIT_MINS.map((n) => [String(n), `${n} %`])), String(this._fitMin()))}
-          ${this._swRow(t.compactBar, "data-compactbar", this._compactOn())}
-          ${this._swRow(t.swipeRows, "data-swipe", this._swipeOn())}
+        ${this._grp(g.space, `${rows("fitMode", "fitMin", "compactBar", "swipeRows")}
           <div class="ehint">${t.profPerDevice}</div>`)}
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
           ${skinGroup(skin) === "scheme" ? this._selRow(t.palette, "data-palette", palettes, skin) : ""}
           ${many ? this._swRow(`${t.roomOnly} <small>(${esc(h.name)})</small>`, `data-roomonly data-hub="${esc(h.id)}"`, roomOnly) : ""}
-          ${this._swRow(t.fillView, 'data-setting="fillView"', this._fillView())}
-          ${this._trait("pebbleLook") ? this._selRow(t.pebblePaint, "data-pebblepaint", t.pebblePaints, this._pebblePaint()) : ""}
-          ${this._trait("pebbleLook") ? this._selRow(t.pebbleFlaw, "data-pebbleflaw", t.pebbleFlaws, this._pebbleFlaw()) : ""}
-          ${this._trait("pebbleLook") ? this._selRow(t.pebbleBg, "data-pebblebg", t.pebbleBgs, this._pebbleBg()) : ""}
-          ${this._trait("glassLook") ? this._selRow(t.glassLook, "data-glasslook", t.glassLooks, this._glassLook()) : ""}
-          ${this._trait("glassLook") ? this._selRow(t.glassBg, "data-glassbg", t.glassBgs, this._glassBg()) : ""}
-          ${this._trait("glassLook") ? this._selRow(t.glassAccent, "data-glassacc", t.glassAccents, this._glassAccent()) : ""}
-          ${this._trait("glassLook") ? this._selRow(t.glassPress, "data-glasspress", t.glassPresses, this._glassPress()) : ""}
-          ${this._trait("glassLook") ? this._selRow(t.glassActColors, "data-glassac", t.glassActColorsOpts, this._actColors() ? "on" : "off") : ""}
-          ${plain ? this._swRow(t.colorIcons, 'data-setting="colorIcons"', this._colorful()) : ""}`)}
-        ${this._grp(g.tiles, `${plain ? this._selRow(t.tileStyle, "data-tilestyle", t.tileStyles, this._tileStyle()) : ""}
-          ${this._selRow(t.layout, "data-layout", t.layouts, this._layout())}
-          ${plain ? this._selRow(t.activeStyle, "data-activestyle", t.activeStyles, this._activeStyle()) : ""}`)}
-        ${plain ? this._grp(g.keys, `${this._selRow(t.keyStyle, "data-keystyle", t.keyStyles, this._keyStyle())}
-          ${this._selRow(t.glow, "data-glow", t.glows, this._glow())}`) : ""}
-        ${this._advFold("look", t, `${this._selRow(t.labels, "data-labels", t.labelOpts, this._labels())}
-          ${this._swRow(t.noBlur, 'data-setting="noBlur"', this._noBlur())}`)}</div>`;
+          ${rows("fillView", "pebblePaint", "pebbleFlaw", "pebbleBg", "glassLook", "glassBg", "glassAccent", "glassPress", "glassActColors")}
+          ${plain ? rows("colorIcons") : ""}`)}
+        ${this._grp(g.tiles, plain ? rows("tileStyle", "layout", "activeStyle") : rows("layout"))}
+        ${plain ? this._grp(g.keys, rows("keyStyle", "glow")) : ""}
+        ${this._advFold("look", t, rows("labels", "noBlur"))}</div>`;
       const behave = () => `<div class="esec" data-t="behave"><div class="etitle">${t.setBehave}</div>
-        ${this._grp(g.touch, `${this._swRow(t.vibrate, 'data-setting="vibrate"', this._vibrateOn())}
-          ${this._swRow(t.holdSwitch, 'data-setting="holdSwitch"', this._holdSwitchOn())}
-          ${this._swRow(t.keyCtl, 'data-setting="keyboardControl"', !!(this._config.keyboard_control ?? this._settings().keyboardControl))}`)}
-        ${this._grp(g.view, `${this._swRow(t.jumpRunning, 'data-setting="jumpRunning"', this._jumpOn())}
-          ${this._selRow(t.rememberView, "data-remview", Object.fromEntries(VIEW_CHOICES.map((m) => [String(m), t.rememberViewOpts[m]])), String(this._viewMinutes()))}
-          ${this._swRow(t.collapseHeader, 'data-setting="collapseHeader"', this._collapseOn())}`)}
-        ${this._grp(g.help, `${this._swRow(t.helpNames, 'data-setting="helpNames"', this._helpNames())}
-          ${this._swRow(t.helpManualSet, 'data-setting="helpManual"', !!this._settings().helpManual)}`)}
-        ${this._advFold("behave", t, this._selRow(t.volumeCap, "data-volcap", Object.fromEntries([50, 60, 70, 80, 90, 100].map((n) => [String(n), `${n} %`])), String(this._settings().volumeCap || 80)) + `<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
+        ${this._grp(g.touch, rows("vibrate", "holdSwitch", "keyboardControl"))}
+        ${this._grp(g.view, rows("jumpRunning", "rememberView", "collapseHeader"))}
+        ${this._grp(g.help, rows("helpNames", "helpManual"))}
+        ${this._advFold("behave", t, `${rows("volumeCap")}<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
       const devs = () => `<div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>`;
       const acts = () => `${this._mpEditHtml(h, t)}<div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>${this._linkEdit(h, t)}`;
       const part = { look, behave, devs, acts, dd: () => this._directDevHtml(h, t), misc: () => this._hubSubBody(t, h, shown) }[tab];
@@ -7225,35 +7148,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     // Settings that the card YAML sets explicitly win over the editor; show them as locked so a change does not seem to do nothing.
     _applyLocks(root) {
       const t = this._t();
-      const keys = {
-        "select[data-skin], select[data-palette]": "skin",
-        "[data-tilestyle]": "tile_style",
-        '[data-setting="colorIcons"]': "colored_icons",
-        '[data-setting="helpNames"]': "help_names",
-        '[data-setting="keyboardControl"]': "keyboard_control",
-        '[data-setting="vibrate"]': "vibrate",
-        '[data-setting="collapseHeader"]': "collapse_header",
-        '[data-setting="holdSwitch"]': "hold_switch",
-        "[data-layout]": "layout",
-        "[data-activestyle]": "active_style",
-        "[data-keystyle]": "key_style",
-        "[data-labels]": "labels",
-        '[data-setting="noBlur"]': "no_blur",
-        "[data-glow]": "glow",
-        "[data-glasslook]": "glass_look",
-        "[data-glassbg]": "glass_bg",
-        "[data-glassac]": "glass_act_colors",
-        "[data-glassacc]": "glass_accent",
-        "[data-glasspress]": "glass_press"
-      };
       const locked = /* @__PURE__ */ new Map();
-      Object.entries(keys).forEach(([sel, key]) => {
-        const el = root.querySelector(sel);
-        if (!el || this._config[key] === void 0) return;
-        el.disabled = true;
-        const sec = el.closest(".esec");
-        const lab = el.closest(".erow")?.querySelector(":scope > span");
-        if (lab) lab.insertAdjacentHTML("beforeend", `<ha-icon class="lockyaml" icon="mdi:lock-outline" title="${esc(fmtText(t.yamlLock, [key, this._config[key]]))}"></ha-icon>`);
+      Object.entries(SETTINGS).forEach(([setting, { yaml: key }]) => {
+        if (!key || this._config[key] === void 0) return;
+        const els = root.querySelectorAll(setting === "skin" ? `${settingControl(setting)}, select[data-palette], input[data-roomonly]` : settingControl(setting));
+        els.forEach((el) => {
+          el.disabled = true;
+          const lab = el.closest(".erow")?.querySelector(":scope > span");
+          if (lab) lab.insertAdjacentHTML("beforeend", `<ha-icon class="lockyaml" icon="mdi:lock-outline" title="${esc(fmtText(t.yamlLock, [key, this._config[key]]))}"></ha-icon>`);
+        });
+        const sec = els[0]?.closest(".esec:not(.adv)");
         if (sec) locked.set(sec, [...locked.get(sec) || [], `${key}: ${this._config[key]}`]);
       });
       locked.forEach((list, sec) => sec.querySelector(":scope > .etitle")?.insertAdjacentHTML("afterend", `<div class="ehint yamlhint"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(fmtText(t.yamlHint, [list.join(", ")]))}</span></div>`));
@@ -7262,19 +7166,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _applyTips(root) {
       const tips = this._t().tips || {};
       const rows = {
-        "select[data-skin], select[data-palette]": "skin",
-        "[data-tilestyle]": "tileStyle",
-        '[data-setting="colorIcons"]': "colorIcons",
-        '[data-setting="helpNames"]': "helpNames",
-        '[data-setting="keyboardControl"]': "keyCtl",
-        '[data-setting="vibrate"]': "vibrate",
-        '[data-setting="collapseHeader"]': "collapseHeader",
-        '[data-setting="holdSwitch"]': "holdSwitch",
-        "[data-layout]": "layout",
-        "[data-activestyle]": "activeStyle",
-        "[data-keystyle]": "keyStyle",
-        "[data-labels]": "labels",
-        "[data-glow]": "glow",
+        ...Object.fromEntries(Object.keys(SETTINGS).map((key) => [settingControl(key), SETTINGS[key].tip])),
         '[data-direct="entity"]': "directEntity",
         '[data-direct="device"]': "directDevice",
         '[data-direct="prefer"]': "directPrefer",
@@ -7284,20 +7176,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         '[data-direct="model"]': "directModel",
         "[data-hubname]": "hubName",
         "[data-hubvis]": "hubVis",
-        "[data-glasslook]": "glassLook",
-        "[data-glassbg]": "glassBg",
-        "[data-pebblepaint]": "pebblePaint",
-        "[data-pebblebg]": "pebbleBg",
-        "[data-pebbleflaw]": "pebbleFlaw",
-        "[data-glassac]": "glassActColors",
-        "[data-glassacc]": "glassAccent",
-        "[data-glasspress]": "glassPress",
-        '[data-setting="jumpRunning"]': "jumpRunning",
-        "[data-remview]": "rememberView",
-        '[data-setting="fillView"]': "fillView",
         "[data-offrel]": "offRelated",
-        '[data-setting="helpManual"]': "helpManual",
-        '[data-setting="trafficLog"]': "trafficLog",
         '[data-link="entity"]': "linkEntity",
         '[data-link="activity"]': "linkActivity",
         "[data-actname]": "actName",
@@ -7392,8 +7271,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._ddPage = null;
         this._iconOpen = null;
       }
-      this._key = "";
-      this.hass = this._hass;
+      this._redraw();
     },
     // Moves inside the settings: a new page, then back to the top of the card when its head scrolled out of sight. Nothing is saved or discarded here.
     _setGo(patch) {
@@ -7433,11 +7311,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         if (!m) this._viewForget();
         this._saveSettings({ rememberView: m });
       });
-      root.querySelector("select[data-fit]")?.addEventListener("change", (e) => this._fitSave("fitMode", e.target.value));
-      root.querySelector("select[data-fitmin]")?.addEventListener("change", (e) => this._fitSave("fitMin", e.target.value));
-      root.querySelector("input[data-compactbar]")?.addEventListener("change", (e) => this._fitSave("compactBar", e.target.checked));
-      root.querySelector("input[data-swipe]")?.addEventListener("change", (e) => this._fitSave("swipeRows", e.target.checked));
-      root.querySelector("select[data-volcap]")?.addEventListener("change", (e) => this._saveSettings({ volumeCap: Number(e.target.value) }));
+      PLATZ_KEYS.forEach((key) => root.querySelector(settingControl(key))?.addEventListener("change", (e) => this._fitSave(key, SETTINGS[key].values ? e.target.value : e.target.checked)));
+      Object.entries(SETTINGS).filter(([, o]) => o.values && !o.own).forEach(([key, o]) => root.querySelector(settingControl(key))?.addEventListener("change", (e) => this._saveSettings({ [key]: o.number ? Number(e.target.value) : e.target.value })));
       root.querySelectorAll("details[data-adv]").forEach((d) => d.addEventListener("toggle", () => {
         this._advOpen = { ...this._advOpen || {}, [d.dataset.adv]: d.open };
       }));
@@ -7457,7 +7332,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._onEdit(mode);
       }));
       root.querySelectorAll("input[data-vis]").forEach((i) => i.addEventListener("change", () => this._saveHidden(i.dataset.hub)));
-      root.querySelector("select[data-tilestyle]")?.addEventListener("change", (e) => this._saveSettings({ tileStyle: e.target.value }));
       root.querySelectorAll("[data-iconopen]").forEach((b) => b.addEventListener("click", () => {
         this._iconOpen = this._iconOpen === b.dataset.iconopen ? null : b.dataset.iconopen;
         this._rerender();
@@ -7471,19 +7345,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._iconOpen = null;
         this._saveSettings({ [field]: all });
       }));
-      root.querySelector("select[data-labels]")?.addEventListener("change", (e) => this._saveSettings({ labels: e.target.value }));
-      root.querySelector("select[data-layout]")?.addEventListener("change", (e) => this._saveSettings({ layout: e.target.value }));
-      root.querySelector("select[data-activestyle]")?.addEventListener("change", (e) => this._saveSettings({ activeStyle: e.target.value }));
-      root.querySelector("select[data-keystyle]")?.addEventListener("change", (e) => this._saveSettings({ keyStyle: e.target.value }));
-      root.querySelector("select[data-glasslook]")?.addEventListener("change", (e) => this._saveSettings({ glassLook: e.target.value }));
-      root.querySelector("select[data-glassac]")?.addEventListener("change", (e) => this._saveSettings({ glassActColors: e.target.value }));
-      root.querySelector("select[data-pebblepaint]")?.addEventListener("change", (e) => this._saveSettings({ pebblePaint: e.target.value }));
-      root.querySelector("select[data-pebbleflaw]")?.addEventListener("change", (e) => this._saveSettings({ pebbleFlaw: e.target.value }));
-      root.querySelector("select[data-pebblebg]")?.addEventListener("change", (e) => this._saveSettings({ pebbleBg: e.target.value }));
-      root.querySelector("select[data-glassacc]")?.addEventListener("change", (e) => this._saveSettings({ glassAccent: e.target.value }));
-      root.querySelector("select[data-glasspress]")?.addEventListener("change", (e) => this._saveSettings({ glassPress: e.target.value }));
-      root.querySelector("select[data-glassbg]")?.addEventListener("change", (e) => this._saveSettings({ glassBg: e.target.value }));
-      root.querySelector("select[data-glow]")?.addEventListener("change", (e) => this._saveSettings({ glow: e.target.value }));
       const applyLook = (hub, key) => {
         const rs = { ...this._settings().roomSkins || {} };
         if (rs[hub] !== void 0) {
@@ -8359,8 +8220,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._takePackages(info.packages);
         this._listen();
       }
-      this._key = soft ? "soft" : "";
-      this.hass = this._hass;
+      this._redraw(soft);
       if (info && move) this._platzMove();
     },
     _loadLater() {
@@ -8451,8 +8311,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         window.dispatchEvent(new CustomEvent("harmony-deck-settings"));
       } catch (e) {
       }
-      this._key = "";
-      this.hass = this._hass;
+      this._redraw();
       return !err;
     },
     // --- "Verwerfen": the settings from when the edit mode was opened, and the keys changed since then in this card
@@ -8497,19 +8356,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       clearTimeout(this._noteT);
       this._noteT = setTimeout(() => {
         this._note = null;
-        this._redrawSoft();
+        this._redraw(true);
       }, NOTE_MS);
       this._noteT.unref?.();
-      this._redrawSoft();
+      this._redraw(true);
     },
     _noticeHtml(t) {
       return this._note && t[this._note] ? `<div class="hubwarn" role="status"><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : "";
     },
     // --- typing: a redraw replaces the whole markup and would empty the field under the fingers
-    _redrawSoft() {
-      this._key = "soft";
-      this.hass = this._hass;
-    },
     _typing() {
       const el = this.shadowRoot?.activeElement;
       if (!el || Date.now() - (this._typedAt || 0) > TYPING_MS) return false;
@@ -8531,7 +8386,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           return;
         }
         this._lateDraw = false;
-        this._redrawSoft();
+        this._redraw(true);
       }, 300);
     },
     _watchTyping(root) {
@@ -8597,6 +8452,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${T} .ib.gear[class*="sev-"] { background: #3dff6b !important; box-shadow: 0 0 12px rgba(61,255,107,.7) !important; } ${T} .ib.gear[class*="sev-"] ha-icon { color: #021a05 !important; filter: none; } ${T} .gbadge { background: #021a05 !important; color: #3dff6b !important; border: 1px solid #3dff6b; border-radius: 0 !important; }
       ${T} .hmenu { background: #021a05; border: 1px solid #3dff6b; border-radius: 0; box-shadow: 0 0 14px rgba(61,255,107,.4); } ${T} .hint-row > ha-icon, ${T} .mentry ha-icon { color: #3dff6b !important; } ${T} .hint-row button { background: #3dff6b; color: #021a05; border-radius: 0; } ${T} .mentry { border-radius: 0; border: 1px solid #1fa63f; background: #021a05; color: #3dff6b; }
       /* everything green: On/Off keys, the off button, Fire TV app keys and badges in Pip-Boy style (no brand colours) */
+      /* wide letters: On / Off / Toggle stay on one line on narrow cards */
+      @container (max-width: 380px) { :is(${T}, ha-card[data-skin="nostromo"]) .power .cells > .cell { padding: 0 3px; gap: 4px; } :is(${T}, ha-card[data-skin="nostromo"]) .power .cells > .cell ha-icon { --mdc-icon-size: 16px; } }
       ${T} .key.pon ha-icon, ${T} .key.poff ha-icon, ${T} .ib.offb, ${T} .ib.offb ha-icon { color: #3dff6b !important; }
       ${T} .appcell.svc { --c: #021a05 !important; --fg: #3dff6b !important; border: 1px solid #1fa63f; }
       ${T} .appcell.svc.on { --c: #3dff6b !important; --fg: #021a05 !important; } ${T} .appcell.svc.on * { text-shadow: none; }
@@ -9732,6 +9589,97 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/viewstate.js
+  var KEY2 = "harmony_deck_view";
+  function viewToRestore(saved, now, minutes, hubs) {
+    if (!saved || typeof saved !== "object" || !minutes || typeof saved.at !== "number") return null;
+    if (now - saved.at > minutes * 6e4 || now < saved.at) return null;
+    const ids = new Set(hubs.map((h) => h.id));
+    const current = saved.current || {};
+    if (hubs.some((h) => h.id in current && (current[h.id] || "") !== (h.current || ""))) return null;
+    const devices = {};
+    for (const [hub, dev] of Object.entries(saved.device || {})) if (ids.has(hub) && typeof dev === "string") devices[hub] = dev;
+    const collapsed = {};
+    for (const [hub, on3] of Object.entries(saved.collapsed || {})) if (ids.has(hub)) collapsed[hub] = !!on3;
+    return {
+      hub: ids.has(saved.hub) ? saved.hub : null,
+      mode: saved.mode === "devices" || saved.mode === "activities" ? saved.mode : null,
+      device: devices,
+      collapsed,
+      scroll: Array.isArray(saved.scroll) ? saved.scroll.filter((s) => Array.isArray(s) && s.length === 2 && s.every(Number.isFinite)) : []
+    };
+  }
+  var viewStateMixin = {
+    _viewKey() {
+      return `${KEY2}:${window.location.pathname}`;
+    },
+    // The scrollable parents of the card, from the card outwards (the same walk as _scrollState in render.js).
+    _viewScrollers() {
+      const out = [];
+      let n = this;
+      while (n) {
+        out.push(n);
+        n = n.parentElement || n.getRootNode?.().host || null;
+      }
+      out.push(document.scrollingElement);
+      return out.filter(Boolean);
+    },
+    // Called once on the first full render (hub list and configuration known), before the jump to the running activity.
+    _viewRestore(hubs) {
+      if (this._viewTried) return;
+      this._viewTried = true;
+      if (this._edit || this._editMode) return;
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(this._viewKey()) || "null");
+      } catch (e) {
+      }
+      const v = viewToRestore(saved, Date.now(), this._viewMinutes(), hubs);
+      if (!v) return;
+      if (v.hub) this._hubSel = v.hub;
+      if (v.mode) this._modeState = v.mode;
+      const devs = {};
+      for (const [hub, dev] of Object.entries(v.device)) if (this._devicesOf(hub)?.[dev]) devs[hub] = dev;
+      if (Object.keys(devs).length) this._device = { ...this._device || {}, ...devs };
+      if (Object.keys(v.collapsed).length) this._hdrCollapsed = { ...this._hdrCollapsed || {}, ...v.collapsed };
+      this._jumped = true;
+      this._scrollRemote = false;
+      if (v.scroll.length) {
+        const put = () => {
+          const els = this._viewScrollers();
+          v.scroll.forEach(([i, y]) => {
+            if (els[i] && Math.abs(els[i].scrollTop - y) > 1) els[i].scrollTop = y;
+          });
+        };
+        [0, 250, 800].forEach((ms) => setTimeout(() => requestAnimationFrame(put), ms));
+      }
+    },
+    _viewSave() {
+      if (!this._viewTried || !this._viewMinutes() || this._edit || this._editMode) return;
+      const hubs = this._hubs?.() || [];
+      const scroll = this._viewScrollers().map((e, i) => [i, e.scrollTop || 0]).filter(([, y]) => y > 0);
+      const data = {
+        at: Date.now(),
+        hub: this._hubSel || "",
+        mode: this._modeState || "",
+        device: this._device || {},
+        collapsed: this._hdrCollapsed || {},
+        scroll,
+        current: Object.fromEntries(hubs.map((h) => [h.id, h.current || ""]))
+      };
+      try {
+        localStorage.setItem(this._viewKey(), JSON.stringify(data));
+      } catch (e) {
+      }
+    },
+    _viewForget() {
+      try {
+        localStorage.removeItem(this._viewKey());
+      } catch (e) {
+      }
+    }
+  };
+
   // src/deck/volslider.js
   var SEND_EVERY = 300;
   var volSliderMixin = {
@@ -9749,7 +9697,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!any) {
         if (this._sl) {
           this._sl = null;
-          this._key = "";
+          this._stale();
         }
         return;
       }
@@ -9764,8 +9712,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }
       if (JSON.stringify(next) !== JSON.stringify(this._sl || null)) {
         this._sl = next;
-        this._key = "";
-        this.hass = this._hass;
+        this._redraw();
       }
     },
     // The slider for the volume device `r.volume` of the running activity of hub h, or "" (then +/- stay).
@@ -9795,8 +9742,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       } catch (e) {
         const cur = this._sl?.[hub] || {};
         this._sl = { ...this._sl || {}, [hub]: device ? { ...cur, devices: { ...cur.devices || {}, [device]: null } } : { ...cur, activity: null } };
-        this._key = "";
-        this.hass = this._hass;
+        this._redraw();
       }
     },
     // The hold of a step-only TV is over (target reached or time up): the slider follows the TV again.
@@ -9809,8 +9755,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._volLive = { ...this._volLive };
         delete this._volLive[id];
       }
-      this._key = "";
-      if (this._hass) this.hass = this._hass;
+      this._redraw();
     },
     _bindVolSlider(root) {
       root.querySelectorAll("input[data-volhub]").forEach((el) => {
@@ -9829,8 +9774,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
             this._volDrag = false;
             this._volLive = this._volHold?.[id] ? { [id]: this._volHold[id].target } : null;
             this._volSent = null;
-            this._key = "";
-            if (this._hass) this.hass = this._hass;
+            this._redraw();
           }, 1200);
         };
         el.addEventListener("pointerdown", () => {
@@ -9869,7 +9813,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     setConfig(config) {
       this._config = { columns: 3, compact: false, ...config };
       if (!this.shadowRoot) this._watchTyping(this.attachShadow({ mode: "open" }));
-      this._key = "";
+      this._stale();
       this._edit = false;
       this._info = this._info || null;
     }
@@ -9892,28 +9836,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const hubs = this._hubs();
       this._mmWatch(hubs);
       this._slWatch(hubs);
-      const key = JSON.stringify([
-        this._mm,
-        this._sl,
-        hubs.map((h) => [h.id, h.name, h.state, h.current, h.starting, h.list]),
-        this._info,
-        this._editMode,
-        this._modeState,
-        this._device,
-        this._hubSel,
-        this._menuOpen,
-        this._hubMenuOpen,
-        this._hintSeen,
-        this._actPanel,
-        this._actPanelOff,
-        hubs.map((h) => this._watched(h)),
-        this._mediaSig(hubs),
-        hubs.map((h) => {
-          const f = this._fireInfo(h.id);
-          return f && [f.mode, f.app];
-        }),
-        hubs.map((h) => [this._lockInfo(h.id), [...this._secLocked(h.id)], this._actionList(h.id).flatMap((a) => a.steps.filter((s) => s.type === "ha").map((s) => this._hass.states?.[s.entity]?.state)), (({ state, step, error, action }) => [state, step, error, action])(this._seqState(h.id))])
-      ]);
+      const key = this._drawKey(hubs);
       this._eyeUpdate(hubs);
       if (key === this._key || this._holdingAct || this._holdingTile || this._volDrag || this._mDrag || this._holdDraw()) return;
       this._key = key;
@@ -9981,7 +9904,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, storeMixin, optionsMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
+  for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin, styleMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 
@@ -10032,9 +9955,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         { name: "hide", selector: { select: { multiple: true, mode: "list", custom_value: true, options: activities } } }
       ];
     }
-    // Settings that the editor of this card can fix in the card YAML (value present) or hand back to the integration (key removed).
+    // Everything the card YAML can fix (value present) and this dialog can hand back to the integration (key removed).
     static get FIXABLE() {
-      return ["skin", "tile_style", "colored_icons", "help_names", "keyboard_control", "vibrate", "collapse_header", "key_style", "glow", "profile"];
+      return [...YAML_NAMES, "profile"];
+    }
+    // Name of a fixed option: the label of the form above, else the text of its row in the settings (options of one skin name the skin).
+    _fixedLabel(name2, labels) {
+      const o = Object.values(SETTINGS).find((x) => x.yaml === name2);
+      const text = labels[name2] || this._txt[o?.label] || name2;
+      return o?.skin ? `${this._txt.skins?.[o.skin] || o.skin}: ${text}` : text;
     }
     async _loadProfiles() {
       if (this._profLoaded || !this._hass) return;
@@ -10078,7 +10007,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const t = this._txt.cardEditor;
       const set = _HarmonyDeckCardEditor.FIXABLE.filter((k) => this._config[k] !== void 0);
       const btn2 = "flex:none;border:1px solid var(--divider-color);background:none;color:var(--primary-color);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer";
-      const rows = set.map((k) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(labels[k] || k)}</b> <code>${esc(k)}: ${esc(this._config[k])}</code></span><button type="button" data-release="${k}" style="${btn2}">${esc(t.release)}</button></div>`).join("");
+      const rows = set.map((k) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(this._fixedLabel(k, labels))}</b> <code>${esc(k)}: ${esc(this._config[k])}</code></span><button type="button" data-release="${k}" style="${btn2}">${esc(t.release)}</button></div>`).join("");
       this._fixed.innerHTML = `<div style="font-weight:500;margin-bottom:4px">${esc(t.title)}</div><div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px">${esc(set.length ? t.intro : t.none)}</div>${rows}${set.length > 1 ? `<button type="button" data-release="*" style="${btn2}">${esc(t.all)}</button>` : ""}<div style="font-size:12px;color:var(--secondary-text-color);margin-top:8px">${esc(t.yamlMode)}</div>`;
       this._fixed.querySelectorAll("[data-release]").forEach((b) => b.addEventListener("click", () => {
         const config = { ...this._config };
@@ -10102,8 +10031,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       root.querySelectorAll("[data-hubtab]").forEach((b) => b.addEventListener("click", () => {
         this._hubSel = b.dataset.hubtab;
         this._logAll = false;
-        this._key = "";
-        this._render();
+        this._redraw();
       }));
       root.querySelectorAll("details[data-open]").forEach((d) => d.addEventListener("toggle", () => {
         this._open = { ...this._open || {}, [d.dataset.open]: d.open };
@@ -10156,8 +10084,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       });
       root.querySelector("[data-log-all]")?.addEventListener("click", () => {
         this._logAll = !this._logAll;
-        this._key = "";
-        this._render();
+        this._redraw();
       });
       root.querySelector("[data-log-clear]")?.addEventListener("click", () => this._call("clear_log", { hub }));
       root.querySelectorAll("[data-allow-pkg]").forEach((b) => b.addEventListener("click", () => this._set(hub, { apps: [.../* @__PURE__ */ new Set([...h.apps.includes(LAUNCHER) ? [] : [LAUNCHER], ...h.apps, b.dataset.allowPkg])] })));
@@ -10179,9 +10106,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._data = { hubs: {}, packages: {}, available: false, admin: false };
       }
       this._loading = false;
-      this._key = "";
       this._watched = this._watchKey();
-      this._render();
+      this._redraw();
       if (this._again) {
         this._again = false;
         this._load();
@@ -10195,9 +10121,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       } catch (e) {
         this._error = e?.message || e?.code || "error";
       }
-      this._key = "";
       this._watched = this._watchKey();
-      this._render();
+      this._redraw();
     },
     async _test(hub) {
       try {
@@ -10206,8 +10131,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       } catch (e) {
         this._error = e?.message || e?.code || "error";
       }
-      this._key = "";
-      this._render();
+      this._redraw();
     },
     // Copies text to the clipboard; the button shows a check mark for a moment.
     async _copy(btn2) {
@@ -10243,8 +10167,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     async _readApps(entity) {
       this._appsMsg = { ...this._appsMsg || {}, [entity]: this._text.pkgWait };
-      this._key = "";
-      this._render();
+      this._redraw();
       let res = null;
       try {
         res = await this._hass.callWS({ type: "harmony_deck/fire_apps", entity_id: entity, refresh: true });
@@ -10327,7 +10250,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     const today = (/* @__PURE__ */ new Date()).toDateString() === d.toDateString();
     return today ? time(iso) : `${d.toLocaleDateString(void 0, { day: "2-digit", month: "2-digit" })} ${time(iso)}`;
   };
+  var DRAW_FIELDS2 = ["_data", "_hubSel", "_logAll", "_appsMsg", "_error", "_open", "_textLang", "_config"];
   var securityViewMixin = {
+    _redraw() {
+      this._key = "";
+      this._render();
+    },
     _render() {
       const t = this._text;
       if (!t || !this._hass || !this._config) return;
@@ -10336,20 +10264,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (!hubs.some((h) => h.id === this._hubSel)) this._hubSel = hubs[0]?.id;
       const st = this._hass.states || {};
       const key = JSON.stringify([
-        d,
-        this._hubSel,
-        this._logAll,
-        this._appsMsg,
-        this._error,
-        this._open,
-        this._textLang,
-        this._config,
+        DRAW_FIELDS2.map((f) => this[f]),
         hubs.map((h) => h.fire_entity ? [st[h.fire_entity]?.state, st[h.fire_entity]?.attributes?.app_id] : null)
       ]);
       if (key === this._key) return;
       this._key = key;
       const sel0 = hubs.find((h) => h.id === this._hubSel);
-      const skin = skinKey(this._config.skin || d?.roomSkins?.[sel0?.id] || d?.skin || "homebase");
+      const skin = skinOf(this._config, d, sel0?.id);
       const vars = Object.entries({ ...SKINS[skin], ...this._config.skin_vars || {} }).map(([k, v]) => `${k}:${v}`).join(";");
       const sel = hubs.find((h) => h.id === this._hubSel);
       const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";
@@ -10514,8 +10435,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     setConfig(config) {
       this._config = { log_rows: 12, ...config };
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-      this._key = "";
-      if (this._hass) this._render();
+      this._redraw();
     }
     set hass(hass) {
       const first = !this._hass;
@@ -10528,8 +10448,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         loadText(lang).then((txt) => {
           if (this._textLang === lang) {
             this._text = txt;
-            this._key = "";
-            this._render();
+            this._redraw();
           }
         });
       }

@@ -1,6 +1,7 @@
 // Security card, view: status, mode, release, allowed activities and apps, schedule, list of interventions.
 import { FIRE_APPS, appPackage, appLabel, knownPackages } from "../shared/fire.js";
 import { LAUNCHER, RELEASE_CHOICES } from "./const.js";
+import { lookClasses } from "../shared/look-options.js";
 import { SKINS, skinKey } from "../shared/skins.js";
 import { activityIcon } from "../shared/icons.js";
 import { hubIcon } from "../shared/hubs.js";
@@ -32,14 +33,6 @@ export const securityViewMixin = {
     // Same choice as the main card: card YAML, then the skin of the room shown, then the shared skin.
     const sel0 = hubs.find((h) => h.id === this._hubSel);
     const skin = skinKey(this._config.skin || d?.roomSkins?.[sel0?.id] || d?.skin || "homebase");
-    const glassBg = ["dark", "carbon", "alu", "board"].includes(this._config.glass_bg) ? this._config.glass_bg : ["dark", "carbon", "alu", "board"].includes(d?.glassBg) ? d.glassBg : "dark";
-    const glassLook = ["a", "b", "c"].includes(this._config.glass_look) ? this._config.glass_look : ["a", "b", "c"].includes(d?.glassLook) ? d.glassLook : "c";
-    const pick = (yaml, stored, values) => [this._config[yaml], d?.[stored]].find((v) => values.includes(v)) || values[0];
-    const glassAccent = pick("glass_accent", "glassAccent", ["violet", "cyan", "pink", "amber"]);
-    const glassPress = pick("glass_press", "glassPress", ["blue", "white", "warm"]);
-    const pebblePaint = ["off", "a", "b", "c"].includes(this._config.pebble_paint) ? this._config.pebble_paint : ["off", "a", "b", "c"].includes(d?.pebblePaint) ? d.pebblePaint : "a";
-    const pebbleFlaw = ["clean", "light", "strong"].includes(this._config.pebble_flaw) ? this._config.pebble_flaw : ["clean", "light", "strong"].includes(d?.pebbleFlaw) ? d.pebbleFlaw : "light";
-    const pebbleBg = ["a", "b", "c", "d"].includes(this._config.pebble_bg) ? this._config.pebble_bg : ["a", "b", "c", "d"].includes(d?.pebbleBg) ? d.pebbleBg : "c";
     const vars = Object.entries({ ...SKINS[skin], ...(this._config.skin_vars || {}) }).map(([k, v]) => `${k}:${v}`).join(";");
     const sel = hubs.find((h) => h.id === this._hubSel);
     const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";
@@ -49,7 +42,7 @@ export const securityViewMixin = {
       : this._hubHtml(sel, t);
     const keep = this._scrollKeep();
     this.shadowRoot.innerHTML = `${styleMixin._style.call({ _config: {} })}${securityStyle}
-      <ha-card lang="${esc(this._textLang || "")}" style="${esc(vars)}" data-skin="${esc(skin)}" class="gl-${glassLook} ga-${glassAccent} gp-${glassPress} gb-${glassBg} pp-${pebblePaint} pb-${pebbleBg} pf-${pebbleFlaw} sec g-see ks-skin lay-narrow as-ring hl-auto">
+      <ha-card lang="${esc(this._textLang || "")}" style="${esc(vars)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, d)} sec g-see ks-skin lay-narrow as-ring hl-auto">
         <div class="sechead"><ha-icon icon="mdi:shield-lock-outline"></ha-icon><b>${esc(this._config.title || t.sec.title)}</b>${sel && hubs.length < 2 ? `<span>${esc(sel.name)}</span>` : ""}</div>
         ${tabs}${body}
       </ha-card>`;

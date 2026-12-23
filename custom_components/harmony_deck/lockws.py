@@ -13,7 +13,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN
+from .const import DOMAIN, LOOK_KEYS
 from . import profiles as prof
 from .fireapps import FireApps
 from .hub import device_commands
@@ -122,13 +122,7 @@ def _result(hass: HomeAssistant, connection: websocket_api.ActiveConnection) -> 
         "names": settings.get("names") or {},
         "skin": settings.get("skin"),
         "roomSkins": settings.get("roomSkins") or {},
-        "glassLook": settings.get("glassLook"),
-        "glassAccent": settings.get("glassAccent"),
-        "glassPress": settings.get("glassPress"),
-        "glassBg": settings.get("glassBg"),
-        "pebblePaint": settings.get("pebblePaint"),
-        "pebbleBg": settings.get("pebbleBg"),
-        "pebbleFlaw": settings.get("pebbleFlaw"),
+        **{key: settings.get(key) for key in LOOK_KEYS},
         "glassActColors": settings.get("glassActColors"),
         "admin": bool(connection.user and connection.user.is_admin),
         "available": _manager(hass) is not None,

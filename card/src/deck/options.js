@@ -1,4 +1,5 @@
 // Display options: card YAML wins over the shared settings, then the default.
+import { lookOption } from "../shared/look-options.js";
 import { skinKey } from "../shared/skins.js";
 import { skinTrait } from "../shared/skin-traits.js";
 
@@ -18,7 +19,7 @@ export const optionsMixin = {
 
   _activeStyle() { const a = this._config.active_style ?? this._settings().activeStyle; return a === "fill" || a === "icon" ? a : "ring"; },
 
-  // Look of the Glas skin: a = plate lights, b = text lights, c = mix (default).
+  // Options of the skins Glass and Pebble: values and defaults in shared/look-options.js.
   _actColors() { return (this._config.glass_act_colors ?? this._settings().glassActColors) === "on"; },
   // Colour of an activity when "colour per activity" is on: a fixed place in the full list, colours the function colours do not use
   _actColor(h, n) {
@@ -27,15 +28,13 @@ export const optionsMixin = {
     const i = (h.list || []).filter((x) => x !== "PowerOff").indexOf(n);
     return i < 0 ? "" : pal[i % pal.length];
   },
-  _glassBg() { const g = this._config.glass_bg ?? this._settings().glassBg; return ["dark", "carbon", "alu", "board"].includes(g) ? g : "dark"; },
-  // Pebble skin (0.23): painted lettering off / a one colour / b rainbow / c painted pictograms; background a slate, b warm anthracite, c dark teal (default), d river bed.
-  _pebblePaint() { const g = this._config.pebble_paint ?? this._settings().pebblePaint; return ["off", "a", "b", "c"].includes(g) ? g : "a"; },
-  _pebbleFlaw() { const g = this._config.pebble_flaw ?? this._settings().pebbleFlaw; return ["clean", "light", "strong"].includes(g) ? g : "light"; },
-  _pebbleBg() { const g = this._config.pebble_bg ?? this._settings().pebbleBg; return ["a", "b", "c", "d"].includes(g) ? g : "c"; },
-  // Glass (0.28): the one colour of activities (violet default) and the light of a pressed normal key (light blue default).
-  _glassAccent() { const g = this._config.glass_accent ?? this._settings().glassAccent; return ["cyan", "pink", "amber"].includes(g) ? g : "violet"; },
-  _glassPress() { const g = this._config.glass_press ?? this._settings().glassPress; return ["white", "warm"].includes(g) ? g : "blue"; },
-  _glassLook() { const g = this._config.glass_look ?? this._settings().glassLook; return ["a", "b", "c"].includes(g) ? g : "c"; },
+  _glassBg() { return lookOption("glassBg", this._config, this._settings()); },
+  _pebblePaint() { return lookOption("pebblePaint", this._config, this._settings()); },
+  _pebbleFlaw() { return lookOption("pebbleFlaw", this._config, this._settings()); },
+  _pebbleBg() { return lookOption("pebbleBg", this._config, this._settings()); },
+  _glassAccent() { return lookOption("glassAccent", this._config, this._settings()); },
+  _glassPress() { return lookOption("glassPress", this._config, this._settings()); },
+  _glassLook() { return lookOption("glassLook", this._config, this._settings()); },
 
   _keyStyle() { const k = this._config.key_style ?? this._settings().keyStyle; return ["flat", "raised"].includes(k) ? k : "skin"; },
 

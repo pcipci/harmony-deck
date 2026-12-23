@@ -72,21 +72,22 @@ def unreachable_fire_tvs(direct: Mapping[str, Any] | None, states: Mapping[str, 
 
 
 def collect_status(hass: Any) -> dict[str, Any]:
-    """Look at every Harmony config entry of this Home Assistant."""
-    from .const import HARMONY_DOMAIN
+    """Look at every hub of this Home Assistant ({hub id: status})."""
+    from .hubs import hubs as all_hubs
     from .public import public_names
     from .sources import hub_config_from_sources
 
     hubs: dict[str, dict[str, Any]] = {}
-    for entry in hass.config_entries.async_entries(HARMONY_DOMAIN):
+    for hub in all_hubs(hass):
+        entry = hub.entry
         try:
             config = hub_config_from_sources(hass, entry)
             if config is not None:
-                hubs[entry.entry_id] = summarize_hub(entry.title, config)
+                hubs[hub.hub_id] = summarize_hub(entry.title, config)
             else:
-                hubs[entry.entry_id] = summarize_names(entry.title, *public_names(hass, entry))
+                hubs[hub.hub_id] = summarize_names(entry.title, *public_names(hass, entry))
         except Exception as err:  # noqa: BLE001
-            hubs[entry.entry_id] = summarize_hub(entry.title, None, repr(err))
+            hubs[hub.hub_id] = summarize_hub(entry.title, None, repr(err))
     return summarize(hubs, collect_adb(hass))
 
 

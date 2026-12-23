@@ -1,6 +1,6 @@
 """The lock: switches off activities and the Fire TV of a hub while it is locked (works without an open card).
 
-One entry per Harmony hub, keyed by the config entry id of the hub (stable, unlike the entity id of its remote).
+One entry per hub, keyed by its hub id (hubs.py; stable, unlike the entity id of its remote).
 Settings, the release and the list of interventions are kept in their own store.
 """
 
@@ -12,12 +12,12 @@ import logging
 from typing import Any, Callable
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, HARMONY_DOMAIN
+from .const import DOMAIN
+from .hubs import hubs, remotes
 from .lockrules import (
     COOLDOWN_SECONDS,
     LAUNCHER,
@@ -46,14 +46,11 @@ CHECK_EVERY = timedelta(seconds=2)
 
 
 def lock_hubs(hass: HomeAssistant) -> dict[str, dict[str, str]]:
-    """{config entry id of the Harmony hub: {"remote": entity id of its remote, "title": name}} for every hub."""
-    registry = er.async_get(hass)
+    """{hub id (hubs.py): {"remote": entity id of its remote, "title": name}} for every hub with a remote."""
     out: dict[str, dict[str, str]] = {}
-    for entry in hass.config_entries.async_entries(HARMONY_DOMAIN):
-        for ent in er.async_entries_for_config_entry(registry, entry.entry_id):
-            if ent.domain == "remote":
-                out[entry.entry_id] = {"remote": ent.entity_id, "title": entry.title}
-                break
+    for hub in hubs(hass):
+        if found := remotes(hass, hub):
+            out[hub.hub_id] = {"remote": found[0].entity_id, "title": hub.title}
     return out
 
 

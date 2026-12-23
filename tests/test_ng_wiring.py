@@ -24,6 +24,7 @@ from custom_components.harmony_deck.diagnostics import async_get_config_entry_di
 from custom_components.harmony_deck.ng.cache import NgCache
 from custom_components.harmony_deck.ng.models import NgData, parse_activities, parse_inventory
 from custom_components.harmony_deck.ng_layer import ng_layer
+from custom_components.harmony_deck.hubs import hub_of
 from custom_components.harmony_deck.providers.ng import DATA_KEY
 from custom_components.harmony_deck.websocket import collect_hubs, load_confs
 
@@ -216,7 +217,7 @@ async def _ws(hass, hass_ws_client, token=None):
 
 
 def _status(hass, entry):
-    return ngwire.hub_view(hass, entry)["status"]
+    return ngwire.hub_view(hass, hub_of(hass, entry.entry_id))["status"]
 
 
 async def test_enrichment_fills_inputs_and_roles_user_wins(hass: HomeAssistant, hass_ws_client, tmp_path, monkeypatch):
@@ -279,12 +280,12 @@ async def test_mismatch_and_same_host(hass: HomeAssistant, tmp_path, monkeypatch
     _, (a, b), session, _ = await _setup(hass, tmp_path, monkeypatch, routes, hosts=(HOST_A, HOST_A))
     await ngwire.async_refresh(hass)
     assert _status(hass, a) == "same_host" and _status(hass, b) == "same_host"
-    assert ngwire.hub_view(hass, a)["same_host_as"] == ["Hub 1"] and session.calls == [], "same address: nobody is asked"
+    assert ngwire.hub_view(hass, hub_of(hass, a.entry_id))["same_host_as"] == ["Hub 1"] and session.calls == [], "same address: nobody is asked"
     # the second hub gets its own address; the first one has the data of another hub there
     hubsettings.async_set_hub(hass, b.entry_id, host=HOST_C)
     await ngwire.async_refresh(hass)
     assert _status(hass, a) == "mismatch" and ngwire.layer_data(hass, a.entry_id) is None
-    assert ngwire.hub_view(hass, a)["match"]["reason"] == "activities"
+    assert ngwire.hub_view(hass, hub_of(hass, a.entry_id))["match"]["reason"] == "activities"
     hubs, _ = collect_hubs(hass)
     assert hubs[REMOTE_A]["routingSource"] == "public" and hubs[REMOTE_A]["fixit"] == {}
     assert _status(hass, b) == "ok" and hubs[REMOTE_B]["routingSource"] == "ng"
@@ -293,7 +294,7 @@ async def test_mismatch_and_same_host(hass: HomeAssistant, tmp_path, monkeypatch
 async def test_needs_token_token_and_rejected(hass: HomeAssistant, tmp_path, monkeypatch):
     _, (entry,), session, _ = await _setup(hass, tmp_path, monkeypatch, ng_routes(HOST_A, login=True))
     await ngwire.async_refresh(hass)
-    view = ngwire.hub_view(hass, entry)
+    view = ngwire.hub_view(hass, hub_of(hass, entry.entry_id))
     assert view["status"] == "needs_token" and view["login_required"] is True and view["has_token"] is False
     assert url(HOST_A, "/api/inventory") not in session.urls(), "no data request without a token"
     hubsettings.async_set_hub(hass, entry.entry_id, token="pat_WRONG000")
@@ -312,7 +313,7 @@ async def test_stale_unreachable_and_original_hub(hass: HomeAssistant, tmp_path,
     _, (a, b), session, clock = await _setup(hass, tmp_path, monkeypatch, routes, hosts=(HOST_A, HOST_B))
     await ngwire.async_refresh(hass)
     assert _status(hass, a) == "ok"
-    view_b = ngwire.hub_view(hass, b)
+    view_b = ngwire.hub_view(hass, hub_of(hass, b.entry_id))
     assert view_b["status"] == "none" and view_b["kind"] == "original"       # port closed: an original hub
     health_b = session.urls().count(url(HOST_B, "/health"))
     # the NG hub goes away: after the cache time its old data stays in use, marked stale
@@ -321,7 +322,7 @@ async def test_stale_unreachable_and_original_hub(hass: HomeAssistant, tmp_path,
     session.routes = routes
     clock.now += 400
     await ngwire.async_refresh(hass)
-    view = ngwire.hub_view(hass, a)
+    view = ngwire.hub_view(hass, hub_of(hass, a.entry_id))
     assert view["status"] == "stale" and view["last_error"] == "timeout" and view["kind"] == "ng"
     assert collect_hubs(hass)[0][REMOTE_A]["fixit"]["Watch TV"]["TV"]["Input"] == "Hdmi1"
     # the original hub is not asked again before the detection interval

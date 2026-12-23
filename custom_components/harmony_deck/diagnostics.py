@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 
 from . import direct, ngwire
 from .const import DOMAIN
+from .hubs import hubs as all_hubs
 from .ng.inputs import activity_inputs, device_meta
 from .providers.ng import _store
 from .sources import registered_sources, source_skipped
@@ -19,22 +20,22 @@ TO_REDACT = {"host", "macs", "token"}
 
 
 def ng_section(hass: HomeAssistant, hubs: dict[str, Any]) -> dict[str, Any]:
-    """NG state per Harmony hub: status, kind, address (the user's own LAN host, kept as is), counts, cache age.
+    """NG state per hub: status, kind, address (the user's own LAN host, kept as is), counts, cache age.
 
     The token only as ``***`` or ``not set``. ``sources``: whether the registered hub sources (Harmony Deck Extras)
     are asked for this hub ("asked"), skipped because it is an NG hub ("source skipped: NG hub") or "none registered".
     """
     cache = _store(hass)["cache"]
     out: dict[str, Any] = {}
-    for entry in ngwire.harmony_entries(hass):
-        view = ngwire.hub_view(hass, entry)
+    for hub in all_hubs(hass):
+        view = ngwire.hub_view(hass, hub)
         has_token = view.pop("has_token")
         item: dict[str, Any] = {**view, "token": "***" if has_token else "not set"}
         if not registered_sources(hass):
             item["sources"] = "none registered"
         else:
-            item["sources"] = "source skipped: NG hub" if source_skipped(hass, entry) else "asked"
-        st = ngwire.state_of(hass, entry.entry_id)
+            item["sources"] = "source skipped: NG hub" if source_skipped(hass, hub.entry) else "asked"
+        st = ngwire.state_of(hass, hub.hub_id)
         if st is not None and st.data is not None:
             inputs = activity_inputs(st.data)
             item["counts"] = {
@@ -43,11 +44,11 @@ def ng_section(hass: HomeAssistant, hubs: dict[str, Any]) -> dict[str, Any]:
                 "activitiesWithInputs": sum(1 for found in inputs.values() if found),
                 "inputs": sum(len(found) for found in inputs.values()),
                 "deviceMeta": len(device_meta(st.data.devices)),
-                "enrichedRemotes": sum(1 for h in hubs.values() if h.get("routingSource") == "ng" and (h.get("meta") or {}).get("name") == entry.title),
+                "enrichedRemotes": sum(1 for h in hubs.values() if h.get("routingSource") == "ng" and (h.get("meta") or {}).get("name") == hub.title),
             }
         if view["host"]:
-            item["cache"] = cache.info(f"harmony:{entry.entry_id}@{view['host']}")
-        out[entry.entry_id] = item
+            item["cache"] = cache.info(f"{hub.origin}@{view['host']}")
+        out[hub.hub_id] = item
     return out
 
 

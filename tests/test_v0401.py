@@ -8,6 +8,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.harmony_deck.hubs import hub_of
 from custom_components.harmony_deck import direct, lock as L, ngwire, profiles as prof, traffic
 from custom_components.harmony_deck.const import SETTING_KEYS
 
@@ -200,12 +201,12 @@ async def test_hub_that_was_off_at_start_is_asked_again_soon(hass: HomeAssistant
     routes[url(HOST_A, "/health")] = asyncio.TimeoutError()
     _, (entry,), session, clock = await ng_setup(hass, tmp_path, monkeypatch, routes)
     await ngwire.async_refresh(hass)
-    view = ngwire.hub_view(hass, entry)
+    view = ngwire.hub_view(hass, hub_of(hass, entry.entry_id))
     assert view["status"] == "unreachable" and view["kind"] == "unknown"
     session.routes[url(HOST_A, "/health")] = (200, HEALTH_NG)
     clock.now += ngwire.RETRY_INTERVAL + 1
     await ngwire.async_refresh(hass)
-    assert ngwire.hub_view(hass, entry)["status"] == "ok"
+    assert ngwire.hub_view(hass, hub_of(hass, entry.entry_id))["status"] == "ok"
 
 
 # --- network devices --------------------------------------------------------------------------------------------------

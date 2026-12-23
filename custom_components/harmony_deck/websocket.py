@@ -8,15 +8,16 @@ import voluptuous as vol
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 
 from .actionsmodel import clean_actions
 from .irvolume import clean_config
 from .directdev import clean_config as clean_direct, clean_suggest
-from .const import DOMAIN, HARMONY_DOMAIN, SETTING_KEYS, SIGNAL_ACTIONS, SIGNAL_CHANGED
+from .const import DOMAIN, SETTING_KEYS, SIGNAL_ACTIONS, SIGNAL_CHANGED
 from . import profiles as prof, traffic
 from .hub import clean_routing, clean_setup_edit, combine_hub_info, hub_info, merge_conf_commands
+from .hubs import hubs as all_hubs, remotes
 from .lockws import lock_overview
 from .public import cached_commands, conf_key, load_confs, public_info
 from .sources import hub_config_with_source, registered_sources, source_skipped
@@ -95,7 +96,6 @@ def collect_hubs(
     only for hubs that are not Harmony NG hubs) > built-in NG layer (ng_layer.py, only when no registered source
     answered and the NG data of the hub matched; it is read from memory, see ngwire.py) > public data.
     """
-    registry = er.async_get(hass)
     if confs is None:
         confs = cached_commands(hass)
     stored = hass.data.get(DOMAIN, {}).get("settings") or {}
@@ -107,9 +107,9 @@ def collect_hubs(
     setup_edit = setup_edit if isinstance(setup_edit, dict) else {}
     hubs: dict[str, Any] = {}
     diag: dict[str, Any] = {"entries": 0, "readable": 0, "core": 0, "errors": [], "confFiles": len(confs or {}), "sources": registered_sources(hass), "sourcesSkipped": 0, "ng": 0}
-    for entry in hass.config_entries.async_entries(HARMONY_DOMAIN):
+    for hub in all_hubs(hass):
+        entry = hub.entry
         diag["entries"] += 1
-        remotes = [ent for ent in er.async_entries_for_config_entry(registry, entry.entry_id) if ent.domain == "remote"]
         source = None
         source_name = None
         if diag["sources"] and source_skipped(hass, entry):
@@ -124,9 +124,9 @@ def collect_hubs(
             source_name = None
         if source is not None:
             diag["core"] += 1
-        ng_data = ngwire.layer_data(hass, entry.entry_id) if source is None else None
+        ng_data = ngwire.layer_data(hass, hub.hub_id) if source is None else None
         readable = False
-        for ent in remotes:
+        for ent in remotes(hass, hub):
             try:
                 key = conf_key(hass, entry, ent.entity_id, confs, set(source["devices"]) if source else None)
                 src = {**source, "devices": merge_conf_commands(source["devices"], confs[key])} if source is not None and key else source

@@ -1,6 +1,6 @@
 """The built-in NG layer at run time: which Harmony hub is a Harmony NG hub, its data, its status.
 
-Per Harmony config entry (one hub) this keeps a small state in memory and refreshes it in the background:
+Per hub (hubs.py) this keeps a small state in memory and refreshes it in the background:
 
 1. the address: the host override of Harmony Deck's settings (``hubsettings``), else ``host`` of the Harmony entry;
 2. detection (``detect.probe``: ``/health``, then the sign-in check without a token) once, then at most every
@@ -29,7 +29,8 @@ import time
 from typing import Any
 
 from . import detect, hubsettings
-from .const import HARMONY_DOMAIN, SIGNAL_CHANGED
+from .const import SIGNAL_CHANGED
+from .hubs import HubRecord, hubs
 from .ng.client import DEFAULT_TIMEOUT, NgAuthError, NgClient, NgError, normalize_host
 from .ng.inputs import match_report
 from .ng.models import NgData
@@ -86,33 +87,29 @@ def _hub_names(hass: Any, entry: Any) -> tuple[list[str], list[str]]:
     return public_names(hass, entry)
 
 
-def harmony_entries(hass: Any) -> list[Any]:
-    return list(hass.config_entries.async_entries(HARMONY_DOMAIN))
-
-
 def _entry_host(entry: Any) -> str | None:
     host = (getattr(entry, "data", None) or {}).get("host")
     return host if isinstance(host, str) and host.strip() else None
 
 
-def effective_host(hass: Any, entry: Any, settings: dict[str, Any] | None = None) -> str | None:
-    settings = settings if settings is not None else hubsettings.hub_settings(hass, entry.entry_id)
-    return normalize_host(settings.get("host") or _entry_host(entry))
+def effective_host(hass: Any, hub: HubRecord, settings: dict[str, Any] | None = None) -> str | None:
+    settings = settings if settings is not None else hubsettings.hub_settings(hass, hub.hub_id)
+    return normalize_host(settings.get("host") or _entry_host(hub.entry))
 
 
-def _same_hosts(hass: Any, entries: list[Any]) -> dict[str, list[str]]:
-    """{entry id: titles of the other Harmony entries with the same address}."""
-    hosts = {e.entry_id: effective_host(hass, e) for e in entries}
+def _same_hosts(hass: Any, found: list[HubRecord]) -> dict[str, list[str]]:
+    """{hub id: titles of the other hubs with the same address}."""
+    hosts = {h.hub_id: effective_host(hass, h) for h in found}
     return {
-        e.entry_id: [o.title for o in entries if o.entry_id != e.entry_id and hosts[e.entry_id] and hosts[o.entry_id] == hosts[e.entry_id]]
-        for e in entries
+        h.hub_id: [o.title for o in found if o.hub_id != h.hub_id and hosts[h.hub_id] and hosts[o.hub_id] == hosts[h.hub_id]]
+        for h in found
     }
 
 
-async def _refresh_hub(hass: Any, entry: Any, same: list[str], session: Callable[[], Any], *, force: bool, timeout: float) -> None:
-    hub_id = entry.entry_id
+async def _refresh_hub(hass: Any, hub: HubRecord, same: list[str], session: Callable[[], Any], *, force: bool, timeout: float) -> None:
+    hub_id = hub.hub_id
     settings = hubsettings.hub_settings(hass, hub_id)
-    host = effective_host(hass, entry, settings)
+    host = effective_host(hass, hub, settings)
     states = _states(hass)
     st = states.get(hub_id)
     if st is None or st.host != host:
@@ -130,7 +127,7 @@ async def _refresh_hub(hass: Any, entry: Any, same: list[str], session: Callable
     now = _now()
     pause = RETRY_INTERVAL if st.kind == "unknown" and st.last_error in NO_ANSWER else DETECT_INTERVAL
     if force or st.detected_at is None or now - st.detected_at >= pause:
-        found = await detect.probe(NgClient(session(), host, None, timeout=timeout), (f"{HARMONY_DOMAIN}:{hub_id}",))
+        found = await detect.probe(NgClient(session(), host, None, timeout=timeout), (hub.origin,))
         st.detected_at = now
         if found.kind == "ng":
             st.kind, st.login_required, st.version, st.last_error = "ng", found.login_required, found.version, None
@@ -147,7 +144,7 @@ async def _refresh_hub(hass: Any, entry: Any, same: list[str], session: Callable
     if st.login_required and not token:
         st.status, st.data, st.last_error = "needs_token", None, None
         return
-    provider = ng_provider(hass, f"{HARMONY_DOMAIN}:{hub_id}", host, token, session=session())
+    provider = ng_provider(hass, hub.origin, host, token, session=session())
     if provider is None:
         st.status, st.data = "none", None
         return
@@ -160,7 +157,7 @@ async def _refresh_hub(hass: Any, entry: Any, same: list[str], session: Callable
         st.status, st.data, st.last_error = "unreachable", None, err.kind
         return
     cache = provider.cache.info(provider.key)
-    activities, devices = _hub_names(hass, entry)
+    activities, devices = _hub_names(hass, hub.entry)
     report = match_report(data, activities, devices or None)
     st.match = {"ok": report.ok, "reason": report.reason, "activityRatio": round(report.activity_ratio, 2)}
     if not report.ok:
@@ -175,20 +172,20 @@ async def async_refresh(
     hass: Any, *, only: str | None = None, force: bool = False, session: Any = None, timeout: float = DEFAULT_TIMEOUT
 ) -> None:
     """Refresh the NG state of every Harmony hub (or of ``only``), one hub after the other. Never raises."""
-    entries = harmony_entries(hass)
-    same = _same_hosts(hass, entries)
-    known = {e.entry_id for e in entries}
+    found = hubs(hass)
+    same = _same_hosts(hass, found)
+    known = {h.hub_id for h in found}
     for gone in [k for k in _states(hass) if k not in known]:
         _states(hass).pop(gone, None)
     get_session = (lambda: session) if session is not None else (lambda: _session(hass))
-    for entry in entries:
-        if only is not None and entry.entry_id != only:
+    for hub in found:
+        if only is not None and hub.hub_id != only:
             continue
         try:
-            await _refresh_hub(hass, entry, same.get(entry.entry_id, []), get_session, force=force, timeout=timeout)
+            await _refresh_hub(hass, hub, same.get(hub.hub_id, []), get_session, force=force, timeout=timeout)
         except Exception as err:  # noqa: BLE001 - NG must never break Harmony Deck
             _LOGGER.debug("NG refresh of a hub failed: %s", type(err).__name__)
-            st = _states(hass).setdefault(entry.entry_id, HubNgState())
+            st = _states(hass).setdefault(hub.hub_id, HubNgState())
             st.status, st.data, st.last_error = "unreachable", None, type(err).__name__
 
 
@@ -217,7 +214,7 @@ async def async_ensure_fresh(hass: Any, *, wait: float = DEFAULT_TIMEOUT) -> Non
         task = create(coro, "harmony_deck_ng_refresh") if create else asyncio.ensure_future(coro)
         store["task"] = task
     states = _states(hass)
-    if all(getattr(states.get(e.entry_id), "status", "pending") != "pending" for e in harmony_entries(hass)):
+    if all(getattr(states.get(h.hub_id), "status", "pending") != "pending" for h in hubs(hass)):
         wait = min(wait, QUICK_WAIT)
     try:
         await asyncio.wait_for(asyncio.shield(task), wait)
@@ -240,19 +237,19 @@ def layer_data(hass: Any, hub_id: str) -> NgData | None:
     return st.data if st is not None and st.status in USABLE else None
 
 
-def hub_view(hass: Any, entry: Any) -> dict[str, Any]:
+def hub_view(hass: Any, hub: HubRecord) -> dict[str, Any]:
     """What ``harmony_deck/ng_get`` and the diagnostics show of one hub: never the token."""
-    settings = hubsettings.hub_settings(hass, entry.entry_id)
-    st = state_of(hass, entry.entry_id) or HubNgState(host=effective_host(hass, entry, settings))
+    settings = hubsettings.hub_settings(hass, hub.hub_id)
+    st = state_of(hass, hub.hub_id) or HubNgState(host=effective_host(hass, hub, settings))
     if not settings["enabled"]:
         status = "disabled"
     else:
         status = st.status
     return {
-        "entry_id": entry.entry_id,
-        "title": entry.title,
+        "entry_id": hub.hub_id,
+        "title": hub.title,
         "kind": st.kind,
-        "host": st.host or effective_host(hass, entry, settings),
+        "host": st.host or effective_host(hass, hub, settings),
         **hubsettings.public_view(settings),
         "login_required": st.login_required,
         "version": st.version,

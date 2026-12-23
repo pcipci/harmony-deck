@@ -17,6 +17,7 @@ from .const import DOMAIN
 from . import profiles as prof
 from .fireapps import FireApps
 from .hub import device_commands
+from .hubs import hub_of
 from .lock import LockManager, lock_hubs
 from .lockent import lock_entity_ids
 from .lockrules import MODES
@@ -64,9 +65,10 @@ def _app_names(direct: Any) -> dict[str, str]:
 
 def _power_devices(hass: HomeAssistant, hub_id: str) -> list[str]:
     """Devices of the hub that have their own PowerOff command (hub source if registered, else the conf file)."""
-    entry = hass.config_entries.async_get_entry(hub_id)
-    if entry is None:
+    hub = hub_of(hass, hub_id)
+    if hub is None:
         return []
+    entry = hub.entry
     try:
         config = hub_config_from_sources(hass, entry)
         if config is not None:

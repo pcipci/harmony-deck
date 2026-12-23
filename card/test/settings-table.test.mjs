@@ -2,7 +2,7 @@
 // every value, a place in the settings pages, and no second list of the values anywhere in the sources.
 import assert from "node:assert";
 import { readdirSync, readFileSync } from "node:fs";
-import { SETTINGS, settingControl, settingDefault, settingValue, skinOf } from "../src/shared/settings-table.js";
+import { SETTINGS, YAML_NAMES, settingControl, settingDefault, settingValue, skinOf } from "../src/shared/settings-table.js";
 import { LOOK_OPTIONS, lookClasses } from "../src/shared/look-options.js";
 import { FIT_MODES, FIT_MINS, PLATZ_DEFAULTS } from "../src/shared/fit.js";
 import { SETTINGS_MAP } from "../src/deck/settings-nav.js";
@@ -30,7 +30,7 @@ assert.deepEqual(JSON.parse(platz), PLATZ_DEFAULTS);
 assert.equal(Number(py("values.py").match(/^DEFAULT_VOLUME_CAP\b.*= (\d+)/m)[1]), settingDefault("volumeCap"));
 
 // --- the table itself: names used once, texts for every row and every value in every language
-const yaml = Object.values(SETTINGS).map((o) => o.yaml).filter(Boolean);
+const yaml = YAML_NAMES;
 assert.equal(new Set(yaml).size, yaml.length);
 const controls = Object.keys(SETTINGS).map(settingControl);
 assert.equal(new Set(controls).size, controls.length);
@@ -77,6 +77,30 @@ for (const [name, key] of Object.entries(GETTERS)) {
 assert.equal(lookClasses({}, {}), "gl-c ga-violet gp-blue gb-dark pp-a pb-c pf-light");
 assert.equal(lookClasses(undefined, null), lookClasses({}, {}));
 assert.equal(lookClasses({ glass_accent: "pink" }, { glassAccent: "cyan", glassPress: "warm", pebblePaint: "off" }), "gl-c ga-pink gp-warm gb-dark pp-off pb-c pf-light");
+
+// --- the card dialog: every option that the YAML can fix is listed with a name, and given back on a tap
+globalThis.HTMLElement = globalThis.HTMLElement || class {};
+const { HarmonyDeckCardEditor } = await import("../src/config-editor/editor.js");
+assert.deepEqual(HarmonyDeckCardEditor.FIXABLE, [...yaml, "profile"]);
+{
+  const e = Object.create(HarmonyDeckCardEditor.prototype);
+  const buttons = [];
+  const sent = [];
+  const t = JSON.parse(py("frontend/translations/en.json"));
+  e._txt = t;
+  e._config = { type: "x", columns: 4, ...Object.fromEntries(HarmonyDeckCardEditor.FIXABLE.map((k) => [k, "v"])) };
+  e._fixed = { innerHTML: "", querySelectorAll() { return [...this.innerHTML.matchAll(/data-release="([^"]+)"/g)].map((m) => { const b = { dataset: { release: m[1] }, addEventListener(_, fn) { this.click = fn; } }; buttons.push(b); return b; }); } };
+  e._setConfig = (c) => sent.push(c);
+  e._renderFixed(t.cardEditor.labels);
+  for (const k of HarmonyDeckCardEditor.FIXABLE) {
+    assert.notEqual(e._fixedLabel(k, t.cardEditor.labels), k, `${k} has no name`);
+    buttons.find((b) => b.dataset.release === k).click();
+    assert.ok(!(k in sent.at(-1)) && Object.keys(sent.at(-1)).length === Object.keys(e._config).length - 1, k);
+  }
+  assert.ok(e._fixed.innerHTML.includes(`${t.skins.pebble}: ${t.pebbleBg}`), "options of one skin name the skin");
+  buttons.find((b) => b.dataset.release === "*").click();
+  assert.deepEqual(sent.at(-1), { type: "x", columns: 4 });
+}
 
 // --- the YAML names are read through the table only
 const src = new URL("../src/", import.meta.url);

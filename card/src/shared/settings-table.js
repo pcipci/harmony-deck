@@ -54,6 +54,9 @@ export const SETTINGS = {
   trafficLog: { label: "trafficLog", tip: "trafficLog" },
 };
 
+/** Names of the settings that the card YAML can fix. */
+export const YAML_NAMES = Object.values(SETTINGS).map((o) => o.yaml).filter(Boolean);
+
 /** Default of one setting. */
 export const settingDefault = (key) => { const { def, values } = SETTINGS[key]; return def ?? (values ? values[0] : false); };
 

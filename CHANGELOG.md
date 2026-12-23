@@ -16,6 +16,7 @@
 - **Harmony NG hubs:** the card no longer waits for a slow hub when data is already known, and a hub that was off when Home Assistant started is found soon after it comes back.
 - **Keys and typing:** holding a key on a slow hub no longer piles up commands, typing is not interrupted by a redraw, and the volume slider sends only the newest value.
 - **Security card:** uses the chosen accent and press colour of the Glass skin; room tabs wrap instead of being cut off.
+- **Options fixed in the card YAML:** the settings show every one of them as locked (also those of the Pebble skin, the palette, "jump to the running activity", "remember the view" and "background fills the view"), and the card dialog of Home Assistant can hand each of them back to the integration.
 - **Pebble:** even height of the status row, power row and knob as a stone, readable names, text stays inside its stones.
 - **Narrow cards:** windows shrink to the width of the card, network devices use two lines, long names and tile icons keep their place, the text of the slim bar is centred. The red, green, yellow and blue keys are recognisable in all skins, and the room menu of the Radio skin is readable.
 

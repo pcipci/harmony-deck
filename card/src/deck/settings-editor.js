@@ -279,19 +279,17 @@ export const settingsEditorMixin = {
   // Settings that the card YAML sets explicitly win over the editor; show them as locked so a change does not seem to do nothing.
   _applyLocks(root) {
     const t = this._t();
-    const keys = {
-      "select[data-skin], select[data-palette]": "skin", "[data-tilestyle]": "tile_style", '[data-setting="colorIcons"]': "colored_icons", '[data-setting="helpNames"]': "help_names",
-      '[data-setting="keyboardControl"]': "keyboard_control", '[data-setting="vibrate"]': "vibrate", '[data-setting="collapseHeader"]': "collapse_header", '[data-setting="holdSwitch"]': "hold_switch", "[data-layout]": "layout", "[data-activestyle]": "active_style",
-      "[data-keystyle]": "key_style", "[data-labels]": "labels", '[data-setting="noBlur"]': "no_blur", "[data-glow]": "glow", "[data-glasslook]": "glass_look", "[data-glassbg]": "glass_bg", "[data-glassac]": "glass_act_colors", "[data-glassacc]": "glass_accent", "[data-glasspress]": "glass_press",
-    };
     const locked = new Map();
-    Object.entries(keys).forEach(([sel, key]) => {
-      const el = root.querySelector(sel);
-      if (!el || this._config[key] === undefined) return;
-      el.disabled = true;
-      const sec = el.closest(".esec");
-      const lab = el.closest(".erow")?.querySelector(":scope > span");
-      if (lab) lab.insertAdjacentHTML("beforeend", `<ha-icon class="lockyaml" icon="mdi:lock-outline" title="${esc(fmtText(t.yamlLock, [key, this._config[key]]))}"></ha-icon>`);
+    Object.entries(SETTINGS).forEach(([setting, { yaml: key }]) => {
+      if (!key || this._config[key] === undefined) return;
+      // A fixed skin also decides about the palette and "only this room".
+      const els = root.querySelectorAll(setting === "skin" ? `${settingControl(setting)}, select[data-palette], input[data-roomonly]` : settingControl(setting));
+      els.forEach((el) => {
+        el.disabled = true;
+        const lab = el.closest(".erow")?.querySelector(":scope > span");
+        if (lab) lab.insertAdjacentHTML("beforeend", `<ha-icon class="lockyaml" icon="mdi:lock-outline" title="${esc(fmtText(t.yamlLock, [key, this._config[key]]))}"></ha-icon>`);
+      });
+      const sec = els[0]?.closest(".esec:not(.adv)");
       if (sec) locked.set(sec, [...(locked.get(sec) || []), `${key}: ${this._config[key]}`]);
     });
     // The hint goes only into the section (tab) that has locked options.

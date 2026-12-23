@@ -3,6 +3,7 @@
 import { esc } from "../shared/util.js";
 import { loadText } from "../shared/i18n.js";
 import { skinOrder } from "../shared/skins.js";
+import { SETTINGS, YAML_NAMES } from "../shared/settings-table.js";
 
 export class HarmonyDeckCardEditor extends HTMLElement {
   setConfig(config) { this._config = config; this._render(); }
@@ -45,8 +46,15 @@ export class HarmonyDeckCardEditor extends HTMLElement {
     ];
   }
 
-  // Settings that the editor of this card can fix in the card YAML (value present) or hand back to the integration (key removed).
-  static get FIXABLE() { return ["skin", "tile_style", "colored_icons", "help_names", "keyboard_control", "vibrate", "collapse_header", "key_style", "glow", "profile"]; }
+  // Everything the card YAML can fix (value present) and this dialog can hand back to the integration (key removed).
+  static get FIXABLE() { return [...YAML_NAMES, "profile"]; }
+
+  // Name of a fixed option: the label of the form above, else the text of its row in the settings (options of one skin name the skin).
+  _fixedLabel(name, labels) {
+    const o = Object.values(SETTINGS).find((x) => x.yaml === name);
+    const text = labels[name] || this._txt[o?.label] || name;
+    return o?.skin ? `${this._txt.skins?.[o.skin] || o.skin}: ${text}` : text;
+  }
 
   async _loadProfiles() {
     if (this._profLoaded || !this._hass) return;
@@ -81,7 +89,7 @@ export class HarmonyDeckCardEditor extends HTMLElement {
     const t = this._txt.cardEditor;
     const set = HarmonyDeckCardEditor.FIXABLE.filter((k) => this._config[k] !== undefined);
     const btn = "flex:none;border:1px solid var(--divider-color);background:none;color:var(--primary-color);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer";
-    const rows = set.map((k) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(labels[k] || k)}</b> <code>${esc(k)}: ${esc(this._config[k])}</code></span><button type="button" data-release="${k}" style="${btn}">${esc(t.release)}</button></div>`).join("");
+    const rows = set.map((k) => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${esc(this._fixedLabel(k, labels))}</b> <code>${esc(k)}: ${esc(this._config[k])}</code></span><button type="button" data-release="${k}" style="${btn}">${esc(t.release)}</button></div>`).join("");
     this._fixed.innerHTML = `<div style="font-weight:500;margin-bottom:4px">${esc(t.title)}</div><div style="font-size:12px;color:var(--secondary-text-color);margin-bottom:6px">${esc(set.length ? t.intro : t.none)}</div>${rows}${set.length > 1 ? `<button type="button" data-release="*" style="${btn}">${esc(t.all)}</button>` : ""}<div style="font-size:12px;color:var(--secondary-text-color);margin-top:8px">${esc(t.yamlMode)}</div>`;
     this._fixed.querySelectorAll("[data-release]").forEach((b) => b.addEventListener("click", () => {
       const config = { ...this._config };

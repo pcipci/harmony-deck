@@ -121,6 +121,8 @@ def _result(hass: HomeAssistant, connection: websocket_api.ActiveConnection) -> 
         "skin": settings.get("skin"),
         "roomSkins": settings.get("roomSkins") or {},
         "glassLook": settings.get("glassLook"),
+        "glassAccent": settings.get("glassAccent"),
+        "glassPress": settings.get("glassPress"),
         "glassBg": settings.get("glassBg"),
         "pebblePaint": settings.get("pebblePaint"),
         "pebbleBg": settings.get("pebbleBg"),

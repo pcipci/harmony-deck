@@ -5,6 +5,7 @@ export const securityStyle = `<style>
   .sechead { display: flex; align-items: center; gap: 10px; font-size: 1.05em; } .sechead ha-icon { color: var(--hr-accent); --mdc-icon-size: 24px; flex: none; }
   .sechead span { color: var(--hr-muted); font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sec section { gap: 12px; }
+  .sec .hubtabs { flex-wrap: wrap; overflow: visible; } .sec .hubtabs button { flex: 0 1 auto; max-width: 100%; min-width: 0; } .sec .hubtabs .ico { flex: none; } .sec .hubtabs .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sec .esec { background: var(--hr-tile-bg); }
   .sec details.esec > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; } .sec details.esec > summary::-webkit-details-marker { display: none; }
   .sec details.esec > summary::after { content: "▾"; margin-left: auto; color: var(--hr-muted); } .sec details.esec:not([open]) > summary::after { content: "▸"; }

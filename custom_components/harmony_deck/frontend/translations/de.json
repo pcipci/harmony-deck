@@ -1069,7 +1069,6 @@
   "ddOn": "an",
   "ddOff": "aus",
   "ddUnknown": "unbekannt",
-  "ddVolume": "Lautstärke {0} %",
   "ddVolDirect": "Lautstärke direkt setzen statt per IR",
   "ddVolDirectHint": "Der Schritt „Lautstärke (IR)“ setzt dann den Wert am Gerät, statt erst herunter und dann hochzuzählen.",
   "devHint": "Es erscheinen nur Geräte, die unter Einstellungen → Räume und Geräte → Raum → Netzwerkgeräte verbunden sind.",

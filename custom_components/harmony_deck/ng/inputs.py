@@ -66,12 +66,6 @@ def activity_inputs(data: NgData) -> dict[str, dict[str, str]]:
     }
 
 
-def activity_members(data: NgData) -> dict[str, list[str]]:
-    """{activity name: [device name]} (device ids without a device in the inventory keep their id)."""
-    names = data.device_names()
-    return {act.name: [names.get(dev, dev) for dev in members_of_activity(act)] for act in data.activities.activities}
-
-
 # --- does the data belong to this hub? -------------------------------------------------------------------------------
 
 def _norm(name: str) -> str:

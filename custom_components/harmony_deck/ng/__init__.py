@@ -17,12 +17,12 @@ from .client import (
     Secret,
     normalize_host,
 )
-from .inputs import activity_inputs, activity_members, data_matches, input_of_command, inputs_of_activity, match_report
+from .inputs import activity_inputs, data_matches, input_of_command, inputs_of_activity, match_report
 from .models import NgActivities, NgActivity, NgData, NgDevice, NgHealth, NgStep
 
 __all__ = [
     "NG_PORT", "NgActivities", "NgActivity", "NgAuthError", "NgCache", "NgClient", "NgConnectionError", "NgData",
     "NgDevice", "NgError", "NgHealth", "NgRefusedError", "NgResponseError", "NgStep", "NgTimeoutError", "Secret",
-    "activity_inputs", "activity_members", "data_matches", "input_of_command", "inputs_of_activity", "match_report",
+    "activity_inputs", "data_matches", "input_of_command", "inputs_of_activity", "match_report",
     "normalize_host",
 ]

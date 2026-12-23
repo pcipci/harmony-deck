@@ -210,11 +210,6 @@ def tv_devices(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     return out
 
 
-def picture_devices(hass: HomeAssistant, entry: ConfigEntry | None = None) -> dict[str, dict[str, Any]]:
-    """Linked players with the TV picture switched on: entity -> their technical values."""
-    return {e: o for e, o in tv_devices(hass).items() if o["picture"]}
-
-
 class ScreenManager:
     """Keeps one feed per player with the picture on, and the entities of every linked TV on its network device."""
 

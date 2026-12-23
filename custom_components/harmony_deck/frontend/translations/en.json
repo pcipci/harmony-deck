@@ -1069,7 +1069,6 @@
   "ddOn": "on",
   "ddOff": "off",
   "ddUnknown": "unknown",
-  "ddVolume": "volume {0} %",
   "ddVolDirect": "Set volume directly instead of via IR",
   "ddVolDirectHint": "The step \"Volume (IR)\" then sets the value on the device instead of counting down first and then up.",
   "devHint": "Only devices linked under Settings → Rooms and devices → room → Network devices appear here.",

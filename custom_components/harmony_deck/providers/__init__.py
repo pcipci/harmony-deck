@@ -5,7 +5,7 @@ HubInfo, Capabilities, HubProvider`` works as before.
 
 * ``base``    – the shared types;
 * ``harmony`` – Logitech Harmony through the Harmony integration (the provider in use);
-* ``ng``      – enrichment data read from a Harmony NG hub over its REST API (used by the built-in NG layer, ``ngwire.py``).
+* ``ng``      – data read from a Harmony NG hub over its REST API (used by the built-in NG layer, ``ngwire.py``).
 """
 
 from __future__ import annotations

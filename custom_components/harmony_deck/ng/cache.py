@@ -98,11 +98,6 @@ class NgCache(Generic[T]):
         finally:
             entry.task = None
 
-    def peek(self, key: str) -> T | None:
-        """The cached value without a request (None if there is none)."""
-        entry = self._entries.get(key)
-        return entry.value if entry and entry.has_value else None
-
     def invalidate(self, key: str | None = None) -> None:
         """Forget one key (or all); a running request finishes but its result is not kept."""
         for k in [key] if key is not None else list(self._entries):

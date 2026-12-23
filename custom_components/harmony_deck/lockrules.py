@@ -139,10 +139,6 @@ def is_effective(mode: Any, schedule: Iterable[dict[str, Any]], released_until: 
     return mode == MODE_SCHEDULE and in_schedule(schedule, local)
 
 
-def clean_mode(value: Any, default: str = MODE_OFF) -> str:
-    return value if value in MODES else default
-
-
 def clean_names(raw: Any) -> list[str]:
     """List of distinct non-empty strings (activity names or package names), order kept."""
     out: list[str] = []

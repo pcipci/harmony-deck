@@ -242,7 +242,7 @@ export const styleMixin = {
       .hubtabs button.off { opacity: 0.45; }
       .stripcap { display: none; }
       :host { --hr-fire: #ff9900; }
-      ha-card[data-skin="pebble"], ha-card[data-skin="classic"] { --hr-fire: #19b6c9; }
+      ha-card[data-skin="pebble"] { --hr-fire: #19b6c9; }
       .fdot { position: absolute; right: -5px; bottom: -5px; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); color: var(--hr-fire); box-shadow: 0 0 0 1px var(--hr-card-bg, var(--card-background-color, #1e2126)); }
       .fdot ha-icon { --mdc-icon-size: 12px; width: 12px; height: 12px; filter: drop-shadow(0 0 3px var(--hr-fire)); }
       .fdot.f-unknown { color: var(--hr-muted); opacity: .75; } .fdot.f-unknown ha-icon { filter: none; }

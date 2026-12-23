@@ -122,14 +122,6 @@ export const helpMixin = {
     this._rerender();
   },
 
-  // The activity a device belongs to right now (running Harmony activity, else the Fire TV activity while the Fire TV is on), or null.
-  _runningActOf(h, dev) {
-    const cur = h.current && h.current !== "PowerOff" ? h.current : null;
-    const f = this._fireInfo(h.id);
-    const act = cur || (f && (f.mode === "on" || f.mode === "playing") ? this._fireActivity(h) : null);
-    return act && this._setupOf(h, act).some((it) => it.device === dev) ? act : null;
-  },
-
   // Events of the help box and of hold-to-switch-off.
   _bindHelp(root) {
     root.querySelectorAll("[data-gotodev]").forEach((b) => b.addEventListener("click", () => this._gotoDevice(b.dataset.hub, b.dataset.gotodev)));

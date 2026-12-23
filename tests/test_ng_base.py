@@ -27,7 +27,6 @@ from custom_components.harmony_deck.ng import (
     NgTimeoutError,
     Secret,
     activity_inputs,
-    activity_members,
     data_matches,
     input_of_command,
     inputs_of_activity,
@@ -36,7 +35,7 @@ from custom_components.harmony_deck.ng import (
 )
 from custom_components.harmony_deck.ng.models import NgData, parse_activities, parse_health, parse_inventory
 from custom_components.harmony_deck.providers import Capabilities, HarmonyProvider, HubInfo, HubProvider
-from custom_components.harmony_deck.providers.ng import NgProvider, async_ng_enrichment, build_enrichment
+from custom_components.harmony_deck.providers.ng import NgProvider, ng_provider
 
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "harmony_deck"
 
@@ -215,7 +214,6 @@ def test_inputs_per_activity_skip_delays_and_other_commands():
     assert inputs_of_activity(game) == {"1": "Hdmi2"}                   # PowerToggle is no input
     assert inputs_of_activity(music) == {}
     assert activity_inputs(data) == {"Watch TV": {"TV": "Hdmi1", "Receiver": "Sat"}, "Play Game": {"TV": "Hdmi2"}, "Listen Music": {}}
-    assert activity_members(data) == {"Watch TV": ["TV", "Receiver"], "Play Game": ["TV", "Console"], "Listen Music": ["Receiver"]}
 
 
 def test_last_input_wins_and_unknown_device_keeps_id():
@@ -228,7 +226,6 @@ def test_last_input_wins_and_unknown_device_keeps_id():
     ]}]}
     data = NgData(parse_activities(raw), ())
     assert activity_inputs(data) == {"X": {"50": "Hdmi4"}}
-    assert activity_members(data) == {"X": ["50"]}
 
 
 # --- data check ------------------------------------------------------------------------------------------------------
@@ -351,9 +348,9 @@ async def test_cache_ttl_and_min_interval():
     assert await cache.get("hub", fetch) == 2
     assert await cache.get("hub", fetch, force=True) == 3
     assert await cache.get("other", fetch) == 4                # keys are independent
-    assert cache.peek("hub") == 3 and cache.peek("none") is None
+    assert await cache.get("hub", fetch) == 3
     cache.invalidate("hub")
-    assert cache.peek("hub") is None and await cache.get("hub", fetch) == 5
+    assert await cache.get("hub", fetch) == 5
 
 
 async def test_cache_single_flight():
@@ -425,7 +422,7 @@ async def test_cache_rejected_sign_in_is_never_hidden_by_old_data():
     for _ in range(2):          # the request itself and the remembered error
         with pytest.raises(NgAuthError):
             await cache.get("hub", fetch)
-    assert cache.peek("hub") is None
+    assert not cache.info("hub")["cached"], "a value the hub refused is not kept"
 
 
 async def test_cache_error_without_value_is_raised_and_not_retried_at_once():
@@ -542,47 +539,34 @@ def test_providers_package_keeps_the_old_imports():
 def test_ng_provider_is_wired_only_through_the_ng_modules():
     # step 2 wired the NG layer: only these modules use NG directly (was: detect.py and providers/ng.py only)
     users = [p.relative_to(PACKAGE).as_posix() for p in PACKAGE.rglob("*.py") if "__pycache__" not in p.parts
-             and re.search(r"async_ng_enrichment|NgProvider|async_detect|from \.ng\b|from \.\.ng\b|from \.detect\b", p.read_text(encoding="utf-8"))]
+             and re.search(r"ng_provider|NgProvider|async_detect|from \.ng\b|from \.\.ng\b|from \.detect\b", p.read_text(encoding="utf-8"))]
     assert sorted(users) == ["detect.py", "diagnostics.py", "hubsettings.py", "ng_layer.py", "ngwire.py", "ngws.py", "providers/ng.py"]
 
 
-async def test_ng_provider_enrichment_and_cache():
+async def test_ng_provider_reads_once_and_caches():
     session = FakeSession(ng_hub(HOST_A, login=True))
     provider = NgProvider(NgClient(session, HOST_A, TOKEN), cache=NgCache(clock=Clock()))
-    result = await provider.async_enrichment(HUB_A_ACTIVITIES, HUB_A_DEVICES)
-    assert result["status"] == "ok" and result["current"] == "Watch TV" and result["stale"] is False
-    assert result["inputs"] == {"Watch TV": {"TV": "Hdmi1", "Receiver": "Sat"}, "Play Game": {"TV": "Hdmi2"}}
-    assert result["members"]["Play Game"] == ["TV", "Console"]
-    assert result["deviceMeta"] == {"TV": {"manufacturer": "ExampleCo", "model": "T-1", "type": "Television"},
-                                    "Receiver": {"manufacturer": "ExampleCo", "type": "AudioVideoReceiver"}}
-    assert result["match"] == {"ok": True, "reason": "ok", "activityRatio": 1.0}
-    await provider.async_enrichment(HUB_A_ACTIVITIES)
+    data = await provider.async_data()
+    assert data == _data(ACTIVITIES_A, INVENTORY_A) and match_report(data, HUB_A_ACTIVITIES, HUB_A_DEVICES).ok
+    assert await provider.async_data() is data
     assert len(session.calls) == 2, "second call from the cache (activities + inventory once)"
-    assert HOST_A not in json.dumps(result) and TOKEN not in json.dumps(result)
 
 
-async def test_ng_enrichment_swapped_hosts_and_errors():
+async def test_ng_provider_is_kept_per_hub_and_replaced_with_the_token():
     hass = SimpleNamespace(data={})
     session = FakeSession({**ng_hub(HOST_A), **ng_hub(HOST_B, ACTIVITIES_B, INVENTORY_B, login=True)})
-    # hub A was given the address of hub B: its data must be refused
-    swapped = await async_ng_enrichment(hass, "harmony:a", HOST_B, TOKEN, hub_activities=HUB_A_ACTIVITIES, session=session)
-    assert swapped["status"] == "mismatch" and swapped["inputs"] == {} and swapped["match"]["reason"] == "activities"
-    ok = await async_ng_enrichment(hass, "harmony:a", HOST_A, None, hub_activities=HUB_A_ACTIVITIES, session=session)
-    assert ok["status"] == "ok" and ok["inputs"]["Watch TV"] == {"TV": "Hdmi1", "Receiver": "Sat"}
-    missing = await async_ng_enrichment(hass, "harmony:b", HOST_B, None, session=session)
-    assert missing["status"] == "token_missing"
-    rejected = await async_ng_enrichment(hass, "harmony:b2", HOST_B, "pat_WRONG000", session=session)
-    assert rejected["status"] == "token_rejected"
-    fixed = await async_ng_enrichment(hass, "harmony:b", HOST_B, TOKEN, session=session)      # new token: new provider
-    assert fixed["status"] == "ok" and fixed["inputs"] == {"Movie Night": {"Projector": "Hdmi3"}} and fixed["match"] is None
-    assert (await async_ng_enrichment(hass, "x", "http://192.0.2.10", TOKEN, session=session))["status"] == "invalid_host"
-    down = await async_ng_enrichment(hass, "harmony:c", "192.0.2.77", None, session=session)
-    assert down["status"] == "unreachable"
-
-
-def test_build_enrichment_without_check():
-    result = build_enrichment(_data(ACTIVITIES_B, INVENTORY_B), stale=True)
-    assert result["status"] == "ok" and result["stale"] is True and result["current"] is None
+    # hub A was given the address of hub B: its data does not belong to hub A
+    swapped = await ng_provider(hass, "harmony:a", HOST_B, TOKEN, session=session).async_data()
+    assert match_report(swapped, HUB_A_ACTIVITIES).reason == "activities"
+    for token in (None, "pat_WRONG000"):
+        with pytest.raises(NgAuthError):
+            await ng_provider(hass, "harmony:b", HOST_B, token, session=session).async_data()
+    fixed = ng_provider(hass, "harmony:b", HOST_B, TOKEN, session=session)      # new token: new provider, no old error
+    assert await fixed.async_data() == _data(ACTIVITIES_B, INVENTORY_B)
+    assert ng_provider(hass, "harmony:b", HOST_B, TOKEN, session=session) is fixed
+    assert ng_provider(hass, "x", "http://192.0.2.10", TOKEN, session=session) is None
+    with pytest.raises(NgConnectionError):
+        await ng_provider(hass, "harmony:c", "192.0.2.77", None, session=session).async_data()
 
 
 # --- the token never leaks -------------------------------------------------------------------------------------------
@@ -634,23 +618,21 @@ async def test_token_never_appears_in_logs_repr_or_errors(caplog):
 
     await client.activities()
     provider = NgProvider(client, cache=NgCache(clock=Clock()))
-    texts += [repr(provider), json.dumps(provider.diagnostics()), json.dumps(await provider.async_enrichment(HUB_A_ACTIVITIES))]
+    texts += [repr(provider), json.dumps(provider.diagnostics()), repr(await provider.async_data())]
 
     errors = []
     bad = NgClient(session, HOST_B, TOKEN)
-    for call in (bad.activities, bad.inventory, NgClient(session, HOST_A, "pat_OTHER").activities):
+    for call in (bad.activities, bad.inventory, NgProvider(bad, cache=NgCache(clock=Clock())).async_data, NgClient(session, HOST_A, "pat_OTHER").activities):
         with pytest.raises(Exception) as info:
             await call()
         errors.append(info.value)
     for err in errors:
         assert err.__cause__ is None and err.__context__ is None, "no aiohttp error (with headers) is chained"
         texts += [str(err), repr(err), repr(err.args), "".join(traceback.format_exception(err))]
-    bad_provider = NgProvider(bad, cache=NgCache(clock=Clock()))
-    texts.append(json.dumps(await bad_provider.async_enrichment()))
     texts.append(json.dumps(await detect.probe(bad, ("manual",)), default=repr))
 
     hass = SimpleNamespace(data={})
-    texts.append(json.dumps(await async_ng_enrichment(hass, "harmony:a", HOST_A, TOKEN, session=session)))
+    texts.append(repr(await ng_provider(hass, "harmony:a", HOST_A, TOKEN, session=session).async_data()))
     texts.append(repr(hass.data))
 
     texts += [r.getMessage() for r in caplog.records] + [r.exc_text or "" for r in caplog.records] + [caplog.text]

@@ -63,12 +63,6 @@ export const directEditorMixin = {
     return this._ddSuggestSave({ never: cur });
   },
 
-  _ddStateText(st, t) {
-    if (!st) return "";
-    const on = st.on === true ? t.ddOn : st.on === false ? t.ddOff : t.ddUnknown;
-    return [on, st.volume != null ? fmtText(t.ddVolume, [String(st.volume)]) : "", st.source || "", st.app || ""].filter(Boolean).join(" · ");
-  },
-
   // Room of a player (area of the entity or of its device) and, for LG, the kind of TV; empty parts are left out.
   _ddWhere(id) {
     const h = this._hass;

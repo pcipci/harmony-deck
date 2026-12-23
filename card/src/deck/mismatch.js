@@ -36,7 +36,7 @@ export const mismatchMixin = {
       if (res?.recheck > 0) { clearTimeout(this._mmGrace?.[id]); (this._mmGrace ||= {})[id] = setTimeout(() => this._mmLoad([id]), res.recheck * 1000 + 500); }
     }
     for (const id of Object.keys(next)) if (!this._mmHubs().includes(id)) delete next[id];
-    if (JSON.stringify(next) !== JSON.stringify(this._mm || {})) { this._mm = next; this._key = ""; this.hass = this._hass; }
+    if (JSON.stringify(next) !== JSON.stringify(this._mm || {})) { this._mm = next; this._redraw(); }
   },
 
   // One target/actual difference as a hint row with its fix (shown in the gear window since 0.16).

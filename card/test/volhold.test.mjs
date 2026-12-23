@@ -2,8 +2,9 @@
 // time the integration gave is over), then it follows the TV again.
 import assert from "node:assert/strict";
 import { volSliderMixin } from "../src/deck/volslider.js";
+import { redrawMixin } from "../src/deck/redraw.js";
 
-const card = Object.create(volSliderMixin);
+const card = Object.create({ ...redrawMixin, ...volSliderMixin });
 let level = 0.5;
 let redraws = 0;
 Object.assign(card, {

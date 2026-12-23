@@ -368,8 +368,7 @@ export const settingsEditorMixin = {
     }
     // Leaving or entering a mode: no device page of the network devices stays open (it starts at its overview).
     if (act !== "cancel" && act !== "cancelno") { this._ddPage = null; this._iconOpen = null; }
-    this._key = "";
-    this.hass = this._hass;
+    this._redraw();
   },
 
   // Moves inside the settings: a new page, then back to the top of the card when its head scrolled out of sight. Nothing is saved or discarded here.

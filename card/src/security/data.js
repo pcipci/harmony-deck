@@ -11,9 +11,8 @@ export const securityDataMixin = {
       this._data = { hubs: {}, packages: {}, available: false, admin: false };
     }
     this._loading = false;
-    this._key = "";
     this._watched = this._watchKey();
-    this._render();
+    this._redraw();
     if (this._again) { this._again = false; this._load(); }
   },
 
@@ -25,14 +24,13 @@ export const securityDataMixin = {
     } catch (e) {
       this._error = e?.message || e?.code || "error";
     }
-    this._key = "";
     this._watched = this._watchKey();
-    this._render();
+    this._redraw();
   },
 
   async _test(hub) {
     try { this._testRes = { ...(this._testRes || {}), [hub]: await this._hass.callWS({ type: "harmony_deck/lock/test", hub }) }; this._error = ""; } catch (e) { this._error = e?.message || e?.code || "error"; }
-    this._key = ""; this._render();
+    this._redraw();
   },
 
   // Copies text to the clipboard; the button shows a check mark for a moment.
@@ -55,7 +53,7 @@ export const securityDataMixin = {
 
   async _readApps(entity) {
     this._appsMsg = { ...(this._appsMsg || {}), [entity]: this._text.pkgWait };
-    this._key = ""; this._render();
+    this._redraw();
     let res = null;
     try { res = await this._hass.callWS({ type: "harmony_deck/fire_apps", entity_id: entity, refresh: true }); } catch (e) { res = null; }
     this._appsMsg = { ...this._appsMsg, [entity]: res?.ok ? this._text.pkgFound.replace("{0}", res.list.length) : this._text.pkgNone };

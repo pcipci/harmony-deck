@@ -100,7 +100,7 @@ export const activitiesMixin = {
     // release nor a scroll could cancel the start any more); held-back states are drawn on release (guard in card.js).
     root.querySelectorAll(".tile[data-holdsw]").forEach((b) => {
       let tm = null, done = false;
-      const free = () => { if (this._holdingTile !== stop) return; this._holdingTile = null; this._key = ""; setTimeout(() => { this.hass = this._hass; }, 0); };
+      const free = () => { if (this._holdingTile !== stop) return; this._holdingTile = null; this._stale(); setTimeout(() => { this.hass = this._hass; }, 0); };
       const stop = () => { clearTimeout(tm); b.classList.remove("holding"); if (!done && tm) showHint(b); tm = null; free(); };
       b.addEventListener("pointerdown", (e) => {
         if (e.button > 0) return;

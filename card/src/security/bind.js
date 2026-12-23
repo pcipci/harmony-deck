@@ -6,7 +6,7 @@ export const securityBindMixin = {
     const root = this.shadowRoot;
     const hub = this._hubSel;
     const h = this._hubs().find((x) => x.id === hub);
-    root.querySelectorAll("[data-hubtab]").forEach((b) => b.addEventListener("click", () => { this._hubSel = b.dataset.hubtab; this._logAll = false; this._key = ""; this._render(); }));
+    root.querySelectorAll("[data-hubtab]").forEach((b) => b.addEventListener("click", () => { this._hubSel = b.dataset.hubtab; this._logAll = false; this._redraw(); }));
     root.querySelectorAll("details[data-open]").forEach((d) => d.addEventListener("toggle", () => { this._open = { ...(this._open || {}), [d.dataset.open]: d.open }; }));
     // Debug: filter the package rows in place (no re-render, so the typed text stays) and copy a name.
     root.querySelector("[data-pkg-search]")?.addEventListener("input", (e) => {
@@ -52,7 +52,7 @@ export const securityBindMixin = {
       this._open = { ...(this._open || {}), schedule: true };
       this._set(hub, { schedule: [...windows().filter((w) => w.days.length), { days: [0, 1, 2, 3, 4, 5, 6], from: "20:00", to: "07:00" }] });
     });
-    root.querySelector("[data-log-all]")?.addEventListener("click", () => { this._logAll = !this._logAll; this._key = ""; this._render(); });
+    root.querySelector("[data-log-all]")?.addEventListener("click", () => { this._logAll = !this._logAll; this._redraw(); });
     root.querySelector("[data-log-clear]")?.addEventListener("click", () => this._call("clear_log", { hub }));
     root.querySelectorAll("[data-allow-pkg]").forEach((b) => b.addEventListener("click", () => this._set(hub, { apps: [...new Set([...(h.apps.includes(LAUNCHER) ? [] : [LAUNCHER]), ...h.apps, b.dataset.allowPkg])] })));
     root.querySelectorAll("[data-allow-name]").forEach((b) => b.addEventListener("click", () => this._set(hub, { activities: [...new Set([...h.activities, b.dataset.allowName])] })));

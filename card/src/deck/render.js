@@ -7,12 +7,6 @@ import { hubIcon } from "../shared/hubs.js";
 import { pageHead } from "../shared/head.js";
 
 export const renderMixin = {
-  _rerender() {
-    const keep = this._scrollRemote ? null : this._scrollState();
-    this._key = ""; this.hass = this._hass;
-    if (keep) { keep(); requestAnimationFrame(keep); }
-  },
-
   // Remember the scroll position of the page (and scrollable parents) so that a re-render does not jump to the top.
   _scrollState() {
     const els = new Set([document.scrollingElement]);

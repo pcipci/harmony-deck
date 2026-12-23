@@ -19,7 +19,12 @@ const dayTime = (iso) => {
   return today ? time(iso) : `${d.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" })} ${time(iso)}`;
 };
 
+// State fields whose change draws the card again; anything else asks for it with _redraw.
+export const DRAW_FIELDS = ["_data", "_hubSel", "_logAll", "_appsMsg", "_error", "_open", "_textLang", "_config"];
+
 export const securityViewMixin = {
+  _redraw() { this._key = ""; this._render(); },
+
   _render() {
     const t = this._text;
     if (!t || !this._hass || !this._config) return;
@@ -27,7 +32,7 @@ export const securityViewMixin = {
     const hubs = this._hubs();
     if (!hubs.some((h) => h.id === this._hubSel)) this._hubSel = hubs[0]?.id;
     const st = this._hass.states || {};
-    const key = JSON.stringify([d, this._hubSel, this._logAll, this._appsMsg, this._error, this._open, this._textLang, this._config,
+    const key = JSON.stringify([DRAW_FIELDS.map((f) => this[f]),
       hubs.map((h) => (h.fire_entity ? [st[h.fire_entity]?.state, st[h.fire_entity]?.attributes?.app_id] : null))]);
     if (key === this._key) return;
     this._key = key;

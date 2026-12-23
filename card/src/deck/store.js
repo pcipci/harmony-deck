@@ -39,8 +39,7 @@ export const storeMixin = {
       this._takePackages(info.packages);
       this._listen();
     }
-    this._key = soft ? "soft" : "";
-    this.hass = this._hass;
+    this._redraw(soft);
     if (info && move) this._platzMove();
   },
 
@@ -123,8 +122,7 @@ export const storeMixin = {
     }
     // Other Harmony Deck cards on the page (security card) pick the new look up at once.
     try { window.dispatchEvent(new CustomEvent("harmony-deck-settings")); } catch (e) { /* no window */ }
-    this._key = "";
-    this.hass = this._hass;
+    this._redraw();
     return !err;
   },
 
@@ -155,16 +153,14 @@ export const storeMixin = {
   _notice(key) {
     this._note = key;
     clearTimeout(this._noteT);
-    this._noteT = setTimeout(() => { this._note = null; this._redrawSoft(); }, NOTE_MS);
+    this._noteT = setTimeout(() => { this._note = null; this._redraw(true); }, NOTE_MS);
     this._noteT.unref?.();
-    this._redrawSoft();
+    this._redraw(true);
   },
 
   _noticeHtml(t) { return this._note && t[this._note] ? `<div class="hubwarn" role="status"><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : ""; },
 
   // --- typing: a redraw replaces the whole markup and would empty the field under the fingers
-  _redrawSoft() { this._key = "soft"; this.hass = this._hass; },
-
   _typing() {
     const el = this.shadowRoot?.activeElement;
     if (!el || Date.now() - (this._typedAt || 0) > TYPING_MS) return false;
@@ -185,7 +181,7 @@ export const storeMixin = {
       if (!this._lateDraw) return;
       if (this._typing() || this._pressed) { this._drawLater(); return; }
       this._lateDraw = false;
-      this._redrawSoft();
+      this._redraw(true);
     }, 300);
   },
 

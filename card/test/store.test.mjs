@@ -2,6 +2,7 @@
 // typing holds redraws, a held key does not pile up commands, unknown favourites stay stored.
 import assert from "node:assert/strict";
 import { storeMixin } from "../src/deck/store.js";
+import { redrawMixin } from "../src/deck/redraw.js";
 import { panelMixin } from "../src/deck/panel.js";
 import { favoritesMixin } from "../src/deck/favorites.js";
 
@@ -9,7 +10,7 @@ globalThis.window = Object.assign(new EventTarget(), {});
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 
 function card(server, { profile = "Standard" } = {}) {
-  const c = Object.create(storeMixin);
+  const c = Object.assign(Object.create(redrawMixin), storeMixin);
   c.sent = []; c.draws = 0;
   Object.assign(c, {
     _settings() { return this._info?.settings || {}; },

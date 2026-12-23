@@ -20,8 +20,7 @@ export class HarmonyDeckSecurityCard extends HTMLElement {
   setConfig(config) {
     this._config = { log_rows: 12, ...config };
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
-    this._key = "";
-    if (this._hass) this._render();
+    this._redraw();
   }
 
   set hass(hass) {
@@ -32,7 +31,7 @@ export class HarmonyDeckSecurityCard extends HTMLElement {
     if (this._textLang !== lang) {
       this._textLang = lang;
       this._text = null;
-      loadText(lang).then((txt) => { if (this._textLang === lang) { this._text = txt; this._key = ""; this._render(); } });
+      loadText(lang).then((txt) => { if (this._textLang === lang) { this._text = txt; this._redraw(); } });
     }
     // The lock entities change when the lock does (also by an automation or a time window): then ask the integration again.
     const watch = this._watchKey();

@@ -18,14 +18,14 @@ export const volSliderMixin = {
     this._slSeen = now;
     clearTimeout(this._slTimer);
     const any = hubs.some((h) => Object.values(this._settings().directDevices?.[h.id] || {}).some((l) => l.volumeDirect === true));
-    if (!any) { if (this._sl) { this._sl = null; this._key = ""; } return; }
+    if (!any) { if (this._sl) { this._sl = null; this._stale(); } return; }
     this._slTimer = setTimeout(() => this._slLoad(), 250);
   },
 
   async _slLoad() {
     let next = null;
     try { next = await this._hass.callWS({ type: "harmony_deck/direct/sliders" }); } catch (e) { next = null; }
-    if (JSON.stringify(next) !== JSON.stringify(this._sl || null)) { this._sl = next; this._key = ""; this.hass = this._hass; }
+    if (JSON.stringify(next) !== JSON.stringify(this._sl || null)) { this._sl = next; this._redraw(); }
   },
 
   // The slider for the volume device `r.volume` of the running activity of hub h, or "" (then +/- stay).
@@ -59,7 +59,7 @@ export const volSliderMixin = {
       // not possible (any more): back to +/-
       const cur = this._sl?.[hub] || {};
       this._sl = { ...(this._sl || {}), [hub]: device ? { ...cur, devices: { ...(cur.devices || {}), [device]: null } } : { ...cur, activity: null } };
-      this._key = ""; this.hass = this._hass;
+      this._redraw();
     }
   },
 
@@ -69,7 +69,7 @@ export const volSliderMixin = {
     this._volHold = { ...this._volHold }; delete this._volHold[id];
     clearTimeout(this._volHoldTm?.[id]);
     if (this._volLive) { this._volLive = { ...this._volLive }; delete this._volLive[id]; }
-    this._key = ""; if (this._hass) this.hass = this._hass;
+    this._redraw();
   },
 
   _bindVolSlider(root) {
@@ -82,7 +82,7 @@ export const volSliderMixin = {
       const end = () => {
         clearTimeout(this._volEnd);
         // Let the device report the new level before the card follows the device again.
-        this._volEnd = setTimeout(() => { this._volDrag = false; this._volLive = this._volHold?.[id] ? { [id]: this._volHold[id].target } : null; this._volSent = null; this._key = ""; if (this._hass) this.hass = this._hass; }, 1200);
+        this._volEnd = setTimeout(() => { this._volDrag = false; this._volLive = this._volHold?.[id] ? { [id]: this._volHold[id].target } : null; this._volSent = null; this._redraw(); }, 1200);
       };
       el.addEventListener("pointerdown", () => { this._volDrag = true; clearTimeout(this._volEnd); });
       el.addEventListener("input", () => {

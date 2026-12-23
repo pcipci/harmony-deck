@@ -55,7 +55,7 @@ export const actionsMixin = {
     root.querySelectorAll(".actbtn[data-actid]").forEach((b) => {
       let tm = null, done = false;
       const hint = () => showHint(b, 2200);
-      const release = () => { clearTimeout(tm); b.classList.remove("holding"); tm = null; if (this._holdingAct) { this._holdingAct = false; this._key = ""; setTimeout(() => { this.hass = this._hass; }, 0); } };
+      const release = () => { clearTimeout(tm); b.classList.remove("holding"); tm = null; if (this._holdingAct) { this._holdingAct = false; this._stale(); setTimeout(() => { this.hass = this._hass; }, 0); } };
       b.addEventListener("pointerdown", (e) => {
         if (e.button > 0 || !b.hasAttribute("data-holdstop") || e.target.closest?.("[data-actmore]")) return;
         done = false; b.classList.add("holding"); this._buzz(8); this._holdingAct = true;

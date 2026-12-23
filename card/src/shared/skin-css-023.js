@@ -123,7 +123,7 @@ export const SKIN_CSS_023 = `
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${on(P, HOLLOW)} { border: none !important; border-radius: 36px 40px 34px 38px / 38px 34px 40px 36px !important; color: var(--sandtx); text-shadow: 0 1px 0 rgba(255,255,255,.5);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
-      ${P} .secstate b { color: var(--sandtx); } ${P} .secstate.s-on ha-icon { color: #b8362b; } ${P} .secstate.s-free ha-icon, ${P} .secstate.s-idle ha-icon { color: #17706d; }
+      ${P} .secstate :is(b, span) { color: var(--sandtx); } ${P} .secstate.s-on ha-icon { color: #b8362b; } ${P} .secstate.s-free ha-icon, ${P} .secstate.s-idle ha-icon { color: #17706d; }
       ${P} .slimbar > ha-icon, ${P} .slimbar .sw { color: #17706d !important; }
       /* status lines under the room bar (0.30): one sand hollow with flat rows; only keys (pause, power) are stones */
       ${P} .bar { border: none !important; border-radius: 28px 32px 26px 30px / 30px 26px 32px 28px !important; padding: 4px 12px !important; color: var(--sandtx);
@@ -144,7 +144,8 @@ export const SKIN_CSS_023 = `
       ${P} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .infoitem, .infohead) ha-icon { color: #17706d; }
       ${P} .hmenu .hdev, ${P} .win .hdev { color: var(--sandtx); } ${P} :is(.hmenu, .win, .helpbox) .hrow { background: rgba(255,250,230,.38); }
       ${P} .dnow { color: #0b5a63; font-weight: 600; }
-      ${P} .profrow { padding-left: 22px; padding-right: 22px; }
+      ${P} .profrow { padding: 14px 30px 12px 32px; }
+      ${P} .hfoot .hlink:not(.hsel) { padding: 8px 18px; }
       ${P} .edittool { border: none !important; background: none !important; box-shadow: none !important; }
       ${P} .edmode, ${P} .edmode :is(span, b, div, ha-icon) { color: #fff !important; text-shadow: 0 1px 2px rgba(0,60,70,.55); }
       ${P} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .etitle { color: var(--sandtx); }
@@ -324,9 +325,10 @@ export const SKIN_CSS_023 = `
       :is(${PWR}) .rpow .pwrow .key.pwtg { flex: 0 0 auto; width: auto; min-width: 120px; min-height: 46px; height: 46px; flex-direction: row; gap: 8px; padding: 0 16px; margin: 0; }
       :is(${PWR}) .block.rpow { padding-top: 0; padding-bottom: 0; min-height: 0; }
       /* pebble: text and badges stay inside the stone (the oval ends are narrower than the box) */
-      ${P} .tile:not(.locked) { padding-left: 20px; padding-right: 20px; }
+      ${P} .tile:not(.locked) { padding-left: 20px; padding-right: 20px; } ${P} .tile.dev:not(.locked) { padding-bottom: 18px; }
       ${P} .tile:not(.locked) span { max-width: 100%; overflow-wrap: break-word; hyphens: auto; }
-      ${P} .hubtabs button { padding-left: 18px; padding-right: 24px; max-width: min(100%, 320px); }
+      ${P} .hubtabs button { padding-left: 18px; padding-right: 24px; max-width: min(100%, 460px); }
+      ${P} .hubtabs button small { flex: 0 50 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       ${P} .hubtabs button span:not(.fdot):not(.ico) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       ${P} .hubtabs button .fdot { right: 14px; }
       /* the room symbol sits on the stone itself: no round plate, no ring */
@@ -360,7 +362,7 @@ export const SKIN_CSS_023 = `
 
       /* power row of a device: I / O / Toggle as one full-width row of three stones */
       ${P} .rpow .pwrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr); gap: 12px; align-items: center; padding: 6px 12px; }
-      ${P} .rpow .pwrow .key.pwtg { min-width: 0; padding: 0 12px; }
+      ${P} .rpow .pwrow .key.pwtg { min-width: 0; padding: 0 12px; } ${P} .rpow .pwrow:has(> .pwknob) { display: flex; gap: 16px; } ${P} .rpow .pwrow > .pwknob ~ .key.pwtg { min-width: 128px; }
       ${P} .pwlab { grid-column: 1 / -1; color: var(--hr-text); font-weight: 600; text-shadow: 0 1px 2px rgba(0,60,70,.45); }
       ${P} span.pwio { display: contents; } ${P} .key.pwio, ${P} .key.pwtg { width: auto; min-height: 50px; flex-direction: column; gap: 1px; padding: 4px 8px; }
       ${P} .pwrow > .pwknob { grid-column: span 2; justify-self: start; }
@@ -370,7 +372,7 @@ export const SKIN_CSS_023 = `
       ${P} .pager { border-radius: 0; margin: -8px -12px -20px; } ${P} .pager .pane { padding: 10px 14px 22px; }
 
       /* selectable chips (security card): same look as the device tiles, no extra pill inside */
-      ${P} .fchip span { background: transparent !important; color: inherit !important; box-shadow: none !important; padding: 7px 14px; border-radius: 0; }
+      ${P} .fchip span { background: transparent !important; color: inherit !important; box-shadow: none !important; padding: 9px 20px; border-radius: 0; }
       ${P} .fchip:has(input:checked) { --fl: ${DROPS}; color: #17403e !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4) !important;
         background: var(--fl), ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6) !important; }
 
@@ -396,7 +398,7 @@ export const SKIN_CSS_023 = `
       :is(${COLK}) .key.color.red { --cc: #d9453a; } :is(${COLK}) .key.color.green { --cc: #3f9e4d; } :is(${COLK}) .key.color.yellow { --cc: #e8bf2c; } :is(${COLK}) .key.color.blue { --cc: #3579cf; }
       ${C} .key.color:not(.ghost):not(:disabled):not(.locked) { background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 46%), var(--cc) !important; }
       ${R} .key.color:not(.ghost):not(:disabled):not(.locked) { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 62%, #efe3c4), color-mix(in srgb, var(--cc) 72%, #6b4a1a)); }
-      :is(${W}, ${N}) .key.color:not(.ghost):not(:disabled):not(.locked) { background: color-mix(in srgb, var(--cc) 48%, var(--ck)); border-color: color-mix(in srgb, var(--cc) 75%, var(--ck)); }
+      :is(${W}, ${N}) .key.color:not(.ghost):not(:disabled):not(.locked) { background: color-mix(in srgb, var(--cc) 58%, var(--ck)); border-color: color-mix(in srgb, var(--cc) 75%, var(--ck)); }
       ${W} { --ck: #0d0a3a; } ${N} { --ck: #2a1b00; }
 
       /* radio, room menu: light symbols on the dark plate, dark text on the ivory key */

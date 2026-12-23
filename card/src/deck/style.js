@@ -523,7 +523,7 @@ export const styleMixin = {
       .ib.gear.fresh ha-icon { animation: gearpulse 1.6s ease-in-out infinite; } @keyframes gearpulse { 50% { opacity: .45; filter: none; } }
       .hmenu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; width: auto; max-height: min(72vh, 560px); overflow: auto; box-sizing: border-box; padding: 8px; border-radius: 14px; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); border: 1px solid var(--divider-color, rgba(128,128,128,.4)); box-shadow: 0 8px 24px rgba(0,0,0,.45); display: grid; gap: 4px; }
       .whead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); position: sticky; top: -8px; background: inherit; z-index: 1; } .wtitle { flex: 1; font-weight: 600; font-size: .95em; } .whead .wclose { width: 32px; height: 32px; } .wbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 6px; }
-      .hmenu { overflow-x: hidden; } .win .hrow, .win .hkeys { flex-wrap: wrap; min-width: 0; } .win .hdev { min-width: 0; flex: 1 1 150px; } .wbody { min-width: 0; }
+      .hmenu { overflow-x: hidden; } .win .hrow, .win .hkeys { flex-wrap: wrap; min-width: 0; } .win .hdev { min-width: 0; flex: 1 1 150px; } .win .hdev span { min-width: 0; white-space: normal; overflow-wrap: anywhere; hyphens: auto; } .wbody { min-width: 0; }
       .win .helpbox { background: none; border: none; padding: 0; box-shadow: none; } .win .helpbox .htitle { display: none; }
       .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .pitem.on { background: var(--hr-accent); color: var(--hr-on-accent, #fff); font-weight: 600; } .pitem.on ha-icon { color: inherit !important; } .pitem:disabled { opacity: .5; }
       .helpkey.viadirect { position: relative; } .helpkey .dmark { position: absolute; right: 2px; bottom: 2px; --mdc-icon-size: 13px; color: var(--hr-accent); } .dleg { display: flex; align-items: center; gap: 6px; } .dleg ha-icon { --mdc-icon-size: 16px; color: var(--hr-accent); flex: none; }
@@ -675,6 +675,8 @@ export const styleMixin = {
       /* 0.11 readability: text at least 12 px, tap targets at least 40 px in the editor (display review) */
       .etitle { font-size: max(12px, 0.72em); } .raw pre { font-size: max(12px, 0.72em); }
       .mini.txt { font-size: max(12px, 0.85em); min-height: 40px; padding: 4px 14px; }
+      /* network devices, narrow: name on its own line, player and gear below it */
+      @container (max-width: 519px) { .ddline { flex-wrap: wrap; } .ddline .ddname { flex: 1 1 calc(100% - 30px); font-size: 0.88em; } .ddline select { flex: 1 1 60%; } .ddname ha-icon { flex: none; } .ddname span { white-space: normal; overflow-wrap: anywhere; hyphens: auto; } .ddrow + .ddrow { margin-top: 6px; } }
       .ddrow .esub { display: flex; align-items: center; gap: 6px; } .ddquirk { margin-top: 4px; } .ddcaps { margin-top: 6px; }
       .etabs button, .iconbtn, .copyraw, .devhead .actlink { min-height: 40px; }
       .tile.dev small, .key.svc small, .hubtabs small { font-size: max(11px, 0.68em); }

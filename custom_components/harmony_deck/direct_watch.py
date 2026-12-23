@@ -14,6 +14,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 
 from . import direct, mismatch
+from .collect import collect_hubs
 from .const import DOMAIN
 
 QUIET = 4.0     # seconds without a change before checking
@@ -75,8 +76,6 @@ class DirectWatcher:
         self._timer = async_call_later(self.hass, delay, self._run)
 
     async def _run(self, _now: Any = None) -> None:
-        from .websocket import collect_hubs
-
         self._timer = None
         links = direct.config(self.hass)
         hubs, _ = collect_hubs(self.hass) if links else ({}, None)

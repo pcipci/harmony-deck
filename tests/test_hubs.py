@@ -15,7 +15,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.harmony_deck import hubs, hubsettings, ngwire
 from custom_components.harmony_deck.lock import lock_hubs
-from custom_components.harmony_deck.websocket import collect_hubs
+from custom_components.harmony_deck.collect import collect_hubs
 
 DOMAIN = "harmony_deck"
 HUB = "01HUBENTRY"

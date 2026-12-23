@@ -493,11 +493,11 @@ async def test_mute_is_not_toggled_back(hass: HomeAssistant):
 
 
 async def test_network_control_and_difference_sensors(hass: HomeAssistant, monkeypatch, freezer):
-    from custom_components.harmony_deck import direct_watch, websocket
+    from custom_components.harmony_deck import direct_watch
 
     monkeypatch.setattr(direct_watch, "QUIET", 0.01)
     setup = {"SAT": [{"device": "LG", "power": True, "input": None}]}
-    monkeypatch.setattr(websocket, "collect_hubs", lambda hass, confs=None: ({REMOTE: {"devices": {"LG": []}, "setup": setup}}, {}))
+    monkeypatch.setattr(direct_watch, "collect_hubs", lambda hass, confs=None: ({REMOTE: {"devices": {"LG": []}, "setup": setup}}, {}))
     entry, _, _ = await _setup(hass)
     er.async_get(hass).async_get_or_create("media_player", "lg_netcast", "tv1", suggested_object_id="tv")
     hass.states.async_set("media_player.tv", "off", {"supported_features": 4 | 8 | 256 | 2048, "volume_level": 0.2})

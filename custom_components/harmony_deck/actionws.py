@@ -12,11 +12,12 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 
 from .actionsmodel import clean_action, clean_actions, find_action
+from .collect import collect_hubs
 from .const import DOMAIN
 from .lock import locked
 from .sequences import BusyError, SequenceRunner
 from .steps import StepError
-from .websocket import collect_hubs, load_confs
+from .public import load_confs
 
 SERVICE_RUN = "run_action"
 SERVICE_STOP = "stop_action"

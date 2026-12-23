@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.harmony_deck import hub, sources
 from custom_components.harmony_deck.const import SETTING_KEYS
 from custom_components.harmony_deck.profiles import GLOBAL_KEYS
-from custom_components.harmony_deck.websocket import collect_hubs
+from custom_components.harmony_deck.collect import collect_hubs
 
 from test_integration_ha import DOMAIN, REMOTE, _setup
 from test_v032 import CONF, _Source, _ws

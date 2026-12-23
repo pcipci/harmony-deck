@@ -1,18 +1,14 @@
-# Hub providers and data sources
+# Hubs and data sources
 
 How Harmony Deck gets activities, devices, commands and the key routing of a hub. For developers.
 
-## Provider interface
+## Hubs
 
-`custom_components/harmony_deck/providers.py` describes what the card needs from a remote-control system:
-
-| Part | Meaning |
-|---|---|
-| `hubs()` | `{remote entity id: HubInfo}` |
-| `start_activity(hub, activity)` | start an activity (`remote.turn_on` with `activity`) |
-| `stop_activity(hub)` | switch the hub off (`remote.turn_off`) |
-| `send_command(hub, device, command, hold=None)` | one command (`remote.send_command`, `hold_secs`) |
-| `capabilities` | `reports_state`, `owns_activities`, `learnable`, `hold` |
+`hubs.py` holds the one list of hubs: `hubs(hass)` returns a `HubRecord` (`hub_id`, `kind`, `entry`, `title`) per hub,
+today one per entry of the Harmony integration. `hub_id` is the key in everything that is stored or registered; for
+these hubs it is the bare entry id and stays so. `collect.py` puts the data of every hub together (`collect_hubs`).
+Activities are started and commands sent through the remote entity of the hub (`remote.turn_on`, `remote.turn_off`,
+`remote.send_command`).
 
 `HubInfo` is what the websocket command `harmony_deck/info` returns per hub:
 
@@ -25,9 +21,6 @@ How Harmony Deck gets activities, devices, commands and the key routing of a hub
 | `setup`, `fixit`, `deviceMeta` | what an activity switches on, raw target states, maker/model | only with a hub source or the NG layer |
 | `commandSource` | conf file name, `"live"` or `"none"` | yes |
 | `meta`, `area` | technical details, room | when known |
-
-**Harmony is the only provider.** `HarmonyProvider` is the one implementation; the interface only keeps the door
-open for others (for example an IR blaster with stored activities) and promises nothing about them.
 
 ## Data layers
 

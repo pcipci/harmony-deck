@@ -8,9 +8,8 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.harmony_deck import hub, sources
-from custom_components.harmony_deck.providers import HarmonyProvider
 from custom_components.harmony_deck.status import collect_status
-from custom_components.harmony_deck.websocket import collect_hubs
+from custom_components.harmony_deck.collect import collect_hubs
 
 from test_hub import CONFIG
 from test_integration_ha import DOMAIN, REMOTE, _setup
@@ -217,25 +216,3 @@ async def test_registered_source_wins_and_may_fail(hass: HomeAssistant, tmp_path
     core.result = {"device": "nonsense"}
     hubs, diag = collect_hubs(hass, {})
     assert REMOTE in hubs and hubs[REMOTE]["routingSource"] == "public" and diag["errors"]
-
-
-async def test_provider_actions(hass: HomeAssistant):
-    calls = []
-
-    async def svc(call):
-        calls.append((call.service, dict(call.data)))
-
-    for name in ("turn_on", "turn_off", "send_command"):
-        hass.services.async_register("remote", name, svc)
-    provider = HarmonyProvider(hass)
-    assert provider.id == "harmony" and provider.capabilities["owns_activities"] and provider.hubs() == {}
-    await provider.start_activity(REMOTE, "SAT")
-    await provider.stop_activity(REMOTE)
-    await provider.send_command(REMOTE, "TV", "OK")
-    await provider.send_command(REMOTE, "TV", "OK", hold=1.5)
-    assert calls == [
-        ("turn_on", {"entity_id": REMOTE, "activity": "SAT"}),
-        ("turn_off", {"entity_id": REMOTE}),
-        ("send_command", {"entity_id": REMOTE, "device": "TV", "command": "OK"}),
-        ("send_command", {"entity_id": REMOTE, "device": "TV", "command": "OK", "hold_secs": 1.5}),
-    ]

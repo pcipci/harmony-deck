@@ -26,7 +26,8 @@ from custom_components.harmony_deck.ng.models import NgData, parse_activities, p
 from custom_components.harmony_deck.ng_layer import ng_layer
 from custom_components.harmony_deck.hubs import hub_of
 from custom_components.harmony_deck.providers.ng import DATA_KEY
-from custom_components.harmony_deck.websocket import collect_hubs, load_confs
+from custom_components.harmony_deck.collect import collect_hubs
+from custom_components.harmony_deck.public import load_confs
 
 DOMAIN = "harmony_deck"
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "harmony_deck"

@@ -9,12 +9,13 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from . import direct, ngwire
+from .collect import collect_hubs
 from .const import DOMAIN
 from .hubs import hubs as all_hubs
 from .ng.inputs import activity_inputs, device_meta
 from .providers.ng import _store
 from .sources import registered_sources, source_skipped
-from .websocket import collect_hubs, load_confs
+from .public import load_confs
 
 TO_REDACT = {"host", "macs", "token"}
 

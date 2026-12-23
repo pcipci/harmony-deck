@@ -34,7 +34,6 @@ from custom_components.harmony_deck.ng import (
     normalize_host,
 )
 from custom_components.harmony_deck.ng.models import NgData, parse_activities, parse_health, parse_inventory
-from custom_components.harmony_deck.providers import Capabilities, HarmonyProvider, HubInfo, HubProvider
 from custom_components.harmony_deck.providers.ng import NgProvider, ng_provider
 
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "harmony_deck"
@@ -528,12 +527,9 @@ async def test_async_detect_asks_only_known_addresses_one_by_one():
 
 # --- providers package and the NG provider ---------------------------------------------------------------------------
 
-def test_providers_package_keeps_the_old_imports():
-    from custom_components.harmony_deck import providers
-
-    assert HarmonyProvider.id == "harmony" and HarmonyProvider.capabilities["hold"] is True
-    assert providers.HubInfo is HubInfo and providers.HubProvider is HubProvider and providers.Capabilities is Capabilities
-    assert not (PACKAGE / "providers.py").exists() and (PACKAGE / "providers" / "__init__.py").exists()
+def test_hub_data_does_not_depend_on_the_websocket_api():
+    for name in ("hubs.py", "collect.py", "ngwire.py", "sources.py", "public.py", "providers/__init__.py", "providers/base.py", "providers/ng.py"):
+        assert not re.search(r"from \.+websocket import", (PACKAGE / name).read_text(encoding="utf-8")), name
 
 
 def test_ng_provider_is_wired_only_through_the_ng_modules():

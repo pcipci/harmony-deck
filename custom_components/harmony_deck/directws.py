@@ -10,11 +10,11 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from . import direct, directdev
+from .collect import collect_hubs
 from .const import DOMAIN
 from .directdev import clean_op, slider_device
 from .lock import locked
-from .public import cached_commands
-from .websocket import collect_hubs, load_confs
+from .public import cached_commands, load_confs
 
 
 @callback

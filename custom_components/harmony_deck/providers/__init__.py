@@ -1,16 +1,14 @@
-"""Hub providers: what the card needs from a remote-control system, in one small interface.
+"""Hub data: the shared types and the reader for Harmony NG hubs.
 
-The package keeps the import path of the former module ``providers.py``: ``from .providers import HarmonyProvider,
-HubInfo, Capabilities, HubProvider`` works as before.
+* ``base`` – what the card knows about a hub (HubInfo) and what a hub can do (Capabilities);
+* ``ng``   – data read from a Harmony NG hub over its REST API (used by the built-in NG layer, ``ngwire.py``).
 
-* ``base``    – the shared types;
-* ``harmony`` – Logitech Harmony through the Harmony integration (the provider in use);
-* ``ng``      – data read from a Harmony NG hub over its REST API (used by the built-in NG layer, ``ngwire.py``).
+The list of hubs is in ``hubs.py``, their data is put together in ``collect.py``. Activities are started and commands
+sent through the remote entity of the hub, whatever integration it belongs to.
 """
 
 from __future__ import annotations
 
-from .base import Capabilities, HubInfo, HubProvider
-from .harmony import HarmonyProvider
+from .base import Capabilities, HubInfo
 
-__all__ = ["Capabilities", "HarmonyProvider", "HubInfo", "HubProvider"]
+__all__ = ["Capabilities", "HubInfo"]

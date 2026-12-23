@@ -179,9 +179,9 @@ Solange die Sperre wirkt:
 - Eine nicht erlaubte Fire-TV-App bekommt per ADB den Standby-Befehl. Ausgewählte Geräte (zum Beispiel der Fernseher) gehen mit aus.
 - Der Fire-TV-Startbildschirm ist standardmäßig erlaubt. Ohne ihn lassen sich keine anderen Apps erlauben.
 
-Im Modus *Zeitplan* sind die Zeitfenster Sperrzeiten (auch über Mitternacht). Nur Administratoren können die Sperre ändern.
+Im Modus *Zeitplan* sind die Zeitfenster Sperrzeiten (auch über Mitternacht). In den Karten können nur Administratoren die Sperre ändern. Ihre Entitäten (Schalter, Modus, Freigabe) kann wie jede andere Entität jeder Benutzer von Home Assistant bedienen; auf Dashboards für Kinder gehören sie also nicht. Solange die Sperre wirkt, werden gespeicherte Aktionen abgelehnt.
 
-Die Sperre ist eine Hilfe im Haushalt, kein Sicherheitsprodukt: Ein Administrator kann sie abschalten, und Geräte reagieren in den wenigen Sekunden bis zum Eingriff weiter auf ihre eigenen Fernbedienungen.
+Die Sperre ist eine Hilfe im Haushalt, kein Sicherheitsprodukt: Ein Administrator (und über ihre Entitäten jeder Benutzer) kann sie abschalten, und Geräte reagieren in den wenigen Sekunden bis zum Eingriff weiter auf ihre eigenen Fernbedienungen.
 
 ## Kartenoptionen (YAML)
 

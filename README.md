@@ -184,9 +184,9 @@ While the lock is active:
 - A Fire TV app that is not allowed gets a standby command over ADB. Devices you chose (for example the TV) are switched off with it.
 - The Fire TV home screen is allowed by default. Without it no other app can be allowed.
 
-In the mode *schedule* the time windows are lock times (a window may run over midnight). Only administrators can change the lock.
+In the mode *schedule* the time windows are lock times (a window may run over midnight). Only administrators can change the lock in the cards. Its entities (switch, mode, release) are open to every user of Home Assistant, like any other entity; keep them off the dashboards of children. While the lock is on, stored actions are refused.
 
-The lock is a household aid, not a security product: an administrator can switch it off, and devices still react to their own remotes for the few seconds until the integration steps in.
+The lock is a household aid, not a security product: an administrator (and, through its entities, any user) can switch it off, and devices still react to their own remotes for the few seconds until the integration steps in.
 
 ## Card options (YAML)
 

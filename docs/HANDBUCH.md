@@ -89,7 +89,7 @@ Im Editor ist jeder Schritt eine Zeile: antippen öffnet ihn, die Pfeile rechts 
 
 **Schrittliste:** Der kleine Pfeil an einer Sequenz (oder ein Tipp, während sie läuft; eine gescheiterte öffnet sich von selbst) zeigt ihre Schritte unter den Tasten: erledigt ✓, aktuell ●, offen ○, mit **Stoppen**, solange sie läuft. Wenn nichts läuft, lässt sich jeder Schritt einzeln senden, die Sequenz ab dort fortsetzen, ein gescheiterter Schritt wiederholen oder überspringen. Darunter stehen die Geräte, zu denen die Tasten gehören, mit Ein- und Eingangstasten; der Gerätename führt zu seiner Fernbedienung. Die Favoriten der Aktion erscheinen darunter, nach Gerät gruppiert.
 
-Die Integration führt die Schritte aus, deshalb läuft eine Sequenz auch bei geschlossener Seite zu Ende. Für Automationen gibt es die Dienste `harmony_deck.run_action` (Hub, Name oder Id der Aktion) und `harmony_deck.stop_action`, dazu pro Hub den Sensor **Sequenz** (bereit, läuft, fertig, abgebrochen, Fehler, mit Schritt und Fortschritt als Attribute). Jeder angemeldete Benutzer darf eine gespeicherte Aktion starten, einen ungespeicherten Entwurf testen nur Administratoren.
+Die Integration führt die Schritte aus, deshalb läuft eine Sequenz auch bei geschlossener Seite zu Ende. Für Automationen gibt es die Dienste `harmony_deck.run_action` (Hub, Name oder Id der Aktion) und `harmony_deck.stop_action`, dazu pro Hub den Sensor **Sequenz** (bereit, läuft, fertig, abgebrochen, Fehler, mit Schritt und Fortschritt als Attribute). Jeder angemeldete Benutzer darf eine gespeicherte Aktion starten, außer solange die Sperre des Hubs wirkt (dann wird jeder Start abgelehnt, auch aus einer Automation); einen ungespeicherten Entwurf testen nur Administratoren.
 
 **Netzwerksteuerung (0.7, in 0.9 umbenannt):** Unter Einstellungen › **Räume und Geräte** › Raum › **Netzwerkgeräte** verbindest du ein Harmony-Gerät mit einem Mediaplayer in Home Assistant (zum Beispiel deinen Fernseher). Die Tasten laufen weiter über den Hub; der Mediaplayer liefert zusätzlich den Zustand, einen echten Lautstärke-Wert und die Quelle. Pro Gerät siehst du, was der Mediaplayer kann und was er gerade meldet. Passen Geräteart, Modell oder ein Namenswort, erscheint ein Vorschlag (Raum und Hersteller bringen nur Punkte dazu; ein nach dem Raum benannter Player wie „Wohnzimmer“ wird nie für ein einzelnes Gerät vorgeschlagen) mit zwei kleinen Knöpfen: ✓ übernehmen, ✕ für dieses Gerät nicht mehr vorschlagen. Die passenden Mediaplayer stehen oben in der Liste. Sonst wählst du den Mediaplayer selbst. Verbundene Geräte kannst du im Schritt **Netzwerk-Befehl** nutzen (ein-/ausschalten, Lautstärke, Stumm, Quelle). Mit „Lautstärke direkt setzen statt per IR“ stellt der Schritt „Lautstärke (IR)“ den Wert am Gerät ein und zählt keine Tasten mehr. Die Lautstärke-Grenze gilt für beide.
 
@@ -158,7 +158,7 @@ Einstellungen › **Räume und Geräte** › Raum › **Aktivitäten** › Verkn
 type: custom:harmony-deck-security
 ```
 
-Am besten auf eine Dashboard-Seite, die nur Erwachsene sehen. Nur Administratoren können ändern.
+Am besten auf eine Dashboard-Seite, die nur Erwachsene sehen. In der Karte können nur Administratoren ändern; die Entitäten der Sperre (Schalter, Modus, Freigabe) kann wie jede Entität jeder Benutzer von Home Assistant bedienen.
 
 1. **Modus:** Aus, Immer oder Zeitplan. Beim Zeitplan sind die Fenster **Sperrzeiten** (zum Beispiel täglich 20:00 bis 07:00).
 2. **Sperre jetzt prüfen:** zeigt, was die Sperre in diesem Moment ausschalten würde, ohne etwas zu tun.

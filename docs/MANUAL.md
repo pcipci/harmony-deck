@@ -91,7 +91,7 @@ In the editor, every step is one row: tap it to open it, the arrows at its right
 
 **Step list:** the small arrow on a sequence (or a tap while it runs; a failed one opens by itself) shows its steps below the buttons: done ✓, current ●, open ○, with **Stop** while it runs. When nothing runs, every step can be sent alone, the sequence continued from there, a failed step repeated or skipped. Below the list are the devices the keys belong to, with their power and input keys; the device name leads to its remote. The favorites of the action appear under it, grouped by device.
 
-The integration carries out the steps, so a sequence also finishes when the page is closed. For automations there are the services `harmony_deck.run_action` (hub, action name or id) and `harmony_deck.stop_action`, and per hub the sensor **Sequence** (idle, running, done, stopped, error, with step and progress as attributes). Anyone who is logged in can start a stored action; testing an unsaved draft is for administrators.
+The integration carries out the steps, so a sequence also finishes when the page is closed. For automations there are the services `harmony_deck.run_action` (hub, action name or id) and `harmony_deck.stop_action`, and per hub the sensor **Sequence** (idle, running, done, stopped, error, with step and progress as attributes). Anyone who is logged in can start a stored action, except while the lock of the hub is on (then every start is refused, also by an automation); testing an unsaved draft is for administrators.
 
 **Network control (0.7, renamed in 0.9):** under Settings › **Rooms and devices** › room › **Network devices** you link a Harmony device to a Home Assistant media player (for example your TV). The keys keep going through the hub; the player adds the state, a real volume level and the source. Per device you see what the player can do and what it reports now. A suggestion appears when kind, model or a name word fit (the room and the maker only add points: a player named after the room, such as "Living room", is never suggested for a single device); the list shows the matching players first. The suggestion line has two small buttons: ✓ use it, ✕ do not suggest again for this device. Otherwise you pick the player yourself. Linked devices can be used in the step **Network command** (switch on/off, volume, mute, source). With "Set volume directly instead of via IR" the step "Volume (IR)" sets the level on the device and no longer counts keys. The volume limit applies to both.
 
@@ -160,7 +160,7 @@ Settings › **Rooms and devices** › room › **Activities** › Link: connect
 type: custom:harmony-deck-security
 ```
 
-Best on a dashboard page only adults see. Only administrators can change it.
+Best on a dashboard page only adults see. In the card only administrators can change it; the lock entities (switch, mode, release) can be used by every user of Home Assistant, like any entity.
 
 1. **Mode:** Off, Always or Schedule. In a schedule the windows are **lock times** (for example every day 20:00 to 07:00).
 2. **Check the lock now:** shows what the lock would switch off right now, without doing it.

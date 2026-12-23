@@ -150,6 +150,10 @@ export const css = `
       ${S} .kbsw button { color: var(--sandtx); } ${S} .kbsw button.sel { color: #0f5a57; background: rgba(40,170,160,.3); }
       ${on(S, FIELD)} { border: none !important; border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px !important; color: var(--sandtx) !important;
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 4px 7px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
+      /* arrow and dot of an action sit on the stone, not in the corner it does not have */
+      ${S} .acttile .actmore { top: 20px; right: 15px; } ${S} .acttile .acttag { top: 28px; right: 22px; } ${S} .acttile:has(> .actmore) .acttag { right: auto; left: 22px; }
+      /* small plates in the sand carry brown lettering: light sand instead of the water colour */
+      ${S} :is(.stepno, .pchip:not(.sel), .pnudge, .stepper button, .secwin, .vseg, .pvalin) { background: #ddcb9b; color: #4a3616; } ${S} .secwin label { color: #5e4620; } ${S} input[type=time] { color-scheme: light; }
       ${S} select option, ${S} select optgroup { background: #e6d5a8; color: #5e4620; }
       ${on(S, PBTN)} { border: none !important; border-radius: var(--pr, 52% 48% 54% 46% / 56% 50% 50% 44%) !important; color: #2b3032; text-shadow: 0 1px 0 rgba(255,255,255,.45);
         background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4) !important;

@@ -6,6 +6,7 @@ const S = 'ha-card[data-skin="nixie"]';
 export const css = `
       ${S} input[type="text"], ${S} input[type="search"], ${S} input[type="number"], ${S} input[type="password"], ${S} textarea { background: #120a08; color: #f0d9a8; border: 1px solid #8a6a2a; border-radius: 10px; } ${S} select option { background: #120a08; color: #f0d9a8; }
       ${S} .editbox, ${S} .egrp, ${S} .erow { color: #f0d9a8; }
+      ${S} .infoedit, ${S} .infoedit * { color: #2a170a; text-shadow: none; }
       ${S} .etabs button.sel { background: #ff9a3a; color: #1a0e06; }
       ${S} .tile .lockic { display: inline-block !important; position: absolute; top: 8px; right: 10px; color: #c9a23c !important; filter: drop-shadow(0 0 3px rgba(255,150,30,.5)); }
       ${S} .tile.locked { opacity: 1; filter: none; background: linear-gradient(180deg, #0a0605, #030201) !important; border-color: #5a5a5a; }
@@ -50,7 +51,8 @@ export const css = `
       ${S} .pwknob::before { content: ""; position: absolute; left: 15px; bottom: 0; width: 34px; height: 30px; z-index: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: radial-gradient(circle at 40% 35%, #f6e2a2, #a98530 70%, #5c4210); }
       ${S} .pwknob::after { content: ""; position: absolute; right: 0; top: 4px; width: 9px; height: 9px; border-radius: 50%; background: #5a0e06; box-shadow: 0 0 4px 1px rgba(150,20,10,.45); transition: background .2s, box-shadow .2s; pointer-events: none; }
       ${S} .pwknob.on::after { background: #ff9a3a; box-shadow: 0 0 10px 3px #ff7a1a; }
-      ${S} .pwknob .knob { position: absolute; left: 26px; bottom: 14px; z-index: 2; width: 12px; height: 32px; min-height: 0; padding: 0; border: none; border-radius: 0; background: linear-gradient(90deg, #666, #fafafa 50%, #666); clip-path: polygon(0 0, 100% 0, 72% 100%, 28% 100%); transform-origin: 50% 100%; transform: rotate(-30deg); transition: transform .18s ease; box-shadow: none; filter: none; }
+      ${S} .pwknob .knob { position: absolute; left: 26px; bottom: 14px; z-index: 2; width: 12px; height: 32px; min-height: 0; padding: 0; border: none; border-radius: 0; background: none; transform-origin: 50% 100%; transform: rotate(-30deg); transition: transform .18s ease; box-shadow: none; filter: none; }
+      ${S} .pwknob .knob::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, #666, #fafafa 50%, #666); clip-path: polygon(0 0, 100% 0, 72% 100%, 28% 100%); }   /* own layer: a cut on the button would cut its tap area too */
       ${S} .pwknob .knob ha-icon { display: none; } ${S} .pwknob.on .knob { transform: rotate(30deg); }
       ${S} .pwknob.pend::after { animation: nxpend .6s ease-in-out infinite alternate; }
       @keyframes nxpend { from { opacity: .35; } to { opacity: 1; } }

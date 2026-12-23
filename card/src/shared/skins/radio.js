@@ -116,7 +116,7 @@ export const css = `
       /* round typewriter keys on the keyboard */
       ${S} .kbrow .key, ${S} .kbarr .key, ${S} .kbud .key { border-radius: 999px; border: 3px solid #8f8f8f; background: radial-gradient(circle at 35% 28%, #fffaf0, #d9cba5 70%); box-shadow: 0 0 0 2px #2a170a, 0 4px 0 #3b2a14, 0 6px 8px rgba(0,0,0,.5); min-height: 38px; }
       /* readable text on the light brass-cream surfaces: buttons of the editors, favourites and the small buttons */
-      ${S} .mini, ${S} .editdone, ${S} button.txt, ${S} .egrp button:not(.tile):not(.key):not(.sel) { color: #2a170a; }
+      ${S} .mini, ${S} .editdone, ${S} button.txt, ${S} .egrp button:not(.tile):not(.key):not(.sel):not(.iconbtn) { color: #2a170a; }
       ${S} .mini:not(.txt) ha-icon, ${S} .mini.txt ha-icon { color: inherit; }
       ${S} .key.isfav, ${S} .editmark { color: #2a170a; }
       ${S} .mini.ic, ${S} .mini.txt { background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; border: 2px solid #c8a24a; box-shadow: 0 3px 0 #6b4a1a; text-shadow: none; }

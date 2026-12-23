@@ -8,6 +8,6 @@ export const PRIMARY = [".pbtn.pri", ".editdone:not(.warn)", ".profdlg .editrow 
 export const on = (base, list) => list.map((s) => `${base} ${s}`).join(", ");
 
 // Plain surfaces (settings, profile window, info tables, help): the same square plate
-export const SURF = [".panel", ".infopanel", ".infoitem", ".infohead", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
-export const FIELD = ["select", "input[type=text]", "input[type=number]", "input[type=password]", "input:not([type])", ".psearch", ".entpick", ".picker", ".inp"];
+export const SURF = [".panel", ".infopanel", ".infoitem", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
+export const FIELD = ["select", "input[type=text]", "input[type=number]", "input[type=password]", "input:not([type])", "input[type=time]", ".psearch", ".kisearch", ".entpick", ".picker", ".inp"];
 export const BTN = [".etabs button", ".favkind button", ".iconbtn", ".copyraw", ".editdone", ".editcancel", ".profchip", ".infobtn", ".golink", ".nettab", ".hlink", ".fchip", ".kbchip", ".pchk", ".helpall", ".addact", ".chk", ".mini.txt", ".mentry", ".profrow", ".hubrow"];

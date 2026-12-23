@@ -56,6 +56,7 @@ export const css = `
       ${S} .hubtabs button.sel .ico { background: #1a0f00; box-shadow: 0 0 0 1px #1a0f00; }
       /* amber fills always carry dark ink, icons included (the generic amber icon rule would make them invisible) */
       ${S} .favkind button.sel, ${S} .favkind button.sel *, ${S} .editdone, ${S} .editdone *, ${S} .hint-row button, ${S} .hint-row button *, ${S} .helpall, ${S} .helpall *, ${S} .pbtn.pri, ${S} .pbtn.pri *, ${S} .seg .lab.a, ${S} .seg .lab.a * { color: #1a0f00 !important; text-shadow: none; filter: none; }
+      ${S} :is(.fchip input:checked + span, .pchip.sel, .mini.txt.sel, .etabs button.sel, .vseg button.sel) ha-icon { color: #1a0f00 !important; filter: none; }
       ${S} .editdone, ${S} .hint-row button, ${S} .helpall, ${S} .pbtn.pri { background: #ffb000; border-color: #ffb000; }
       @keyframes nxcur { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
       @keyframes nxtype { from { max-width: 0; } to { max-width: 30ch; } }

@@ -11,6 +11,8 @@ const BL = "radial-gradient(ellipse var(--bw) var(--bh) at var(--bx) var(--by), 
 const BLO = "radial-gradient(ellipse calc(var(--bw) * .85) calc(var(--bh) * .85) at var(--bx) var(--by), #ff8a2a 0%, #f0c02a 34%, #58d070 62%, #1a9aa8 86%, transparent 100%)";
 const BLP = "radial-gradient(ellipse 60% 85% at 50% 55%, #ffd23a 0%, #ff7a1c 42%, #ff3a2a 70%, transparent 100%)";
 const BASE = "linear-gradient(135deg, rgba(13,10,58,.92), rgba(10,7,36,.94))";
+// dark rim that keeps white lettering readable on the hot colours
+const INK = "0 0 1px #0a0724, 0 0 2px #0a0724, 0 0 3px #0a0724, 0 0 5px #0a0724, 0 0 7px #0a0724";
 const DOTBOX = "content: ''; position: absolute; left: 0; top: -1px; width: 56px; height: 52px; background-size: 28px 26px; background-repeat: no-repeat; background-position: 14px 13px; pointer-events: none; transform: scale(.55); transform-origin: 0 0;";
 
 export const css = `
@@ -25,13 +27,15 @@ export const css = `
       ${S} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
       ${S} .tile ha-icon, ${S} .tile.dev ha-icon { color: #6fd0c0 !important; }
       ${S} .tile:not(.off) ha-icon { display: none; }
+      ${S} .grid .acttile:has(> .actmore) { padding-top: 26px; }   /* no symbol above the name: keep it clear of the arrow */
       /* heat spot (one soft blob per area, shape and place vary from element to element) */
       ${S} .tile, ${S} .key, ${S} .mini, ${S} .appcell { --bx: 38%; --by: 56%; --bw: 46%; --bh: 64%; --sx: 22%; --sy: -14%; }
       ${S} :is(.tile, .key, .mini, .appcell):nth-child(4n+2) { --bx: 62%; --by: 46%; --bw: 44%; --bh: 70%; --sx: -18%; --sy: 16%; }
       ${S} :is(.tile, .key, .mini, .appcell):nth-child(4n+3) { --bx: 48%; --by: 62%; --bw: 52%; --bh: 60%; --sx: 20%; --sy: -10%; }
       ${S} :is(.tile, .key, .mini, .appcell):nth-child(4n) { --bx: 30%; --by: 44%; --bw: 42%; --bh: 72%; --sx: 24%; --sy: 14%; }
       ${S} .tile.dev.inuse, ${S} .tile.on, ${S} .tile.going { border-color: #4a3a90; color: #fff; background: ${BL}, ${BASE}; box-shadow: none; }
-      ${S} .tile.dev.inuse *, ${S} .tile.on *, ${S} .tile.going *, ${S} .tile.dev.sel * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${S} .tile.dev.inuse *, ${S} .tile.on *, ${S} .tile.going *, ${S} .tile.dev.sel * { color: #fff !important; text-shadow: ${INK}; }
+      ${S} :is(.tile.dev.inuse, .tile.on, .tile.going, .tile.dev.sel, .key.sel, .key.on) .segtxt { filter: drop-shadow(0 0 1.5px #0a0724) drop-shadow(0 0 2px #0a0724) drop-shadow(0 0 3px #0a0724); }
       ${S} .tile.dev.sel:not(.inuse) { border-color: #7a6ad0; color: #fff; background: ${BLO}, ${BASE}; box-shadow: none; }
       /* heat dots: one = belongs to the running activity, three = shown (selected); dots that are not lit stay invisible, the three fly in from outside */
       ${S} .tile.dev.inuse::after { display: none; }
@@ -44,14 +48,17 @@ export const css = `
       ${S} .tile .lockic { color: #5a3fb0 !important; } ${S} .tile.offline .lockic { color: #4a62c8 !important; }
       ${S} .key { background: #0d0a3a; border-color: #5b3fd0; border-radius: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); color: #6fd0c0; }
       ${S} .key ha-icon { color: #6fd0c0 !important; }
+      /* the slanted cut would also cut off the tap area: the colour keys keep a strip above and below, small text keys are 36 px high */
+      ${S} .key.color:enabled:not(.locked) { clip-path: polygon(-5px -14px, calc(100% + 5px) -14px, calc(100% + 5px) 0, 100% 0, calc(100% - 7px) 100%, calc(100% + 5px) 100%, calc(100% + 5px) calc(100% + 14px), -5px calc(100% + 14px), -5px 100%, 0 100%, 7px 0, -5px 0); }
+      ${S} :is(.actbtns .key, .stepacts .key, .seqstop) { min-height: 36px; }
       /* keys that carry a text label show only the segment text; icon-only keys (arrows, volume, transport) keep the icon */
       ${S} .key:not(.ic):has(span[data-segtxt]) ha-icon:not(.star) { display: none; }
       ${S} .cell .star.eye { color: #b9a8ff !important; } ${S} .cell.hid .star.eye { color: #ff5a4a !important; }
       /* keyboard keys: icon keys keep their icon (the small label is hidden on narrow screens), held modifiers light up like any active key, narrow keys leave room for the slanted corners */
-      ${S} .kk.isfav.shiftkey, ${S} .kk.shiftkey.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; } ${S} .kk.isfav.shiftkey *, ${S} .kk.shiftkey.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${S} .kk.isfav.shiftkey, ${S} .kk.shiftkey.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; } ${S} .kk.isfav.shiftkey *, ${S} .kk.shiftkey.on * { color: #fff !important; text-shadow: ${INK}; }
       ${S} .kbrow .kk span[data-segtxt] svg { max-width: 80%; }
       ${S} .key.sel:not(.mute), ${S} .key.on:not(.mute), ${S} .key.muted, ${S} .appcell.svc.on, ${S} .ic-row.on { background: ${BL}, #0d0a3a !important; border-color: #4a3a90; color: #fff !important; }
-      ${S} .key.sel *, ${S} .key.on *, ${S} .key.muted *, ${S} .appcell.svc.on *, ${S} .ic-row.on * { color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
+      ${S} .key.sel *, ${S} .key.on *, ${S} .key.muted *, ${S} .appcell.svc.on *, ${S} .ic-row.on * { color: #fff !important; text-shadow: ${INK}; }
       /* press feedback: a pressed key lights up with a hot heat spot that then shrinks and cools down slowly (to green and teal), like residual heat */
       ${S} .key, ${S} .mini, ${S} .tile { position: relative; isolation: isolate; }
       ${S} .key::after, ${S} .mini::after, ${S} .tile::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: ${BLP}; opacity: 0; transform: scale(.55); filter: hue-rotate(95deg); transition: opacity 1.8s ease-out, transform 1.8s ease-out, filter 1.8s ease-out; }
@@ -76,6 +83,7 @@ export const css = `
       ${S} .sw:has(> input) input:checked + i::after { background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; }
       ${S} .hmenu { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; }
       ${S} select, ${S} .profchip { background-color: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; color: #6fd0c0; }
+      ${S} .hubtabs.wide button.sel .rn { display: flex; align-items: center; gap: 6px; } ${S} .hubtabs.wide button.sel .rn2 { flex: 0 1 auto; min-width: 0; }
       ${S} .hubtabs button.sel { background: linear-gradient(90deg, #6a1fb0, #ff3a2a); color: #fff; border-color: transparent; } ${S} .hubtabs button { color: #6fd0c0; }
       /* settings: every field follows the skin (closed dropdown, its list where the browser allows, text fields, labels) */
       ${S} input[type="text"], ${S} input[type="search"], ${S} input[type="number"], ${S} input[type="password"], ${S} textarea { background: #0a0724; color: #6fd0c0; border: 1px solid #5b3fd0; border-radius: 0; } ${S} select option { background: #0a0724; color: #6fd0c0; }
@@ -85,8 +93,8 @@ export const css = `
       @keyframes thlock { 0% { background: ${tri(1)}; } 33% { background: ${tri(2)}; } 66%, 100% { background: ${tri(3)}; } }
       /* angular skins: chips have the corners of their keys, not pills */
       ${S}.sec :is(.fchip, .fchip span, .favkind button, .pbtn) { border-radius: 0 !important; }
-      ${S}.sec .fchip input:checked + span { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; box-shadow: inset 0 0 0 1px #4a3a90; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; }
-      ${S}.sec .favkind button.sel { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; text-shadow: 0 0 3px #0a0724, 0 0 7px #0a0724; } ${S}.sec .favkind button.sel * { color: #fff !important; }
+      ${S}.sec .fchip input:checked + span { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; box-shadow: inset 0 0 0 1px #4a3a90; text-shadow: ${INK}; }
+      ${S}.sec .favkind button.sel { --bx: 46%; --by: 56%; --bw: 50%; --bh: 78%; --sx: 20%; --sy: -12%; background: ${BL}, #0d0a3a !important; color: #fff !important; text-shadow: ${INK}; } ${S}.sec .favkind button.sel * { color: #fff !important; }
       ${S}.sec .fchip span { clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); padding-left: 12px; padding-right: 12px; }
       /* hint bubbles (locked / unavailable / hold): each skin brings its own plate */
       ${S} .tile > .hintbub { left: 10px; right: 10px; }
@@ -103,6 +111,7 @@ export const css = `
       @media (prefers-reduced-motion: reduce) { ${S} *, ${S} *::before, ${S} *::after { animation: none !important; transition: none !important; } }
       /* ---------- Thermal: the edit header sits on a dark plate so the lettering is readable on the heat gradient ---------- */
       ${S} .edittool { background: #0a0614; border-radius: 3px; padding: 8px; }
+      ${S} :is(.favhint, .fithint) { background: rgba(10,6,20,.86); border-radius: 3px; padding: 8px 12px; }
       /* ---------- Fire TV badge (0.22): no plate, no frame, just the symbol in the skin's colour with a glow, laid over the original ---------- */
       ${S} .fdot { background: transparent !important; box-shadow: none !important; outline: none !important; border: 0 !important; clip-path: none !important; border-radius: 50% !important; width: 16px; height: 16px; }
       ${S} .fdot ha-icon { --mdc-icon-size: 14px; width: 14px; height: 14px; filter: drop-shadow(0 0 1.5px rgba(0,0,0,.95)) drop-shadow(0 0 3px var(--fdc)); }

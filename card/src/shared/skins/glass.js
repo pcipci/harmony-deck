@@ -61,7 +61,7 @@ export const css = `
       ${on(S, PRIMARY)} { --gc: var(--gl-green); --gi: #05261a; }
       ${S} .hint-row.r { --gc: var(--gl-red); --gi: #fff; } ${S} .hint-row.o { --gc: var(--gl-amber); --gi: #2a1700; } ${S} .hint-row.b { --gc: var(--gl-blue); --gi: #fff; }
       /* the resting plate: dark, half transparent, light edge on top, light grey lettering; after a press the light fades out over a second */
-      ${onNot(S, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".seg .lab", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ".infohead", ...BTN], ":not(.ghost):not(.svc)")} {
+      ${onNot(S, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".seg .lab", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ...BTN], ":not(.ghost):not(.svc)")} {
         border: 1px solid rgba(255,255,255,.2) !important; border-top: 2px solid rgba(255,255,255,.55) !important; border-radius: 2px !important; background: ${SHEEN}, var(--gl-base) !important; color: var(--hr-text);
         box-shadow: 0 4px 8px rgba(0,0,0,.45) !important; transition: box-shadow 1s ease-out, text-shadow 1s ease-out, color 1s ease-out, border-color 1s ease-out; }
       ${S} .key:not(.ghost):not(.svc), ${S} .kk, ${S} .pill, ${S} .chip, ${S} .d, ${S} .actbtn, ${S} .tile { color: var(--gl-rest); }

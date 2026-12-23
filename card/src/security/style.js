@@ -23,8 +23,8 @@ export const securityStyle = `
   .sec .favkind button { background: var(--hr-card-bg, var(--card-background-color)); } .sec .favkind button.sel { background: var(--hr-accent); color: var(--hr-on-accent); } .sec .favkind button[disabled] { cursor: default; }
   .secnow { display: flex; align-items: center; gap: 8px; font-size: 0.9em; } .secnow ha-icon { --mdc-icon-size: 20px; color: var(--hr-fire, var(--hr-accent)); flex: none; }
   .secwin { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--hr-card-bg, var(--card-background-color)); }
-  .secdays { display: flex; flex-wrap: wrap; gap: 4px; } .secdays .fchip span { background: var(--hr-tile-bg); padding: 6px 9px; }
-  .sectimes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .sectimes label { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--hr-muted); flex: 1 1 110px; min-width: 0; } .sectimes input { flex: 1; width: 100%; }
+  .secdays { display: flex; flex-wrap: wrap; gap: 8px 4px; } .secdays .fchip { --tx: 2px; } .secdays .fchip span { background: var(--hr-tile-bg); padding: 6px 9px; }
+  .sectimes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .sectimes label { display: flex; align-items: center; gap: 6px; font-size: 0.85em; color: var(--hr-muted); flex: 1 1 110px; min-width: min-content; } .sectimes input { flex: 1; width: 100%; min-width: 7em; }
   .sectimes .pbtn { flex: none; }
   .seclegend .lc { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--hr-card-bg, var(--card-background-color)); } .seclegend .lc.off { opacity: .6; }
   .sectest { margin-top: 8px; } .sectest.warn { color: var(--hr-danger); }
@@ -35,7 +35,7 @@ export const securityStyle = `
   .seclog.sep { color: var(--hr-muted); font-size: 0.8em; text-transform: uppercase; letter-spacing: .05em; } .seclog.sep.k-on { color: var(--hr-danger); } .seclog.sep.k-on ha-icon { color: var(--hr-danger); }
   .seclog.k-fire ha-icon, .seclog.k-hub ha-icon { color: var(--hr-text); }
   .secnow code, .secpkg code { font-size: 0.85em; overflow-wrap: anywhere; min-width: 0; }
-  .secpkgs { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; } .secpkg { display: flex; align-items: center; gap: 8px; padding: 3px 0; } .secpkg[hidden] { display: none; } .secpkg code { flex: 1; } .secpkg .pbtn { min-height: 28px; padding: 0 8px; flex: none; }
+  .secpkgs { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; } .secpkg { display: flex; align-items: center; gap: 8px; padding: 4px 0; } .secpkg[hidden] { display: none; } .secpkg code { flex: 1; } .secpkg .pbtn { min-height: 28px; padding: 0 8px; flex: none; }
   .secsearch { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-card-bg, var(--card-background-color))); color: var(--hr-text); border: 1px solid var(--divider-color, #444); width: 100%; box-sizing: border-box; }
   .secnow .secpkg { flex: 1; min-width: 0; }
 `;

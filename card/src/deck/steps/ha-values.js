@@ -4,13 +4,14 @@
 // The integration checks the same again before a run (values.py).
 import { esc } from "../../shared/util.js";
 import { fmtText } from "../../shared/i18n.js";
+import { settingDefault } from "../../shared/settings-table.js";
 import { rangeHtml, bindRange } from "./range.js";
 
 const MP = { volume: 4, mute: 8, source: 2048 };
 const COLOR = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 const SWATCHES = [[0, 100], [25, 100], [50, 100], [120, 80], [190, 90], [220, 100], [275, 80], [320, 90], [35, 40]];
 export const SET_ONLY = ["number", "input_number"];
-export const DEFAULT_CAP = 80;
+export const DEFAULT_CAP = settingDefault("volumeCap");
 
 const dom = (e) => (e || "").split(".")[0];
 const feat = (a, bit) => !!((Number(a.supported_features) || 0) & bit);

@@ -5,8 +5,6 @@
 // the running activity as before.
 
 const KEY = "harmony_deck_view";
-export const VIEW_CHOICES = [0, 30, 120, 360];      // minutes; 0 = off
-const DEFAULT_MIN = 120;
 
 // The remembered view if it may be used now, else null (pure, tested in test/viewstate.test.mjs).
 export function viewToRestore(saved, now, minutes, hubs) {
@@ -30,11 +28,6 @@ export function viewToRestore(saved, now, minutes, hubs) {
 }
 
 export const viewStateMixin = {
-  _viewMinutes() {
-    const v = this._config.remember_view ?? this._settings().rememberView;
-    return VIEW_CHOICES.includes(Number(v)) ? Number(v) : DEFAULT_MIN;
-  },
-
   _viewKey() { return `${KEY}:${window.location.pathname}`; },
 
   // The scrollable parents of the card, from the card outwards (the same walk as _scrollState in render.js).

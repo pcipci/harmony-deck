@@ -2,7 +2,8 @@
 import { FIRE_APPS, appPackage, appLabel, knownPackages } from "../shared/fire.js";
 import { LAUNCHER, RELEASE_CHOICES } from "./const.js";
 import { lookClasses } from "../shared/look-options.js";
-import { SKINS, skinKey } from "../shared/skins.js";
+import { SKINS } from "../shared/skins.js";
+import { skinOf } from "../shared/settings-table.js";
 import { activityIcon } from "../shared/icons.js";
 import { hubIcon } from "../shared/hubs.js";
 import { esc } from "../shared/util.js";
@@ -32,7 +33,7 @@ export const securityViewMixin = {
     this._key = key;
     // Same choice as the main card: card YAML, then the skin of the room shown, then the shared skin.
     const sel0 = hubs.find((h) => h.id === this._hubSel);
-    const skin = skinKey(this._config.skin || d?.roomSkins?.[sel0?.id] || d?.skin || "homebase");
+    const skin = skinOf(this._config, d, sel0?.id);
     const vars = Object.entries({ ...SKINS[skin], ...(this._config.skin_vars || {}) }).map(([k, v]) => `${k}:${v}`).join(";");
     const sel = hubs.find((h) => h.id === this._hubSel);
     const tabs = hubs.length > 1 ? `<div class="hubtabs">${hubs.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.effective ? "live" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${h.effective ? "mdi:lock" : esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon></span><span class="rn">${esc(h.name)}</span></button>`).join("")}</div>` : "";

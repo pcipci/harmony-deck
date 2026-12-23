@@ -19,7 +19,7 @@ export const physicalKeyboardMixin = {
       if (cmd) { e.preventDefault(); e.stopPropagation(); this._send(ph.hub, ph.dev, cmd); }
       return;
     }
-    if (!(this._config.keyboard_control ?? this._settings().keyboardControl) || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!this._keyboardOn() || e.metaKey || e.ctrlKey || e.altKey) return;
     const h = this._hubs().find((x) => x.id === this._hubSel) || this._hubs()[0];
     if (!h?.current || h.current === "PowerOff") return;
     const r = this._roles(h.id, h.current);

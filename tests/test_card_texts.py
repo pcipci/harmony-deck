@@ -69,7 +69,8 @@ def test_tips_point_to_existing_rows():
     code = (SRC / "deck" / "settings-editor.js").read_text(encoding="utf-8")
     start = code.index("_applyTips(root)")
     block = code[start:code.index("\n  },", start)]
-    named = set(re.findall(r':\s*"(\w+)"', block)) | set(re.findall(r'tip\([^;]*?,\s*"(\w+)"\)', block))
+    table = (SRC / "shared" / "settings-table.js").read_text(encoding="utf-8")
+    named = set(re.findall(r'\btip: "(\w+)"', table)) | set(re.findall(r':\s*"(\w+)"', block)) | set(re.findall(r'tip\([^;]*?,\s*"(\w+)"\)', block))
     assert named, "no tips found in the sources"
     missing = sorted(named - set(english["tips"]))
     unused = sorted(set(english["tips"]) - named)

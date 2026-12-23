@@ -5,6 +5,7 @@ import { PLATFORMS } from "../shared/platforms.js";
 import { esc } from "../shared/util.js";
 import { pageHead } from "../shared/head.js";
 import { fmtText } from "../shared/i18n.js";
+import { settingValue } from "../shared/settings-table.js";
 
 const CAPS = ["state", "power_on", "power_off", "volume_set", "volume_read", "mute", "source_select", "source_read"];
 
@@ -129,7 +130,7 @@ export const directEditorMixin = {
     const live = this._hass.states?.[link.entity];
     const st = { ...(item.state || {}), ...(live && !["unavailable", "unknown"].includes(live.state) ? { on: live.state !== "off", ...(live.attributes?.source != null ? { source: live.attributes.source } : {}), ...(live.attributes?.volume_level != null ? { volume: Math.round(live.attributes.volume_level * 100) } : {}), ...(live.attributes?.is_volume_muted != null ? { muted: !!live.attributes.is_volume_muted } : {}) } : {}) };
     const seen = item.sourcesLive === false || live?.state === "off";
-    const cap = this._settings().volumeCap || 80;
+    const cap = settingValue("volumeCap", this._config, this._settings());
     const row = (label, ctl) => `<div class="erow ddctl"><span>${label}</span><span class="ddctls">${ctl}</span></div>`;
     const btn = (attrs, text, icon) => `<button type="button" class="mini txt" ${attrs} data-dev="${esc(d)}">${icon ? `<ha-icon icon="${icon}"></ha-icon>` : ""}<span>${esc(text)}</span></button>`;
     const rowsHtml = [

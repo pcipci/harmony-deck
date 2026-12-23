@@ -9,6 +9,7 @@ Switched on with the setting "trafficLog" (off by default). Writes into the norm
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any
 
@@ -20,6 +21,7 @@ from .const import DOMAIN
 TRAFFIC = logging.getLogger("custom_components.harmony_deck.traffic")
 _CACHE_SECS = 30.0
 _MAX_VALUE = 120
+_TYPED = re.compile(r"(\binput\b[^;|&]*?\btext\s+).*", re.IGNORECASE | re.DOTALL)     # text typed on a Fire TV (may be a password)
 
 
 def watched_entities(hass: HomeAssistant) -> set[str]:
@@ -36,7 +38,7 @@ def watched_entities(hass: HomeAssistant) -> set[str]:
 
 
 def _short(value: Any) -> str:
-    text = str(value)
+    text = _TYPED.sub(r"\1***", str(value))
     return text if len(text) <= _MAX_VALUE else text[: _MAX_VALUE - 1] + "…"
 
 

@@ -9,6 +9,8 @@ const { on, PRESSED, ACTIVE, SEL, PRIMARY, SURF, FIELD, BTN, SPOT, SHEEN } = SKI
 const P = 'ha-card[data-skin="pebble"]';
 const G = 'ha-card[data-skin="glass"]';
 const C = 'ha-card[data-skin="clay"]';
+const R = 'ha-card[data-skin="radio"]', W = 'ha-card[data-skin="thermal"]', N = 'ha-card[data-skin="nostromo"]';
+const COLK = [C, R, W, N].join(", ");
 const PWR = ['pebble', 'glass', 'clay', 'nixie', 'radio'].map((k) => `ha-card[data-skin="${k}"]`).join(', ');
 
 // Paint filter for the symbols and names: wavy edge, stone shows through in tiny spots (small symbols keep it low so they stay readable).
@@ -31,6 +33,8 @@ const MARKS = [
 const marks = (k, op) => `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 62' preserveAspectRatio='none'><g stroke='%23c9cdce' stroke-linecap='round' fill='none' opacity='${op}'>${MARKS[k].map(([x1, y1, x2, y2, w]) => `<path d='M${x1} ${y1} L${x2} ${y2}' stroke-width='${w}'/>`).join("")}</g></svg>")`;
 
 const NOISE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .30 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")`;
+// Soft dark edge of a painted symbol. The blur stays above one pixel: with less, some phones draw a hard black ring.
+const EDGE = "drop-shadow(0 .5px 1.2px rgba(0,0,0,.42))";
 const NONE = "linear-gradient(transparent, transparent)";
 
 // What counts as a stone: everything you can press. The status line, panels and fields are carved hollows instead.
@@ -125,7 +129,7 @@ export const SKIN_CSS_023 = `
       ${P} .bar { border: none !important; border-radius: 28px 32px 26px 30px / 30px 26px 32px 28px !important; padding: 4px 12px !important; color: var(--sandtx);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${P} .bar .chips { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
-      ${P} .bar .chips > :is(.chip, .status) { display: flex !important; align-items: center; gap: 10px; min-height: 44px; padding: 2px 4px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--sandtx) !important; text-shadow: 0 1px 0 rgba(255,255,255,.5); transform: none !important; width: 100%; }
+      ${P} .bar .chips > :is(.chip, .status) { flex: 0 0 auto; display: flex !important; align-items: center; gap: 10px; min-height: 44px; padding: 2px 4px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--sandtx) !important; text-shadow: 0 1px 0 rgba(255,255,255,.5); transform: none !important; width: 100%; }
       ${P} .bar .chips > :is(.chip, .status) + :is(.chip, .status) { border-top: 1px dashed rgba(90,74,38,.35) !important; }
       ${P} .bar .chips > :is(.chip, .status) > ha-icon { flex: none; color: #17706d !important; }
       ${P} .bar .chips > :is(.chip, .status) .ct { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -138,7 +142,9 @@ export const SKIN_CSS_023 = `
       ${on(P, [".win", ".helpbox", ".infopanel", ".hmenu", ".profdlg", ".infoitem", ".infohead", ".hubinfo", ".infobox"].map((x) => `${x} :is(b, span, small, summary, div, p, td, th, label)`))} { color: var(--sandtx); }
       ${on(P, [".infohead", ".infoitem", ".infopanel > summary", ".hubinfo summary"])} { border: none !important; background: none !important; box-shadow: none !important; }
       ${P} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .infoitem, .infohead) ha-icon { color: #17706d; }
-      ${P} .hmenu .hdev, ${P} .win .hdev { color: var(--sandtx); }
+      ${P} .hmenu .hdev, ${P} .win .hdev { color: var(--sandtx); } ${P} :is(.hmenu, .win, .helpbox) .hrow { background: rgba(255,250,230,.38); }
+      ${P} .dnow { color: #0b5a63; font-weight: 600; }
+      ${P} .profrow { padding-left: 22px; padding-right: 22px; }
       ${P} .edittool { border: none !important; background: none !important; box-shadow: none !important; }
       ${P} .edmode, ${P} .edmode :is(span, b, div, ha-icon) { color: #fff !important; text-shadow: 0 1px 2px rgba(0,60,70,.55); }
       ${P} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .etitle { color: var(--sandtx); }
@@ -179,16 +185,16 @@ export const SKIN_CSS_023 = `
       ${P} .sdot.lit { box-shadow: 0 0 6px var(--hr-accent); }
 
       /* painted symbols: function colours; cream for everything without a function */
-      ${on(P, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon", ".seg .th ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.55)); }
+      ${on(P, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon", ".seg .th ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) ${EDGE}; }
       ${P} .d.ok { font-weight: 800; }
       ${P} .d.ok, ${P} .d.ok span { color: ${CREAM} !important; text-shadow: 0 0 .6px rgba(0,0,0,.7), 0 1px 1px rgba(0,0,0,.35); }
       ${P} .key[data-cmd*="Power"] ha-icon, ${P} .key[data-cmd*="Stop"] ha-icon, ${P} .key[data-cmd*="Record"] ha-icon, ${P} .key[data-cmd*="Mute"] ha-icon, ${P} .key.pon ha-icon, ${P} .key.warn ha-icon, ${P} .tile.off ha-icon { color: ${RED} !important; }
       ${P} .key[data-cmd*="Play"] ha-icon { color: ${GREEN} !important; }
       ${P} .key[data-cmd*="Pause"] ha-icon { color: ${YELLOW} !important; }
       ${P} .key[data-cmd*="Info"] ha-icon, ${P} .key[data-cmd*="Guide"] ha-icon { color: ${BLUE} !important; }
-      ${P} .ib ha-icon { color: ${CREAM}; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.55)); }
+      ${P} .ib ha-icon { color: ${CREAM}; filter: var(--kf) ${EDGE}; }
       ${P} .ib.gear[class*="sev-"] ha-icon, ${P} .ib.help ha-icon { color: ${BLUE}; }
-      ${P} .tile.dev ha-icon, ${P} .tile.off ha-icon { filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.55)); }
+      ${P} .tile.dev ha-icon, ${P} .tile.off ha-icon { filter: var(--kf) ${EDGE}; }
       ${P} .tile.dev.inuse:not(.sel) ha-icon { color: #bdf3ee !important; }
       ${P} .key .small, ${P} .key small { font-size: .78em; text-transform: none; }
 
@@ -232,11 +238,11 @@ export const SKIN_CSS_023 = `
       ${P} .sw i::after { top: 4px; left: 4px; width: 27px; height: 20px; border-radius: 66% 34% 46% 54% / 46% 60% 40% 54%; background: ${NOISE}, radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 45%), linear-gradient(150deg, #cdd1d1, #9aa2a4); box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 3px 5px rgba(0,40,45,.5); transition: transform .25s ease-out; }
       ${P} .sw input:checked + i { background: linear-gradient(180deg, #5fd9cc, #27a6a3), ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(0,70,80,.4), inset 0 -1px 1px rgba(255,255,255,.4); }
       ${P} .sw input:checked + i::after { transform: translateX(14px); }
-      ${P} .pwknob { flex: none; position: relative; width: 74px; height: 38px; border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px; background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45); }
+      ${P} .pwknob { flex: none; position: relative; width: 88px; height: 46px; border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px; background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45); }
       ${P} .pwknob.on { background: linear-gradient(180deg, #5fd9cc, #27a6a3), ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)); }
-      ${P} .pwknob .knob { position: absolute; left: 4px; top: 4px; width: 38px; height: 30px; padding: 0; min-height: 0; border: 0 !important; border-radius: 66% 34% 46% 54% / 46% 60% 40% 54% !important; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .25s ease-out;
-        background: ${NOISE}, radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 45%), linear-gradient(150deg, #cdd1d1, #9aa2a4) !important; box-shadow: inset 0 -2px 4px rgba(0,0,0,.3), 0 3px 5px rgba(0,40,45,.5) !important; color: #3b4346 !important; }
-      ${P} .pwknob.on .knob { transform: translateX(28px); } ${P} .pwknob .knob ha-icon { --mdc-icon-size: 16px; color: #3b4346 !important; filter: none; }
+      ${P} .pwknob .knob { position: absolute; left: 2px; top: 2px; width: 48px; height: 41px; padding: 0; min-height: 0; border: 0 !important; border-radius: 66% 34% 46% 54% / 46% 60% 40% 54% !important; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .25s ease-out;
+        background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse 75% 70% at 50% 42%, transparent 72%, rgba(0,0,0,.2) 118%), linear-gradient(150deg, #cdd1d1, #8f989a) !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 6px 9px rgba(0,40,45,.5) !important; color: #3b4346 !important; }
+      ${P} .pwknob.on .knob { transform: translateX(36px); } ${P} .pwknob .knob ha-icon { --mdc-icon-size: 20px; color: #3b4346 !important; filter: none; }
       ${P} .pwknob.pend .knob { animation: kipend .6s ease-in-out infinite alternate; } @keyframes kipend { from { filter: brightness(.9); } to { filter: brightness(1.15); } }
 
       /* Fire TV badge: transparent symbol over the original */
@@ -251,20 +257,20 @@ export const SKIN_CSS_023 = `
       ${P} .holdoff.fired { filter: brightness(.7); }
 
       /* painted names (setting): A one colour, B rainbow, C large painted picture with the name engraved below; off = engraved names */
-      ${P}.pp-a .tile:not(.off):not(.locked) span { color: var(--pc, #b5342a) !important; text-shadow: none; filter: var(--kfs); font-weight: 700; }
+      ${P}.pp-a .tile:not(.off):not(.locked) span { color: var(--pc, #9c2419) !important; text-shadow: none; filter: var(--kfs); font-weight: 700; }
       ${P}.pp-b .tile:not(.off):not(.locked) span { background: linear-gradient(90deg, #c0392b, #d9822b 20%, #c9a21f 40%, #2f9e6f 60%, #2b78c9 80%, #8a4fc9); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; text-shadow: none; filter: var(--kfl); font-weight: 700; }
       ${P}.pp-c .tile:not(.off):not(.locked) { flex-direction: column; gap: 2px; min-height: 76px; }
       ${P}.pp-c .tile:not(.off):not(.locked) ha-icon { --mdc-icon-size: 38px; }
       ${P}.pp-c .tile:not(.off):not(.locked) span { font-size: .82em; letter-spacing: .02em; }
       ${P}.pp-off .tile:not(.off):not(.locked) ha-icon { color: #4d5759 !important; filter: none; }
-      ${P} .tile:not(.off):not(.locked) ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}.pp-c .tile:not(.off):not(.locked):nth-child(6n+1) { --pc: #b5342a; }
+      ${P} .tile:not(.off):not(.locked) ha-icon { filter: var(--kfl) ${EDGE}; }
+      ${P}.pp-c .tile:not(.off):not(.locked):nth-child(6n+1) { --pc: #9c2419; }
       ${P} .tile:not(.off):not(.locked):nth-child(6n+1) ha-icon { color: ${ACTCOL[0]}; } ${P} .tile:not(.off):not(.locked):nth-child(6n+2) ha-icon { color: ${ACTCOL[1]}; }
       ${P} .tile:not(.off):not(.locked):nth-child(6n+3) ha-icon { color: ${ACTCOL[2]}; } ${P} .tile:not(.off):not(.locked):nth-child(6n+4) ha-icon { color: ${ACTCOL[3]}; }
       ${P} .tile:not(.off):not(.locked):nth-child(6n+5) ha-icon { color: ${ACTCOL[4]}; } ${P} .tile:not(.off):not(.locked):nth-child(6n+6) ha-icon { color: ${ACTCOL[5]}; }
-      ${P} .tile.on:not(.off) ha-icon, ${P} .tile.going:not(.off) ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+2) span { --pc: #9a7a00; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+3) span { --pc: #0f7a72; }
-      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+4) span { --pc: #b3601a; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+5) span { --pc: #1f5fa3; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+6) span { --pc: #7a3fa3; }
+      ${P} .tile.on:not(.off) ha-icon, ${P} .tile.going:not(.off) ha-icon { filter: var(--kfl) ${EDGE}; }
+      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+2) span { --pc: #6b5300; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+3) span { --pc: #0a5a54; }
+      ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+4) span { --pc: #8a4208; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+5) span { --pc: #1f5fa3; } ${P}.pp-a .tile:not(.off):not(.locked):nth-child(6n+6) span { --pc: #7a3fa3; }
       ${P}.pp-a :is(.etitle, .esub), ${P}.pp-c :is(.etitle, .esub) { color: ${CREAM}; filter: var(--kfs); }
       ${P}.pp-b :is(.etitle, .esub) { background: linear-gradient(90deg, #ff8a7a, #ffc46b 25%, #f3e27a 45%, #7be0a8 65%, #78b8ff 85%, #c9a3ff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: var(--kfs); }
       ${P}.pp-off :is(.etitle, .esub) { color: #fff; text-shadow: 0 1px 2px rgba(0,60,70,.5); }
@@ -281,33 +287,33 @@ export const SKIN_CSS_023 = `
       ${P} .appbadge :is(b, ha-icon) { color: color-mix(in srgb, var(--c) 75%, #000) !important; filter: none; }
 
       /* painted rooms, buttons and tabs follow the setting Painted (colour per position, like the activities) */
-      ${P} :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P} :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: var(--kfl) ${EDGE}; }
       ${P}.pp-off :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: none; color: #4d5759; }
       ${P}.pp-off .bbtns .ib ha-icon { filter: none; color: #4d5759; }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .hubtabs button:nth-child(6n+1) span, ${P}.pp-c .hubtabs button:nth-child(6n+1) span { color: #b5342a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .etabs button:nth-child(6n+1) span, ${P}.pp-c .etabs button:nth-child(6n+1) span { color: #b5342a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .favkind button:nth-child(6n+1) span, ${P}.pp-c .favkind button:nth-child(6n+1) span { color: #b5342a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(1) ha-icon { color: #ff7a6b; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .hubtabs button:nth-child(6n+2) span, ${P}.pp-c .hubtabs button:nth-child(6n+2) span { color: #9a7a00; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .etabs button:nth-child(6n+2) span, ${P}.pp-c .etabs button:nth-child(6n+2) span { color: #9a7a00; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .favkind button:nth-child(6n+2) span, ${P}.pp-c .favkind button:nth-child(6n+2) span { color: #9a7a00; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(2) ha-icon { color: #ffd84a; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .hubtabs button:nth-child(6n+3) span, ${P}.pp-c .hubtabs button:nth-child(6n+3) span { color: #0f7a72; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .etabs button:nth-child(6n+3) span, ${P}.pp-c .etabs button:nth-child(6n+3) span { color: #0f7a72; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .favkind button:nth-child(6n+3) span, ${P}.pp-c .favkind button:nth-child(6n+3) span { color: #0f7a72; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(3) ha-icon { color: #4fd1c5; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
-      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .hubtabs button:nth-child(6n+4) span, ${P}.pp-c .hubtabs button:nth-child(6n+4) span { color: #b3601a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .etabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .etabs button:nth-child(6n+4) span, ${P}.pp-c .etabs button:nth-child(6n+4) span { color: #b3601a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .favkind button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .favkind button:nth-child(6n+4) span, ${P}.pp-c .favkind button:nth-child(6n+4) span { color: #b3601a; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(4) ha-icon { color: #ffa94d; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .hubtabs button:nth-child(6n+1) span, ${P}.pp-c .hubtabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .etabs button:nth-child(6n+1) span, ${P}.pp-c .etabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${P}.pp-a .favkind button:nth-child(6n+1) span, ${P}.pp-c .favkind button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(1) ha-icon { color: #ff7a6b; filter: var(--kf) ${EDGE}; }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .hubtabs button:nth-child(6n+2) span, ${P}.pp-c .hubtabs button:nth-child(6n+2) span { color: #6b5300; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .etabs button:nth-child(6n+2) span, ${P}.pp-c .etabs button:nth-child(6n+2) span { color: #6b5300; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+2) ha-icon { color: #ffd84a; } ${P}.pp-a .favkind button:nth-child(6n+2) span, ${P}.pp-c .favkind button:nth-child(6n+2) span { color: #6b5300; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(2) ha-icon { color: #ffd84a; filter: var(--kf) ${EDGE}; }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .hubtabs button:nth-child(6n+3) span, ${P}.pp-c .hubtabs button:nth-child(6n+3) span { color: #0a5a54; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .etabs button:nth-child(6n+3) span, ${P}.pp-c .etabs button:nth-child(6n+3) span { color: #0a5a54; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+3) ha-icon { color: #4fd1c5; } ${P}.pp-a .favkind button:nth-child(6n+3) span, ${P}.pp-c .favkind button:nth-child(6n+3) span { color: #0a5a54; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(3) ha-icon { color: #4fd1c5; filter: var(--kf) ${EDGE}; }
+      ${P}:not(.pp-off) .hubtabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .hubtabs button:nth-child(6n+4) span, ${P}.pp-c .hubtabs button:nth-child(6n+4) span { color: #8a4208; filter: var(--kfs); }
+      ${P}:not(.pp-off) .etabs button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .etabs button:nth-child(6n+4) span, ${P}.pp-c .etabs button:nth-child(6n+4) span { color: #8a4208; filter: var(--kfs); }
+      ${P}:not(.pp-off) .favkind button:nth-child(6n+4) ha-icon { color: #ffa94d; } ${P}.pp-a .favkind button:nth-child(6n+4) span, ${P}.pp-c .favkind button:nth-child(6n+4) span { color: #8a4208; filter: var(--kfs); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(4) ha-icon { color: #ffa94d; filter: var(--kf) ${EDGE}; }
       ${P}:not(.pp-off) .hubtabs button:nth-child(6n+5) ha-icon { color: #6ec6ff; } ${P}.pp-a .hubtabs button:nth-child(6n+5) span, ${P}.pp-c .hubtabs button:nth-child(6n+5) span { color: #1f5fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .etabs button:nth-child(6n+5) ha-icon { color: #6ec6ff; } ${P}.pp-a .etabs button:nth-child(6n+5) span, ${P}.pp-c .etabs button:nth-child(6n+5) span { color: #1f5fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .favkind button:nth-child(6n+5) ha-icon { color: #6ec6ff; } ${P}.pp-a .favkind button:nth-child(6n+5) span, ${P}.pp-c .favkind button:nth-child(6n+5) span { color: #1f5fa3; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(5) ha-icon { color: #6ec6ff; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(5) ha-icon { color: #6ec6ff; filter: var(--kf) ${EDGE}; }
       ${P}:not(.pp-off) .hubtabs button:nth-child(6n+6) ha-icon { color: #c9a3ff; } ${P}.pp-a .hubtabs button:nth-child(6n+6) span, ${P}.pp-c .hubtabs button:nth-child(6n+6) span { color: #7a3fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .etabs button:nth-child(6n+6) ha-icon { color: #c9a3ff; } ${P}.pp-a .etabs button:nth-child(6n+6) span, ${P}.pp-c .etabs button:nth-child(6n+6) span { color: #7a3fa3; filter: var(--kfs); }
       ${P}:not(.pp-off) .favkind button:nth-child(6n+6) ha-icon { color: #c9a3ff; } ${P}.pp-a .favkind button:nth-child(6n+6) span, ${P}.pp-c .favkind button:nth-child(6n+6) span { color: #7a3fa3; filter: var(--kfs); }
-      ${P}:not(.pp-off) .bbtns .ib:nth-child(6) ha-icon { color: #c9a3ff; filter: var(--kf) drop-shadow(0 0 .6px rgba(0,0,0,.5)); }
+      ${P}:not(.pp-off) .bbtns .ib:nth-child(6) ha-icon { color: #c9a3ff; filter: var(--kf) ${EDGE}; }
       ${P}.pp-b :is(.hubtabs button, .etabs button, .favkind button) span { background: linear-gradient(90deg, #c0392b, #d9822b 20%, #c9a21f 40%, #2f9e6f 60%, #2b78c9 80%, #8a4fc9); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: var(--kfl); }
       ${P}.pp-off :is(.hubtabs button, .etabs button, .favkind button) span { color: #4d5759; }
 
@@ -349,11 +355,12 @@ export const SKIN_CSS_023 = `
         background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4);
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 6px 9px rgba(0,40,45,.5); }
       ${P} .seg .lab[data-lab="0"] { --pr: 66% 34% 48% 52% / 56% 44% 60% 40%; } ${P} .seg .lab[data-lab="1"] { --pr: 36% 64% 54% 46% / 46% 60% 40% 54%; }
-      ${P} .seg .lab ha-icon { filter: var(--kfl) drop-shadow(0 0 .6px rgba(0,0,0,.5)); } ${P} .seg .lab[data-lab="0"] ha-icon { color: #ff9a2e; } ${P} .seg .lab[data-lab="1"] ha-icon { color: #2aa8a0; } ${P}.pp-off .seg .lab ha-icon { color: #4d5759; filter: none; }
+      ${P} .seg .lab ha-icon { filter: var(--kfl) ${EDGE}; } ${P} .seg .lab[data-lab="0"] ha-icon { color: #ff9a2e; } ${P} .seg .lab[data-lab="1"] ha-icon { color: #2aa8a0; } ${P}.pp-off .seg .lab ha-icon { color: #4d5759; filter: none; }
       ${P} .seg .lab.a { color: #17403e; background: ${DROPS}, ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4); }
 
       /* power row of a device: I / O / Toggle as one full-width row of three stones */
-      ${P} .rpow .pwrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: center; padding: 6px 0; }
+      ${P} .rpow .pwrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr); gap: 12px; align-items: center; padding: 6px 12px; }
+      ${P} .rpow .pwrow .key.pwtg { min-width: 0; padding: 0 12px; }
       ${P} .pwlab { grid-column: 1 / -1; color: var(--hr-text); font-weight: 600; text-shadow: 0 1px 2px rgba(0,60,70,.45); }
       ${P} span.pwio { display: contents; } ${P} .key.pwio, ${P} .key.pwtg { width: auto; min-height: 50px; flex-direction: column; gap: 1px; padding: 4px 8px; }
       ${P} .pwrow > .pwknob { grid-column: span 2; justify-self: start; }
@@ -363,7 +370,7 @@ export const SKIN_CSS_023 = `
       ${P} .pager { border-radius: 0; margin: -8px -12px -20px; } ${P} .pager .pane { padding: 10px 14px 22px; }
 
       /* selectable chips (security card): same look as the device tiles, no extra pill inside */
-      ${P} .fchip span { background: transparent !important; color: inherit !important; box-shadow: none !important; padding: 2px 4px; border-radius: 0; }
+      ${P} .fchip span { background: transparent !important; color: inherit !important; box-shadow: none !important; padding: 7px 14px; border-radius: 0; }
       ${P} .fchip:has(input:checked) { --fl: ${DROPS}; color: #17403e !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4) !important;
         background: var(--fl), ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6) !important; }
 
@@ -381,4 +388,17 @@ export const SKIN_CSS_023 = `
       ${C} .holdoff.holding ha-icon { color: color-mix(in srgb, #fff calc(var(--p, 0) * 1%), var(--hr-text)) !important; }
       ${C} .holdoff.fired { background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.7) 0 6%, rgba(255,255,255,0) 28%), var(--cl-coral) !important; } ${C} .holdoff.fired ha-icon { color: #fff !important; }
       ${C} .tile.holdsw::after, ${C} .tile.locked::after, ${C} .actbtn.holding::after { background: color-mix(in srgb, var(--cl-coral) 85%, transparent); border-radius: inherit; }
+
+      /* clay: the round ends need more room for symbol and name */
+      ${C} .profrow { padding-left: 18px; padding-right: 18px; }
+
+      /* red, green, yellow and blue keys stay recognisable in every skin: full colour in clay, restrained in the single-colour skins */
+      :is(${COLK}) .key.color.red { --cc: #d9453a; } :is(${COLK}) .key.color.green { --cc: #3f9e4d; } :is(${COLK}) .key.color.yellow { --cc: #e8bf2c; } :is(${COLK}) .key.color.blue { --cc: #3579cf; }
+      ${C} .key.color:not(.ghost):not(:disabled):not(.locked) { background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 46%), var(--cc) !important; }
+      ${R} .key.color:not(.ghost):not(:disabled):not(.locked) { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 62%, #efe3c4), color-mix(in srgb, var(--cc) 72%, #6b4a1a)); }
+      :is(${W}, ${N}) .key.color:not(.ghost):not(:disabled):not(.locked) { background: color-mix(in srgb, var(--cc) 48%, var(--ck)); border-color: color-mix(in srgb, var(--cc) 75%, var(--ck)); }
+      ${W} { --ck: #0d0a3a; } ${N} { --ck: #2a1b00; }
+
+      /* radio, room menu: light symbols on the dark plate, dark text on the ivory key */
+      ${R} .hubpick .ico ha-icon { color: #ffcf70; } ${R} .hubpick .hpn small { color: #6b4413; }
 `;

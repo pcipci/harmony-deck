@@ -57,6 +57,12 @@ def lock_hubs(hass: HomeAssistant) -> dict[str, dict[str, str]]:
     return out
 
 
+def locked(hass: HomeAssistant, remote: str) -> bool:
+    """Is the lock of the hub with this remote in effect now?"""
+    manager = hass.data[DOMAIN].get("lock")
+    return manager is not None and any(v["remote"] == remote and manager.effective(k) for k, v in lock_hubs(hass).items())
+
+
 class LockManager:
     """State and enforcement of the lock for every hub."""
 
@@ -142,6 +148,18 @@ class LockManager:
 
     def fire_entity(self, hub_id: str) -> str | None:
         return self._direct(hub_id).get("entity") or None
+
+    def fire_entities(self, hub_id: str) -> list[str]:
+        """Every Fire TV linked to the hub (all are watched); the first is the one the card shows."""
+        from .direct import fire_players
+
+        first = self.fire_entity(hub_id)
+        remote = self.remote(hub_id)
+        try:
+            found = fire_players(self.hass, remote) if remote else []
+        except (AttributeError, KeyError):  # registries not loaded (early start, tests)
+            found = []
+        return list(dict.fromkeys(e for e in (first, *found) if e))
 
     def app_device(self, hub_id: str) -> str | None:
         """Harmony device whose apps the lock watches: the device of the network control that reports apps
@@ -301,24 +319,34 @@ class LockManager:
     def _decision(self, hub_id: str, now: datetime) -> tuple[tuple[str, ...], dict[str, Any]]:
         remote_id = self.remote(hub_id)
         remote = self.hass.states.get(remote_id) if remote_id else None
-        fire = self.fire_entity(hub_id)
-        adb = self.hass.states.get(fire) if fire else None
         activity = None
         if remote and remote.state not in ("off", "unavailable", "unknown"):
             # An activity that is just starting counts as well, so it is stopped early.
             # "PowerOff" can stay in activity_starting after a switch-off; only a real activity counts as starting.
             starting = remote.attributes.get("activity_starting")
             activity = starting if activity_running(starting) else remote.attributes.get("current_activity")
-        info = {"remote": remote_id, "activity": activity, "app": adb.attributes.get("app_id") if adb else None, "adb": fire}
-        actions = decide(
-            effective=self.effective(hub_id, now),
-            activity=activity,
-            adb_state=adb.state if adb else None,
-            adb_app=info["app"],
-            allowed=self.allowed_apps(hub_id),
-            allowed_activities=self.allowed_activities(hub_id),
-        )
-        return actions, info
+        actions: tuple[str, ...] = ()
+        players: list[tuple[str, Any]] = []      # (entity, app) of every linked Fire TV
+        blocked: list[tuple[str, Any]] = []
+        for fire in self.fire_entities(hub_id) or [None]:
+            adb = self.hass.states.get(fire) if fire else None
+            app = adb.attributes.get("app_id") if adb else None
+            found = decide(
+                effective=self.effective(hub_id, now),
+                activity=activity,
+                adb_state=adb.state if adb else None,
+                adb_app=app,
+                allowed=self.allowed_apps(hub_id),
+                allowed_activities=self.allowed_activities(hub_id),
+            )
+            actions = tuple(dict.fromkeys((*actions, *found)))
+            if fire:
+                players.append((fire, app))
+                if "fire" in found:
+                    blocked.append((fire, app))
+        # Shown for the hub: the blocked player if there is one, else the first.
+        entity, app = (blocked or players or [(None, None)])[0]
+        return actions, {"remote": remote_id, "activity": activity, "app": app, "adb": entity, "blocked": blocked}
 
     def check_now(self, hub_id: str) -> dict[str, Any]:
         """What the lock would do at this moment, without doing it (for the test button of the security card)."""
@@ -360,15 +388,25 @@ class LockManager:
 
     def _note_seen(self, hub_id: str) -> bool:
         """Remember an app that the Fire TV shows (the installed list lacks pre-installed apps). True if it is new."""
-        fire = self.fire_entity(hub_id)
-        state = self.hass.states.get(fire) if fire else None
-        if state is None or str(state.state).lower() in ("off", "standby", "unavailable", "unknown", ""):
-            return False
-        package = package_name(state.attributes.get("app_id"))
         entry = self.hub(hub_id)
-        if not package or package in entry["seen"]:
+        new = False
+        for fire in self.fire_entities(hub_id):
+            state = self.hass.states.get(fire)
+            if state is None or str(state.state).lower() in ("off", "standby", "unavailable", "unknown", ""):
+                continue
+            package = package_name(state.attributes.get("app_id"))
+            if package and package not in entry["seen"]:
+                entry["seen"] = (entry["seen"] + [package])[-MAX_SEEN:]
+                new = True
+        return new
+
+    async def _send(self, hub_id: str, domain: str, service: str, data: dict[str, Any]) -> bool:
+        """One service call of the lock; a failure (e.g. a missing service) must not keep it from the next step."""
+        try:
+            await self.hass.services.async_call(domain, service, data, blocking=False)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Lock %s: %s.%s failed: %s", hub_id, domain, service, err)
             return False
-        entry["seen"] = (entry["seen"] + [package])[-MAX_SEEN:]
         return True
 
     async def _power_off_devices(self, hub_id: str, remote: str) -> None:
@@ -394,18 +432,16 @@ class LockManager:
         self._cooldown[hub_id] = now + timedelta(seconds=COOLDOWN_SECONDS)
         entry = self.hub(hub_id)
         what = []
-        if "fire" in actions and info["adb"]:
-            await self.hass.services.async_call(
-                "androidtv", "adb_command", {"entity_id": info["adb"], "command": "input keyevent 223"}, blocking=False
-            )
-            what.append(f"Fire TV: {info['app'] or 'playing'}")
-            entry["log"] = add_log(entry["log"], now, "fire", str(info["app"] or ""))
-            self._fire_intervention(hub_id, "fire", str(info["app"] or ""))
-            if entry["off_devices"] and info["remote"]:
-                self.hass.async_create_task(self._power_off_devices(hub_id, info["remote"]))
-                what.append("+ " + ", ".join(entry["off_devices"]))
-        if "hub" in actions and info["remote"]:
-            await self.hass.services.async_call("remote", "turn_off", {"entity_id": info["remote"]}, blocking=False)
+        for player, app in info["blocked"]:
+            if not await self._send(hub_id, "androidtv", "adb_command", {"entity_id": player, "command": "input keyevent 223"}):
+                continue
+            what.append(f"Fire TV: {app or 'playing'}")
+            entry["log"] = add_log(entry["log"], now, "fire", str(app or ""))
+            self._fire_intervention(hub_id, "fire", str(app or ""))
+        if info["blocked"] and entry["off_devices"] and info["remote"]:
+            self.hass.async_create_task(self._power_off_devices(hub_id, info["remote"]))
+            what.append("+ " + ", ".join(entry["off_devices"]))
+        if "hub" in actions and info["remote"] and await self._send(hub_id, "remote", "turn_off", {"entity_id": info["remote"]}):
             what.append(f"Harmony: {info['activity']}")
             entry["log"] = add_log(entry["log"], now, "hub", str(info["activity"] or ""))
             self._fire_intervention(hub_id, "hub", str(info["activity"] or ""))

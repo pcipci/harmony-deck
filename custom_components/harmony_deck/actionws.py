@@ -13,6 +13,7 @@ from homeassistant.helpers import config_validation as cv
 
 from .actionsmodel import clean_action, clean_actions, find_action
 from .const import DOMAIN
+from .lock import locked
 from .sequences import BusyError, SequenceRunner
 from .steps import StepError
 from .websocket import collect_hubs, load_confs
@@ -41,7 +42,13 @@ async def _devices(hass: HomeAssistant, hub: str) -> dict[str, list[str]] | None
     return (hubs.get(hub) or {}).get("devices") or None
 
 
+class LockedError(StepError):
+    """The lock of the hub is in effect: actions are refused."""
+
+
 async def start(hass: HomeAssistant, hub: str, action: dict[str, Any], **kwargs: Any) -> None:
+    if locked(hass, hub):        # a stored action could switch on what the lock keeps off
+        raise LockedError("the lock is on")
     await runner(hass).async_start(hub, action, devices=await _devices(hass, hub), **kwargs)
 
 
@@ -104,6 +111,9 @@ async def ws_run(hass: HomeAssistant, connection: websocket_api.ActiveConnection
                     context=connection.context(msg), draft=draft)
     except BusyError:
         connection.send_error(msg["id"], "busy", "another action runs on this hub")
+        return
+    except LockedError as err:
+        connection.send_error(msg["id"], "locked", str(err))
         return
     except StepError as err:
         connection.send_error(msg["id"], "invalid", str(err))

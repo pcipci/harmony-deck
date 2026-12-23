@@ -12,7 +12,8 @@ from homeassistant.core import HomeAssistant, callback
 from . import direct, directdev
 from .const import DOMAIN
 from .directdev import clean_op, slider_device
-from .lock import lock_hubs
+from .lock import locked
+from .public import cached_commands
 from .websocket import collect_hubs, load_confs
 
 
@@ -59,13 +60,6 @@ async def ws_check(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     connection.send_result(msg["id"], {"items": items, **({"recheck": round(left, 1)} if left > 0 else {})})
 
 
-def _locked(hass: HomeAssistant, hub: str) -> bool:
-    manager = hass.data[DOMAIN].get("lock")
-    if manager is None:
-        return False
-    return any(v["remote"] == hub and manager.effective(k) for k, v in lock_hubs(hass).items())
-
-
 @websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/direct/fix", vol.Required("hub"): str, vol.Required("device"): str,
      vol.Required("op"): vol.In(["on", "off", "source", "volume", "mute"]), vol.Optional("value"): vol.Any(str, int, float, bool)}
@@ -87,7 +81,7 @@ async def ws_fix(hass: HomeAssistant, connection: websocket_api.ActiveConnection
     if op[0] == "volume":
         cap = (hass.data[DOMAIN].get("settings") or {}).get("volumeCap") or 80
         op = ("volume", min(op[1], int(cap)))
-    if op[0] != "off" and _locked(hass, msg["hub"]):
+    if op[0] != "off" and locked(hass, msg["hub"]):
         connection.send_error(msg["id"], "locked", "the lock is on")
         return
     try:
@@ -151,7 +145,15 @@ async def ws_volume(hass: HomeAssistant, connection: websocket_api.ActiveConnect
     Without "device": the volume device of the running activity. With "device": that linked device (device view).
     Only with "Set volume directly" on, always held to the limit of the settings; anything else is refused.
     """
-    hubs, _ = collect_hubs(hass, await load_confs(hass))
+    # The slider sends many values in a row: only the newest one counts, whichever call gets ready first.
+    turns = hass.data[DOMAIN].setdefault("_volume_turn", {})
+    key = (msg["hub"], msg.get("device"))
+    turn = turns[key] = turns.get(key, 0) + 1
+    confs = cached_commands(hass) or await load_confs(hass)
+    if turns[key] != turn:
+        connection.send_result(msg["id"], {"ok": True, "value": msg["value"], "replaced": True})
+        return
+    hubs, _ = collect_hubs(hass, confs)
     if msg.get("device") is not None:
         slider = _device_slider(hass, direct.config(hass).get(msg["hub"]) or {}, msg["device"])
     else:

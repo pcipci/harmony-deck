@@ -840,7 +840,7 @@
     },
     "allow": "Allow",
     "unknownApp": "unknown app",
-    "readOnly": "Only administrators can change the lock.",
+    "readOnly": "In this card only administrators can change the lock.",
     "notAvailable": "The lock is not available. Is the Harmony Deck integration running (0.3.0 or newer)?",
     "noHubs": "No Harmony hub found.",
     "entities": "For automations every hub has entities: switch \"Lock\", select \"Lock mode\", button \"Release\", sensor \"Lock active\".",

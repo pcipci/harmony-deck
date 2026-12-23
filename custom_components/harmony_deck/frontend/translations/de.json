@@ -840,7 +840,7 @@
     },
     "allow": "Erlauben",
     "unknownApp": "unbekannte App",
-    "readOnly": "Nur Administratoren können die Sperre ändern.",
+    "readOnly": "In dieser Karte können nur Administratoren die Sperre ändern.",
     "notAvailable": "Die Sperre ist nicht verfügbar. Läuft die Integration Harmony Deck (mindestens 0.3.0)?",
     "noHubs": "Kein Harmony-Hub gefunden.",
     "entities": "Zum Automatisieren gibt es pro Hub Entitäten: Schalter „Sperre“, Auswahl „Sperr-Modus“, Taste „Freigeben“, Sensor „Sperre wirksam“.",

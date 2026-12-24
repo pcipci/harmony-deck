@@ -1,5 +1,5 @@
 // Fire TV (direct, ADB): state, apps, keys, text row, status chip.
-import { FIRE_KEYS, ADB_KEYS, FIRE_ROWS, FIRE_MODELS, FIRE_APPS, appPackage, APP_ALIASES, SYS_APPS, prettyPkg, IR_KEYS, IR_POWER, irCommand } from "../shared/fire.js";
+import { FIRE_KEYS, ADB_KEYS, FIRE_ROWS, FIRE_MODELS, FIRE_APPS, appPackage, APP_ALIASES, SYS_APPS, prettyPkg, cmdFor, isPackage, IR_KEYS, IR_POWER, irCommand } from "../shared/fire.js";
 import { RING_IB, esc } from "../shared/util.js";
 import { paintSvg } from "../shared/paint.js";
 
@@ -61,12 +61,15 @@ export const fireMixin = {
     const base = this._config.direct_apps || FIRE_APPS.concat(this._config.direct_apps_extra || []);
     const inst = this._pkgs?.[d.entity];
     const statusOf = (pkg) => (!inst || !pkg ? "" : inst.has(pkg) ? "ok" : pkg.startsWith("com.amazon.") ? "" : "missing");
+    const now = this._hass?.states?.[d.entity]?.attributes?.app_id;
     const apps = base.map((a) => {
       const own = d.pkgs?.[a.name];
-      const cmd = own ? a.cmd.replace(/-p\s+[\w.]+/, `-p ${own}`).replace(/-n\s+[\w.]+\//, `-n ${own}/`) : a.cmd;
+      // The same app under another package: take the installed one, or the one that runs right now.
+      const alt = !own && !inst?.has(appPackage(a.cmd)) ? (a.alt || []).find((p) => inst?.has(p) || p === now) : null;
+      const cmd = own || alt ? cmdFor(a.cmd, own || alt) : a.cmd;
       const pkg = appPackage(cmd);
       const status = statusOf(pkg);
-      return { ...a, cmd, pkg, status, guess: !!a.guess && !own && status !== "ok" };
+      return { ...a, cmd, pkg, status, guess: !!a.guess && !own && !alt && status !== "ok" };
     });
     (d.customApps || []).forEach((c) => apps.push({ name: c.name, abbr: c.name.slice(0, 3), color: "#546e7a", cmd: `monkey -p ${c.pkg} -c android.intent.category.LAUNCHER 1`, pkg: c.pkg, status: statusOf(c.pkg), custom: true }));
     return apps;
@@ -83,7 +86,9 @@ export const fireMixin = {
     if (hit) return { name: hit.name, abbr: hit.abbr || hit.name.slice(0, 2), color: hit.color || "#546e7a", fg: hit.fg || "#fff", icon: hit.icon || "" };
     const sys = SYS_APPS[raw];
     if (sys) return { name: t.appSys?.[sys[0]] || prettyPkg(raw), abbr: "", color: "#546e7a", fg: "#fff", icon: sys[1] };
-    const name = /^[\w]+(\.[\w]+)+$/.test(raw) ? (APP_ALIASES[raw] || prettyPkg(raw)) : String(raw);
+    // A package without a name: not guessed from its parts, administrators can say what it is (app-assign.js).
+    if (isPackage(raw) && !APP_ALIASES[raw]) return { name: t.unknownApp, abbr: "?", color: "#546e7a", fg: "#fff", icon: "", unknown: true };
+    const name = APP_ALIASES[raw] || String(raw);
     return { name, abbr: name.slice(0, 2), color: "#546e7a", fg: "#fff", icon: "" };
   },
 
@@ -124,7 +129,7 @@ export const fireMixin = {
     const live = f.mode === "on" || f.mode === "playing";
     if (!live) return "";   // the status line shows only what runs
     const key = (code, icon, label) => (code === 223 ? `<button class="ib holdoff" data-hold="fire" data-hub="${esc(hubId)}" data-entity="${esc(f.entity)}" data-hinttext="${esc(t.holdHint)}" title="${esc(label)}">${RING_IB}<ha-icon icon="${icon}"></ha-icon></button>` : `<button class="ib" data-adb="${esc(f.entity)}" data-adbcmd="${esc(code === IR_POWER ? irCommand(code) : `input keyevent ${code}`)}" title="${esc(label)}"><ha-icon icon="${icon}"></ha-icon></button>`);
-    return `<span class="firechip chip f-${f.mode}" title="${esc(this._fireText(f, t))}">${this._appBadgeHtml(f.appInfo)}<span class="ct">${esc(t.fireLabel)}: ${esc(f.appInfo ? f.appInfo.name : t.fireStates[f.mode])}</span>${live ? key(85, f.mode === "playing" ? "mdi:pause" : "mdi:play-pause", t.firePlay) + key(223, "mdi:power", t.fireOff) : ""}</span>`;
+    return `<span class="firechip chip f-${f.mode}" title="${esc(this._fireText(f, t))}">${this._appBadgeHtml(f.appInfo)}<span class="ct">${esc(t.fireLabel)}: ${esc(f.appInfo ? f.appInfo.name : t.fireStates[f.mode])}</span>${this._assignBtn(hubId, f.appInfo, f.app, t, true)}${live ? key(85, f.mode === "playing" ? "mdi:pause" : "mdi:play-pause", t.firePlay) + key(223, "mdi:power", t.fireOff) : ""}</span>`;
   },
 
   _appBadgeHtml(info) {
@@ -220,7 +225,7 @@ export const fireMixin = {
     const key = ([l, ic, code]) => `<button class="key cell ic-row ${keyOn(code) ? "on" : ""}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(code === IR_POWER ? irCommand(code) : `input keyevent ${code}`)}" title="${esc(t.fireKeys?.[l] || l)}"><ha-icon icon="${ic}"></ha-icon><span>${esc(t.fireKeys?.[l] || l)}</span></button>`;
     const app = (a, i) => `<button class="key cell appcell svc txt ${curPkg && pkgOf(a.cmd) === curPkg ? "on" : ""}" style="--c:${esc(a.color || "var(--hr-accent)")};--fg:${esc(a.fg || "#fff")}" title="${esc(a.name)}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(a.cmd)}">${paintSvg(a.name, i)}<b>${esc(a.name)}</b></button>`;
     const body = `<div class="directbox">
-      ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span></div>` : ""}
+      ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span>${this._assignBtn(h.id, nowInfo, nowRaw, t)}</div>` : ""}
       ${activity || split || noText ? "" : this._textForm(d.entity)}
       <div class="dname">${t.directApps}</div><div class="cells appcells">${apps.map(app).join("")}</div>
       ${split ? "" : `<div class="dname">${t.directKeys}</div><div class="cells">${extra.map(key).join("")}</div>`}</div>`;

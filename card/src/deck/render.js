@@ -55,7 +55,7 @@ export const renderMixin = {
     this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
     this._tabsShown = !!tabs;
     // The note floats: in the head of the remote (_hubHtml, _headRow) or under the title of a settings page. It never moves anything.
-    const warn = (this._edit || !sel ? `<div class="notepin">${this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
+    const warn = (this._edit || !sel ? `<div class="notepin">${this._edit && this._closeAsk ? this._closeAskHtml(t) : this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
     const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
     drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">

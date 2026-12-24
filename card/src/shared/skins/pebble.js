@@ -269,6 +269,7 @@ export const css = `
       /* badges are clear water drops: highlight, dark rim, number in the drop */
       ${S} .ib.gear .gbadge { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0 2px, transparent 3.5px), radial-gradient(circle closest-side at 50% 52%, rgba(255,255,255,.22) 0 55%, rgba(20,40,45,.45) 94%, transparent 100%) !important; color: #a8261a !important; text-shadow: 0 0 2px rgba(255,255,255,.7); box-shadow: 0 2px 3px rgba(0,40,45,.4) !important; border: 0 !important; border-radius: 50% 50% 50% 46% !important; }
       ${S} .appbadge { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0 1.5px, transparent 3px), radial-gradient(circle closest-side at 50% 52%, rgba(255,255,255,.2) 0 55%, rgba(20,40,45,.45) 94%, transparent 100%) !important; color: color-mix(in srgb, var(--c) 75%, #000) !important; box-shadow: 0 2px 3px rgba(0,40,45,.35); }
+      ${S} .win .plist .appbadge { background: none !important; box-shadow: none !important; }
       ${S} .appbadge :is(b, ha-icon) { color: color-mix(in srgb, var(--c) 75%, #000) !important; filter: none; }
       /* painted rooms, buttons and tabs follow the setting Painted (colour per position, like the activities) */
       ${S} :is(.hubtabs button, .etabs button, .favkind button, .profchip) ha-icon { filter: var(--kfl) ${EDGE}; }

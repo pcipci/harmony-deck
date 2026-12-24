@@ -57,11 +57,11 @@ export const settingsEditorMixin = {
   // A link row (leading icon, title, one short line, arrow); attrs carry the data attribute its handler listens for.
   _linkRow(attrs, icon, title, info, cls = "") { return `<button type="button" class="hubrow ${cls}" ${attrs}><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(title)}</b>${info ? `<small>${esc(info)}</small>` : ""}</span><i aria-hidden="true">&rsaquo;</i></button>`; },
 
-  // ---- Settings (0.40): main list -> entry page -> sub page. Every page has the same head: back = one level up, close = keep (leave the settings).
+  // ---- Settings (0.40): main list -> entry page -> sub page. Every page has the same head: back = one level up, close = leave the settings (asks when something changed).
   _setRoomPicked() { return this._hubs().length <= 1 || !!this._sroom; },
 
   _setHead(t, h) {
-    const close = { attr: 'data-edit="off"', label: t.keepBtn };
+    const close = { attr: 'data-edit="off"', label: t.winClose };
     const back = { attr: 'data-snav="up"', label: t.navBack };
     const p = this._spage;
     if (!p) return pageHead(esc(t.editSettings), { close });
@@ -114,7 +114,7 @@ export const settingsEditorMixin = {
       foot = `<div class="askq">${esc(t.cancelAsk)}</div><div class="editrow"><button type="button" class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editcancel" data-edit="cancelno"><span>${esc(t.cancelBack)}</span></button></div>`;
     } else {
       const discard = this._setChanged() ? `<button type="button" class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button>` : "";
-      foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
+      foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="keep"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
     }
     return `<div class="hubrows setlist">${m.main.map(row).join("")}</div>${m.security.length ? `<div class="hubrows setsec">${m.security.map(row).join("")}</div>` : ""}<div class="hubrows setfoot">${m.footer.map(row).join("")}</div><div class="setbtns">${foot}</div>`;
   },
@@ -339,9 +339,18 @@ export const settingsEditorMixin = {
   },
 
   // Settings and favourites save on every change. "Verwerfen" at the bottom of the main list ("cancel", asks first) restores the state from when
-  // the edit mode was opened; "off" (Übernehmen, the close cross) keeps everything; "back" leaves a mode on the card (favourites, actions, ...)
-  // without discarding: to the settings page it was opened from, else out of the edit mode. page: the settings page to open (else the main list).
+  // the edit mode was opened; "keep" (Übernehmen) keeps everything; "off" (the close cross) asks when something changed: keep, discard or go on; "back" leaves a mode on the card (favourites, actions, ...)
+  // without discarding: to the settings page it was opened from, else out of the edit mode (which asks like the cross). page: the settings page to open (else the main list).
   async _onEdit(act, page = null) {
+    if (act === "back" && !this._retPage) act = "off";
+    if (act === "off") {
+      if (this._leaveDirty()) { this._closeAsk = true; this._cancelAsk = false; this._redraw(); return; }
+      act = "keep";
+    }
+    // An action that is not complete stays open with its message, it is not dropped without a word.
+    if ((act === "keep" || act === "back") && this._editMode === "actions" && this._actEdit && this._actDirty && !(await this._actSave(this._actHub))) { this._closeAsk = false; this._redraw(); return; }
+    this._closeAsk = false;
+    if (act === "stay") { this._redraw(); return; }
     if (act === "cancel") this._cancelAsk = true;
     else if (act === "cancelno") this._cancelAsk = false;
     else if (act === "cancelyes") {
@@ -351,12 +360,11 @@ export const settingsEditorMixin = {
       const back = await this._discard();
       // The effective key routing and setup come from the integration: fetch them again when the cancelled edit had changed them.
       if (back.includes("routing") || back.includes("setupEdit")) this._loadInfo();
-    } else if (act === "off") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snapEnd(); this._cancelAsk = false; this._retPage = null; }
+    } else if (act === "keep") { if (this._editMode === "actions") await this._actFlush(); this._editMode = null; this._snapEnd(); this._cancelAsk = false; this._retPage = null; }
     else if (act === "back") {
       if (this._editMode === "actions") await this._actFlush();
       this._cancelAsk = false;
-      if (this._retPage) { this._editMode = "settings"; this._spage = this._retPage; this._retPage = null; }
-      else { this._editMode = null; this._snapEnd(); }
+      this._editMode = "settings"; this._spage = this._retPage; this._retPage = null;
     } else {
       if (!this._edit) {
         if (!this._infoReady()) { this._retNext = null; this._winSet(this._hubSel, null); this._notice("saveWait"); this._loadInfo({ soft: true }); return; }
@@ -371,10 +379,20 @@ export const settingsEditorMixin = {
     this._redraw();
   },
 
+  // Is there anything to keep or to discard? An action that is being edited counts too.
+  _leaveDirty() { return this._setChanged() || !!(this._actEdit && this._actDirty); },
+
+  // The question of the close cross, pinned under the title of every page of the edit mode; a tap beside it or Esc = go on.
+  _closeAskHtml(t) {
+    return `<div class="closeask" role="alertdialog" aria-label="${esc(t.closeAsk)}"><div class="askq">${esc(t.closeAsk)}</div>
+      <div class="editrow"><button type="button" class="editcancel" data-edit="cancelyes"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editdone" data-edit="keep"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>
+      <div class="editrow"><button type="button" class="editcancel" data-edit="stay"><span>${esc(t.closeStay)}</span></button></div></div>`;
+  },
+
   // Moves inside the settings: a new page, then back to the top of the card when its head scrolled out of sight. Nothing is saved or discarded here.
   _setGo(patch) {
     Object.assign(this, patch);
-    this._cancelAsk = false; this._ddPage = null; this._iconOpen = null; this._ngEdit = null; this._ngErr = "";
+    this._cancelAsk = false; this._closeAsk = false; this._ddPage = null; this._iconOpen = null; this._ngEdit = null; this._ngErr = "";
     this._rerender();
     try { if (this.getBoundingClientRect().top < 0) this.scrollIntoView({ block: "start" }); } catch (e) { /* no layout */ }
   },

@@ -2,7 +2,7 @@
 // While a window is open, a tap outside it closes it and is swallowed (nothing underneath reacts); Esc closes it too.
 // The pure parts are exported for the tests; `attachWin` is the one bind (called once when the card is connected).
 
-export const WIN_KEEP = ".win, [data-menu], [data-help], [data-win-prof], [data-hubmenu]";
+export const WIN_KEEP = ".win, .closeask, [data-menu], [data-help], [data-win-prof], [data-hubmenu]";
 
 // True when the event path (innermost first) holds neither a window nor one of the buttons that open or switch one.
 export function winOutside(path, keep = WIN_KEEP) {

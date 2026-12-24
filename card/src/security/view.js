@@ -158,7 +158,10 @@ export const securityViewMixin = {
     const all = [...new Set([...knownPackages(), ...installed, ...(h.seen || []), ...h.apps, ...(now ? [now] : [])])].filter((p) => p !== LAUNCHER);
     // Confirmed = installed (read from the device) or seen running on the Fire TV; the others are dimmed.
     const seen = h.seen || [];
-    return all.map((pkg) => ({ pkg, name: appLabel(pkg, t, own), installed: installed.includes(pkg) || seen.includes(pkg) })).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    const list = all.map((pkg) => ({ pkg, name: appLabel(pkg, t, own), installed: installed.includes(pkg) || seen.includes(pkg) || pkg === now }));
+    // One app, several packages (other countries): the package that is not on this device is left out, unless it is allowed.
+    const have = new Set(list.filter((a) => a.installed).map((a) => a.name));
+    return list.filter((a) => a.installed || h.apps.includes(a.pkg) || !have.has(a.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
   },
 
   _appsHtml(h, t, dis) {

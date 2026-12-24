@@ -21,12 +21,13 @@ export const FIRE_MODELS = {
   lite: ["Suchen", "Menü", "Home", "Zurück", "Play/Pause", "Zurückspulen", "Vorspulen"],
 };
 
+// alt: other packages of the same app (other countries); the key starts the one that is installed.
 export const FIRE_APPS = [
   { name: "Netflix", abbr: "N", color: "#e50914", icon: "mdi:netflix", cmd: "monkey -p com.netflix.ninja -c android.intent.category.LAUNCHER 1" },
   { name: "Prime Video", abbr: "prime", color: "#00a8e1", icon: "mdi:amazon", cmd: "am start -n com.amazon.firebat/com.amazon.pyrocore.IgnitionActivity" },
   { name: "YouTube", abbr: "YT", color: "#ff0000", icon: "mdi:youtube", cmd: "monkey -p com.amazon.firetv.youtube -c android.intent.category.LAUNCHER 1" },
   { name: "Disney+", abbr: "D+", color: "#113ccf", icon: "", cmd: "monkey -p com.disney.disneyplus -c android.intent.category.LAUNCHER 1" },
-  { name: "Paramount+", abbr: "P+", color: "#0064ff", icon: "", cmd: "monkey -p com.cbs.ott -c android.intent.category.LAUNCHER 1", guess: true },
+  { name: "Paramount+", abbr: "P+", color: "#0064ff", icon: "", cmd: "monkey -p com.cbs.ott -c android.intent.category.LAUNCHER 1", alt: ["com.cbs.ca"], guess: true },
   { name: "Apple TV", abbr: "tv", color: "#3a3a3c", icon: "", cmd: "monkey -p com.apple.atve.amazon.appletv -c android.intent.category.LAUNCHER 1" },
   { name: "Spotify", abbr: "S", color: "#1db954", icon: "mdi:spotify", cmd: "am start -n com.spotify.tv.android/.SpotifyTVActivity" },
   { name: "Amazon Music", fg: "#1b1b1b", abbr: "AM", color: "#25d1da", icon: "", cmd: "am start -n com.amazon.bueller.music/com.amazon.music.MainActivity" },
@@ -47,7 +48,7 @@ export const appPackage = (cmd) => ((cmd.match(/-p\s+([\w.]+)/) || cmd.match(/-n
 export const APP_ALIASES = {
   "com.amazon.firetv.youtube": "YouTube", "com.google.android.youtube.tv": "YouTube", "com.google.android.youtube.tvunplugged": "YouTube TV",
   "com.amazon.avod": "Prime Video", "com.amazon.avod.thirdpartyclient": "Prime Video", "com.amazon.firebat": "Prime Video", "com.amazon.pyrocore": "Prime Video",
-  "com.netflix.ninja": "Netflix", "com.disney.disneyplus": "Disney+", "com.cbs.ott": "Paramount+", "com.apple.atve.amazon.appletv": "Apple TV",
+  "com.netflix.ninja": "Netflix", "com.disney.disneyplus": "Disney+", "com.cbs.ott": "Paramount+", "com.cbs.ca": "Paramount+", "com.apple.atve.amazon.appletv": "Apple TV",
   "com.spotify.tv.android": "Spotify", "com.amazon.bueller.music": "Amazon Music", "com.audible.application.firetv": "Audible", "com.plexapp.android": "Plex",
   "tv.twitch.android.viewer": "Twitch", "org.xbmc.kodi": "Kodi",
 };
@@ -64,6 +65,28 @@ export const prettyPkg = (p) => {
 // Readable name of a package: own name (set in the main card), known app, system app, else a guess from the package name.
 export const appLabel = (pkg, t, own = {}) => own[pkg] || APP_ALIASES[pkg] || (FIRE_APPS.find((a) => appPackage(a.cmd) === pkg) || {}).name
   || (SYS_APPS[pkg] && t?.appSys?.[SYS_APPS[pkg][0]]) || prettyPkg(pkg);
+
+// Launch command of an app for another package: the activity of a "am start -n" command belongs to the original package only.
+export const cmdFor = (cmd, pkg) => (appPackage(cmd) === pkg ? cmd : `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`);
+
+// A package name that nobody knows: no own name, no known app, no system app.
+export const isPackage = (raw) => /^\w+(\.\w+)+$/.test(String(raw || ""));
+
+// "Paramount Plus", "paramount+" and "Paramount +" are the same app.
+const appKey = (name) => String(name || "").toLowerCase().replace(/\s*\bplus\b/g, "+").replace(/[^\p{L}\p{N}+]/gu, "");
+export const findApp = (apps, name) => { const k = appKey(name); return (k && apps.find((a) => appKey(a.name) === k)) || null; };
+
+// Gives a package to an app of the list (its key and its name then belong to this package) or, for a new name, adds an own app.
+// Changes the Fire TV settings `cfg` in place. app = entry of the app list or null.
+export function assignPackage(cfg, app, name, pkg) {
+  const pkgs = Object.fromEntries(Object.entries(cfg.pkgs || {}).filter(([n, p]) => p !== pkg && n !== app?.name));
+  let own = (cfg.customApps || []).filter((x) => x.pkg !== pkg || x.name === app?.name);
+  if (!app) own = [...own, { name, pkg }];
+  else if (app.custom) own = own.map((x) => (x.name === app.name ? { ...x, pkg } : x));
+  else pkgs[app.name] = pkg;
+  if (Object.keys(pkgs).length) cfg.pkgs = pkgs; else delete cfg.pkgs;
+  cfg.customApps = own;
+}
 
 // Packages of the built-in app list (offered in the security card even before the device was read).
 export const knownPackages = () => FIRE_APPS.map((a) => appPackage(a.cmd)).filter(Boolean);

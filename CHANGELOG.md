@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.42.1
+
+### Added
+- **Say which app is running:** when the Fire TV runs an app that Harmony Deck does not know, a key next to its name (administrators) opens a list. Pick the app or type a name; the name then holds everywhere and the key of the app starts exactly this app.
+- **Paramount+** is also recognised under its package outside the US (`com.cbs.ca`), and its key starts the version that is installed.
+
+### Changed
+- An unknown app is shown as "Unknown app" in the main card, no longer with a name guessed from its package (Paramount+ was shown as "Ca"). The app list of the security card still shows the guess, so that many unknown apps can be told apart.
+- **Closing the settings:** the cross (and "back" out of favourites or actions) asks when something changed: keep, discard or continue editing. Without changes it closes at once. A tap beside the question or Esc goes on editing.
+- **Fire TV page:** "Add your own app" with a name that exists already (also "Paramount Plus" for "Paramount+") changes this app instead of adding a second one. "Adjust an existing app" lists every app; the running one is marked.
+- Security card: an app with several packages is offered once, with the package that is on the device.
+
+### Fixed
+- An action that is not complete is no longer dropped without a word when the edit mode is closed.
+- An app with another package is started by its package, no longer with the activity of the original one.
+
 ## 0.42.0
 
 ### Changed

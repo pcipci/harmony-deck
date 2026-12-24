@@ -74,18 +74,19 @@ export const infoMixin = {
 
   // Window under the gear: hints with their action on top, below always the way to settings (admins).
   // One window for gear, help and profile: at most one is open; the same symbol closes it, another symbol switches.
-  _winKind(hub) { return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : null; },
+  _winKind(hub) { return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : this._appPick?.hub === hub ? "app" : null; },
   _winSet(hub, kind) {
     this._hubMenuOpen = false;
+    this._appPick = null;
     this._menuOpen = kind === "menu" ? { [hub]: true } : {};
     this._helpOpen = { ...(this._helpOpen || {}), [hub]: kind === "help" };
     this._profOpen = kind === "prof" ? { [hub]: true } : {};
   },
   _winToggle(hub, kind) { this._winSet(hub, this._winKind(hub) === kind ? null : kind); },
   // The shared backdrop (shared/win.js) asks these: is a window open, close it, unsaved input keeps it open (it shakes).
-  _winAny() { return !this._edit && !!((this._hubMenuOpen && (this._visHubs || []).length > 1) || this._winKind(this._hubSel)); },
-  _winClose() { this._winSet(this._hubSel, null); this._rerender(); },
-  _winDirty() { return !!(this._actEdit && this._actDirty); },
+  _winAny() { return this._edit ? !!this._closeAsk : !!((this._hubMenuOpen && (this._visHubs || []).length > 1) || this._winKind(this._hubSel)); },
+  _winClose() { if (this._edit) { this._closeAsk = false; this._rerender(); return; } this._winSet(this._hubSel, null); this._rerender(); },
+  _winDirty() { return !this._edit && !!this._appPick?.name?.trim(); },
   _winShake() {
     const w = this.shadowRoot?.querySelector(".win");
     if (!w) return;
@@ -93,7 +94,7 @@ export const infoMixin = {
     setTimeout(() => w.classList.remove("shake"), 500);
   },
 
-  // The common frame (title, close, scrolling body) around the three windows.
+  // The common frame (title, close, scrolling body) around the windows.
   _winHtml(h, t, helpAct) {
     if (this._edit) return "";
     if (this._hubMenuOpen) return this._hubMenuHtml(t);
@@ -102,6 +103,7 @@ export const infoMixin = {
     let body = "", title = "";
     if (kind === "menu") { title = t.menuTitle; body = this._menuBody(h, t); }
     else if (kind === "help") { if (!helpAct) return ""; title = t.helpTitle; body = this._helpHtml(h, helpAct, t); }
+    else if (kind === "app") { title = t.assignTitle; body = this._assignHtml(h.id, t); }
     else { title = t.profLabel; body = this._profList(t); }
     return `<div class="hmenu win" data-hmenu="${esc(h.id)}" data-kind="${kind}"><div class="whead"><span class="wtitle">${esc(title)}</span><button type="button" class="ib wclose" data-winclose="${esc(h.id)}" title="${esc(t.winClose)}"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="wbody">${body}</div></div>`;
   },

@@ -34,17 +34,23 @@ export const fireEditorMixin = {
   _appsEdit(hubId, cur, apps, t) {
     const ent = cur.entity;
     if (!ent) return "";
-    const list = this._pkgList?.[ent];
+    const read = this._pkgList?.[ent];
+    // The app that runs right now is offered too (first, and chosen for a new entry), also before the list was read.
+    const raw = this._hass?.states?.[ent]?.attributes?.app_id;
+    const run = this._appInfo(raw, hubId, t)?.unknown ? raw : "";
+    const list = read || run ? [...new Set([...(run ? [run] : []), ...(read || [])])] : null;
+    const label = (p) => esc(p === run ? `${p} (${t.pkgRunning})` : p);
     const known = new Set(apps.map((a) => a.pkg));
     const res = this._pkgRes?.[ent];
-    const opts = (sel) => (list || []).map((p) => `<option value="${esc(p)}" ${p === sel ? "selected" : ""}>${esc(p)}</option>`).join("");
-    const todo = list ? apps.filter((a) => !a.custom && (a.status === "missing" || a.guess)) : [];
+    const opts = (sel) => (list || []).map((p) => `<option value="${esc(p)}" ${p === sel ? "selected" : ""}>${label(p)}</option>`).join("");
+    // Every built-in app can be given another package, not only the ones that seem to be missing.
+    const todo = list ? apps.filter((a) => !a.custom) : [];
     return `<div class="pkgbox"><div class="ehint">${t.pkgHint}</div>
       <button class="key adbtest" data-pkgread="${esc(ent)}"><ha-icon icon="mdi:package-variant"></ha-icon><span>${t.pkgRead}</span></button>${res ? `<span class="adbres">${esc(res)}</span>` : ""}
-      ${todo.length ? `<details class="pkgmapbox"><summary>${fmtText(t.pkgMapTitle, [todo.length])}</summary>${todo.map((a) => `<label class="erow"><span>${esc(a.name)}</span><select data-pkgmap="${esc(a.name)}"><option value="">${t.pkgPick}</option>${opts("")}</select></label>`).join("")}</details>` : ""}
+      ${todo.length ? `<details class="pkgmapbox"><summary>${fmtText(t.pkgMapTitle, [todo.length])}</summary>${todo.map((a) => `<label class="erow"><span>${esc(a.name)}</span><select data-pkgmap="${esc(a.name)}"><option value="">${t.pkgPick}</option>${opts(a.pkg)}</select></label>`).join("")}</details>` : ""}
       ${list ? `<div class="dname">${t.pkgCustom}</div>
         <label class="erow"><span>${t.pkgCustomName}</span><input type="text" data-pkgname></label>
-        <label class="erow"><span>${t.pkgMap}</span><select data-pkgnew><option value="">${t.pkgPick}</option>${list.filter((p) => !known.has(p)).map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}</select></label>
+        <label class="erow"><span>${t.pkgMap}</span><select data-pkgnew><option value="">${t.pkgPick}</option>${list.filter((p) => !known.has(p)).map((p) => `<option value="${esc(p)}" ${p === run ? "selected" : ""}>${label(p)}</option>`).join("")}</select></label>
         <button class="key adbtest" data-pkgadd="${esc(hubId)}"><ha-icon icon="mdi:plus"></ha-icon><span>${t.pkgAdd}</span></button>` : ""}
     </div>`;
   },
@@ -105,13 +111,13 @@ export const fireEditorMixin = {
     root.querySelectorAll("[data-pkgread]").forEach((b) => b.addEventListener("click", () => this._readPackages(b.dataset.pkgread)));
     root.querySelectorAll("select[data-pkgmap]").forEach((sel) => sel.addEventListener("change", () => {
       const hub = sel.closest("[data-hub]").dataset.hub;
-      if (sel.value) this._patchDirect(hub, (c) => { c.pkgs = { ...(c.pkgs || {}), [sel.dataset.pkgmap]: sel.value }; });
+      if (sel.value) this._assignApp(hub, sel.dataset.pkgmap, sel.value);
     }));
     root.querySelectorAll("[data-pkgadd]").forEach((b) => b.addEventListener("click", () => {
       const box = b.closest(".pkgbox");
       const name = box.querySelector("[data-pkgname]").value.trim();
       const pkg = box.querySelector("[data-pkgnew]").value;
-      if (name && pkg) this._patchDirect(b.dataset.pkgadd, (c) => { c.customApps = [...(c.customApps || []).filter((x) => x.name !== name), { name, pkg }]; });
+      if (name && pkg) this._assignApp(b.dataset.pkgadd, name, pkg);
     }));
     root.querySelectorAll("[data-pkgunmap]").forEach((b) => b.addEventListener("click", (e) => {
       e.preventDefault();

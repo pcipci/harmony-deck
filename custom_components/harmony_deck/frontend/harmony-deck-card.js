@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.42.0";
+  var VERSION = "0.42.1";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -2005,6 +2005,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._bindInfo(root);
       this._bindFrame(root);
       this._bindHubMenu(root);
+      this._bindAssign(root);
       this._bindActivities(root);
       this._bindHelp(root);
       this._bindFire(root);
@@ -3458,7 +3459,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     { name: "Prime Video", abbr: "prime", color: "#00a8e1", icon: "mdi:amazon", cmd: "am start -n com.amazon.firebat/com.amazon.pyrocore.IgnitionActivity" },
     { name: "YouTube", abbr: "YT", color: "#ff0000", icon: "mdi:youtube", cmd: "monkey -p com.amazon.firetv.youtube -c android.intent.category.LAUNCHER 1" },
     { name: "Disney+", abbr: "D+", color: "#113ccf", icon: "", cmd: "monkey -p com.disney.disneyplus -c android.intent.category.LAUNCHER 1" },
-    { name: "Paramount+", abbr: "P+", color: "#0064ff", icon: "", cmd: "monkey -p com.cbs.ott -c android.intent.category.LAUNCHER 1", guess: true },
+    { name: "Paramount+", abbr: "P+", color: "#0064ff", icon: "", cmd: "monkey -p com.cbs.ott -c android.intent.category.LAUNCHER 1", alt: ["com.cbs.ca"], guess: true },
     { name: "Apple TV", abbr: "tv", color: "#3a3a3c", icon: "", cmd: "monkey -p com.apple.atve.amazon.appletv -c android.intent.category.LAUNCHER 1" },
     { name: "Spotify", abbr: "S", color: "#1db954", icon: "mdi:spotify", cmd: "am start -n com.spotify.tv.android/.SpotifyTVActivity" },
     { name: "Amazon Music", fg: "#1b1b1b", abbr: "AM", color: "#25d1da", icon: "", cmd: "am start -n com.amazon.bueller.music/com.amazon.music.MainActivity" },
@@ -3483,6 +3484,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     "com.netflix.ninja": "Netflix",
     "com.disney.disneyplus": "Disney+",
     "com.cbs.ott": "Paramount+",
+    "com.cbs.ca": "Paramount+",
     "com.apple.atve.amazon.appletv": "Apple TV",
     "com.spotify.tv.android": "Spotify",
     "com.amazon.bueller.music": "Amazon Music",
@@ -3499,6 +3501,23 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     return w.charAt(0).toUpperCase() + w.slice(1);
   };
   var appLabel = (pkg, t, own = {}) => own[pkg] || APP_ALIASES[pkg] || (FIRE_APPS.find((a) => appPackage(a.cmd) === pkg) || {}).name || SYS_APPS[pkg] && t?.appSys?.[SYS_APPS[pkg][0]] || prettyPkg(pkg);
+  var cmdFor = (cmd, pkg) => appPackage(cmd) === pkg ? cmd : `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`;
+  var isPackage = (raw) => /^\w+(\.\w+)+$/.test(String(raw || ""));
+  var appKey = (name2) => String(name2 || "").toLowerCase().replace(/\s*\bplus\b/g, "+").replace(/[^\p{L}\p{N}+]/gu, "");
+  var findApp = (apps, name2) => {
+    const k = appKey(name2);
+    return k && apps.find((a) => appKey(a.name) === k) || null;
+  };
+  function assignPackage(cfg, app, name2, pkg) {
+    const pkgs = Object.fromEntries(Object.entries(cfg.pkgs || {}).filter(([n, p]) => p !== pkg && n !== app?.name));
+    let own = (cfg.customApps || []).filter((x) => x.pkg !== pkg || x.name === app?.name);
+    if (!app) own = [...own, { name: name2, pkg }];
+    else if (app.custom) own = own.map((x) => x.name === app.name ? { ...x, pkg } : x);
+    else pkgs[app.name] = pkg;
+    if (Object.keys(pkgs).length) cfg.pkgs = pkgs;
+    else delete cfg.pkgs;
+    cfg.customApps = own;
+  }
   var knownPackages = () => FIRE_APPS.map((a) => appPackage(a.cmd)).filter(Boolean);
   var IR_DEVICE = "/dev/input/event2";
   var IR_KEYS = { mute: 113, volume_down: 114, volume_up: 115 };
@@ -3535,17 +3554,21 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _appsEdit(hubId, cur, apps, t) {
       const ent = cur.entity;
       if (!ent) return "";
-      const list = this._pkgList?.[ent];
+      const read = this._pkgList?.[ent];
+      const raw = this._hass?.states?.[ent]?.attributes?.app_id;
+      const run = this._appInfo(raw, hubId, t)?.unknown ? raw : "";
+      const list = read || run ? [.../* @__PURE__ */ new Set([...run ? [run] : [], ...read || []])] : null;
+      const label = (p) => esc(p === run ? `${p} (${t.pkgRunning})` : p);
       const known = new Set(apps.map((a) => a.pkg));
       const res = this._pkgRes?.[ent];
-      const opts = (sel) => (list || []).map((p) => `<option value="${esc(p)}" ${p === sel ? "selected" : ""}>${esc(p)}</option>`).join("");
-      const todo = list ? apps.filter((a) => !a.custom && (a.status === "missing" || a.guess)) : [];
+      const opts = (sel) => (list || []).map((p) => `<option value="${esc(p)}" ${p === sel ? "selected" : ""}>${label(p)}</option>`).join("");
+      const todo = list ? apps.filter((a) => !a.custom) : [];
       return `<div class="pkgbox"><div class="ehint">${t.pkgHint}</div>
       <button class="key adbtest" data-pkgread="${esc(ent)}"><ha-icon icon="mdi:package-variant"></ha-icon><span>${t.pkgRead}</span></button>${res ? `<span class="adbres">${esc(res)}</span>` : ""}
-      ${todo.length ? `<details class="pkgmapbox"><summary>${fmtText(t.pkgMapTitle, [todo.length])}</summary>${todo.map((a) => `<label class="erow"><span>${esc(a.name)}</span><select data-pkgmap="${esc(a.name)}"><option value="">${t.pkgPick}</option>${opts("")}</select></label>`).join("")}</details>` : ""}
+      ${todo.length ? `<details class="pkgmapbox"><summary>${fmtText(t.pkgMapTitle, [todo.length])}</summary>${todo.map((a) => `<label class="erow"><span>${esc(a.name)}</span><select data-pkgmap="${esc(a.name)}"><option value="">${t.pkgPick}</option>${opts(a.pkg)}</select></label>`).join("")}</details>` : ""}
       ${list ? `<div class="dname">${t.pkgCustom}</div>
         <label class="erow"><span>${t.pkgCustomName}</span><input type="text" data-pkgname></label>
-        <label class="erow"><span>${t.pkgMap}</span><select data-pkgnew><option value="">${t.pkgPick}</option>${list.filter((p) => !known.has(p)).map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("")}</select></label>
+        <label class="erow"><span>${t.pkgMap}</span><select data-pkgnew><option value="">${t.pkgPick}</option>${list.filter((p) => !known.has(p)).map((p) => `<option value="${esc(p)}" ${p === run ? "selected" : ""}>${label(p)}</option>`).join("")}</select></label>
         <button class="key adbtest" data-pkgadd="${esc(hubId)}"><ha-icon icon="mdi:plus"></ha-icon><span>${t.pkgAdd}</span></button>` : ""}
     </div>`;
     },
@@ -3605,17 +3628,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       root.querySelectorAll("[data-pkgread]").forEach((b) => b.addEventListener("click", () => this._readPackages(b.dataset.pkgread)));
       root.querySelectorAll("select[data-pkgmap]").forEach((sel) => sel.addEventListener("change", () => {
         const hub = sel.closest("[data-hub]").dataset.hub;
-        if (sel.value) this._patchDirect(hub, (c) => {
-          c.pkgs = { ...c.pkgs || {}, [sel.dataset.pkgmap]: sel.value };
-        });
+        if (sel.value) this._assignApp(hub, sel.dataset.pkgmap, sel.value);
       }));
       root.querySelectorAll("[data-pkgadd]").forEach((b) => b.addEventListener("click", () => {
         const box = b.closest(".pkgbox");
         const name2 = box.querySelector("[data-pkgname]").value.trim();
         const pkg = box.querySelector("[data-pkgnew]").value;
-        if (name2 && pkg) this._patchDirect(b.dataset.pkgadd, (c) => {
-          c.customApps = [...(c.customApps || []).filter((x) => x.name !== name2), { name: name2, pkg }];
-        });
+        if (name2 && pkg) this._assignApp(b.dataset.pkgadd, name2, pkg);
       }));
       root.querySelectorAll("[data-pkgunmap]").forEach((b) => b.addEventListener("click", (e) => {
         e.preventDefault();
@@ -3743,12 +3762,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const base = this._config.direct_apps || FIRE_APPS.concat(this._config.direct_apps_extra || []);
       const inst = this._pkgs?.[d.entity];
       const statusOf = (pkg) => !inst || !pkg ? "" : inst.has(pkg) ? "ok" : pkg.startsWith("com.amazon.") ? "" : "missing";
+      const now = this._hass?.states?.[d.entity]?.attributes?.app_id;
       const apps = base.map((a) => {
         const own = d.pkgs?.[a.name];
-        const cmd = own ? a.cmd.replace(/-p\s+[\w.]+/, `-p ${own}`).replace(/-n\s+[\w.]+\//, `-n ${own}/`) : a.cmd;
+        const alt = !own && !inst?.has(appPackage(a.cmd)) ? (a.alt || []).find((p) => inst?.has(p) || p === now) : null;
+        const cmd = own || alt ? cmdFor(a.cmd, own || alt) : a.cmd;
         const pkg = appPackage(cmd);
         const status = statusOf(pkg);
-        return { ...a, cmd, pkg, status, guess: !!a.guess && !own && status !== "ok" };
+        return { ...a, cmd, pkg, status, guess: !!a.guess && !own && !alt && status !== "ok" };
       });
       (d.customApps || []).forEach((c) => apps.push({ name: c.name, abbr: c.name.slice(0, 3), color: "#546e7a", cmd: `monkey -p ${c.pkg} -c android.intent.category.LAUNCHER 1`, pkg: c.pkg, status: statusOf(c.pkg), custom: true }));
       return apps;
@@ -3767,7 +3788,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (hit) return { name: hit.name, abbr: hit.abbr || hit.name.slice(0, 2), color: hit.color || "#546e7a", fg: hit.fg || "#fff", icon: hit.icon || "" };
       const sys = SYS_APPS[raw];
       if (sys) return { name: t.appSys?.[sys[0]] || prettyPkg(raw), abbr: "", color: "#546e7a", fg: "#fff", icon: sys[1] };
-      const name2 = /^[\w]+(\.[\w]+)+$/.test(raw) ? APP_ALIASES[raw] || prettyPkg(raw) : String(raw);
+      if (isPackage(raw) && !APP_ALIASES[raw]) return { name: t.unknownApp, abbr: "?", color: "#546e7a", fg: "#fff", icon: "", unknown: true };
+      const name2 = APP_ALIASES[raw] || String(raw);
       return { name: name2, abbr: name2.slice(0, 2), color: "#546e7a", fg: "#fff", icon: "" };
     },
     _appBadge(a, t) {
@@ -3803,7 +3825,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const live = f.mode === "on" || f.mode === "playing";
       if (!live) return "";
       const key = (code, icon, label) => code === 223 ? `<button class="ib holdoff" data-hold="fire" data-hub="${esc(hubId)}" data-entity="${esc(f.entity)}" data-hinttext="${esc(t.holdHint)}" title="${esc(label)}">${RING_IB}<ha-icon icon="${icon}"></ha-icon></button>` : `<button class="ib" data-adb="${esc(f.entity)}" data-adbcmd="${esc(code === IR_POWER ? irCommand(code) : `input keyevent ${code}`)}" title="${esc(label)}"><ha-icon icon="${icon}"></ha-icon></button>`;
-      return `<span class="firechip chip f-${f.mode}" title="${esc(this._fireText(f, t))}">${this._appBadgeHtml(f.appInfo)}<span class="ct">${esc(t.fireLabel)}: ${esc(f.appInfo ? f.appInfo.name : t.fireStates[f.mode])}</span>${live ? key(85, f.mode === "playing" ? "mdi:pause" : "mdi:play-pause", t.firePlay) + key(223, "mdi:power", t.fireOff) : ""}</span>`;
+      return `<span class="firechip chip f-${f.mode}" title="${esc(this._fireText(f, t))}">${this._appBadgeHtml(f.appInfo)}<span class="ct">${esc(t.fireLabel)}: ${esc(f.appInfo ? f.appInfo.name : t.fireStates[f.mode])}</span>${this._assignBtn(hubId, f.appInfo, f.app, t, true)}${live ? key(85, f.mode === "playing" ? "mdi:pause" : "mdi:play-pause", t.firePlay) + key(223, "mdi:power", t.fireOff) : ""}</span>`;
     },
     _appBadgeHtml(info) {
       if (!info) return '<ha-icon icon="mdi:television-play"></ha-icon>';
@@ -3893,7 +3915,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const key = ([l, ic, code]) => `<button class="key cell ic-row ${keyOn(code) ? "on" : ""}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(code === IR_POWER ? irCommand(code) : `input keyevent ${code}`)}" title="${esc(t.fireKeys?.[l] || l)}"><ha-icon icon="${ic}"></ha-icon><span>${esc(t.fireKeys?.[l] || l)}</span></button>`;
       const app = (a, i) => `<button class="key cell appcell svc txt ${curPkg && pkgOf(a.cmd) === curPkg ? "on" : ""}" style="--c:${esc(a.color || "var(--hr-accent)")};--fg:${esc(a.fg || "#fff")}" title="${esc(a.name)}" data-adb="${esc(d.entity)}" data-adbcmd="${esc(a.cmd)}">${paintSvg(a.name, i)}<b>${esc(a.name)}</b></button>`;
       const body = `<div class="directbox">
-      ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span></div>` : ""}
+      ${now ? `<div class="dnow">${this._appBadgeHtml(nowInfo)}<span>${t.directNow}: ${esc(now)}</span>${this._assignBtn(h.id, nowInfo, nowRaw, t)}</div>` : ""}
       ${activity || split || noText ? "" : this._textForm(d.entity)}
       <div class="dname">${t.directApps}</div><div class="cells appcells">${apps.map(app).join("")}</div>
       ${split ? "" : `<div class="dname">${t.directKeys}</div><div class="cells">${extra.map(key).join("")}</div>`}</div>`;
@@ -4405,6 +4427,56 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     }
   };
 
+  // src/deck/app-assign.js
+  var appAssignMixin = {
+    // Only where it can be stored: administrators, a linked Fire TV, not fixed in the card YAML.
+    _canAssign(hubId) {
+      return this._hass?.user?.is_admin !== false && !this._edit && !this._config.direct?.[hubId] && !!this._fireCfg(hubId)?.entity;
+    },
+    _assignBtn(hubId, info, raw, t, small = false) {
+      if (!info?.unknown || !isPackage(raw) || !this._canAssign(hubId)) return "";
+      const attrs = `type="button" data-appassign="${esc(raw)}" data-hub="${esc(hubId)}" title="${esc(t.assignTip)}" aria-label="${esc(t.assignTip)}"`;
+      return small ? `<button class="ib" ${attrs}><ha-icon icon="mdi:tag-edit-outline"></ha-icon></button>` : `<button class="mini txt" ${attrs}>${esc(t.assignDo)}</button>`;
+    },
+    // Body of the window: the apps of the list, below a field for another name.
+    _assignHtml(hubId, t) {
+      const apps = this._appsOf(hubId);
+      return `<div class="ehint">${esc(t.assignHint)}</div>
+      <div class="plist">${apps.map((a) => `<button type="button" class="mentry" data-appis="${esc(a.name)}">${this._appBadgeHtml({ color: "#546e7a", fg: "#fff", icon: "", abbr: a.name.slice(0, 2), ...a })}<span>${esc(a.name)}</span></button>`).join("")}</div>
+      <div class="profnew"><input type="text" data-appname maxlength="40" placeholder="${esc(t.assignOther)}" value="${esc(this._appPick?.name || "")}"><button type="button" class="pbtn pri" data-appok><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.assignDo)}</span></button></div>`;
+    },
+    // An app that exists already (also "Paramount Plus" for "Paramount+") gets the package, a new name becomes an own app.
+    async _assignApp(hubId, name2, pkg) {
+      const clean = String(name2 || "").trim();
+      if (!clean || !isPackage(pkg)) return;
+      await this._patchDirect(hubId, (c) => assignPackage(c, findApp(this._appsOf(hubId), clean), clean, pkg));
+    },
+    _bindAssign(root) {
+      const done = (name2) => {
+        const pick = this._appPick;
+        if (!pick || !String(name2 || "").trim()) return;
+        this._winSet(pick.hub, null);
+        this._assignApp(pick.hub, name2, pick.pkg);
+        this._rerender();
+      };
+      root.querySelectorAll("[data-appassign]").forEach((b) => b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this._winSet(b.dataset.hub, null);
+        this._appPick = { hub: b.dataset.hub, pkg: b.dataset.appassign, name: "" };
+        this._rerender();
+      }));
+      root.querySelectorAll("[data-appis]").forEach((b) => b.addEventListener("click", () => done(b.dataset.appis)));
+      const field = root.querySelector("input[data-appname]");
+      field?.addEventListener("input", () => {
+        if (this._appPick) this._appPick.name = field.value;
+      });
+      field?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") done(field.value);
+      });
+      root.querySelector("[data-appok]")?.addEventListener("click", () => done(field?.value));
+    }
+  };
+
   // src/deck/info.js
   var infoMixin = {
     _diagText(t) {
@@ -4476,10 +4548,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     // Window under the gear: hints with their action on top, below always the way to settings (admins).
     // One window for gear, help and profile: at most one is open; the same symbol closes it, another symbol switches.
     _winKind(hub) {
-      return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : null;
+      return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : this._appPick?.hub === hub ? "app" : null;
     },
     _winSet(hub, kind) {
       this._hubMenuOpen = false;
+      this._appPick = null;
       this._menuOpen = kind === "menu" ? { [hub]: true } : {};
       this._helpOpen = { ...this._helpOpen || {}, [hub]: kind === "help" };
       this._profOpen = kind === "prof" ? { [hub]: true } : {};
@@ -4489,14 +4562,19 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // The shared backdrop (shared/win.js) asks these: is a window open, close it, unsaved input keeps it open (it shakes).
     _winAny() {
-      return !this._edit && !!(this._hubMenuOpen && (this._visHubs || []).length > 1 || this._winKind(this._hubSel));
+      return this._edit ? !!this._closeAsk : !!(this._hubMenuOpen && (this._visHubs || []).length > 1 || this._winKind(this._hubSel));
     },
     _winClose() {
+      if (this._edit) {
+        this._closeAsk = false;
+        this._rerender();
+        return;
+      }
       this._winSet(this._hubSel, null);
       this._rerender();
     },
     _winDirty() {
-      return !!(this._actEdit && this._actDirty);
+      return !this._edit && !!this._appPick?.name?.trim();
     },
     _winShake() {
       const w = this.shadowRoot?.querySelector(".win");
@@ -4506,7 +4584,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       w.classList.add("shake");
       setTimeout(() => w.classList.remove("shake"), 500);
     },
-    // The common frame (title, close, scrolling body) around the three windows.
+    // The common frame (title, close, scrolling body) around the windows.
     _winHtml(h, t, helpAct) {
       if (this._edit) return "";
       if (this._hubMenuOpen) return this._hubMenuHtml(t);
@@ -4520,6 +4598,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         if (!helpAct) return "";
         title = t.helpTitle;
         body = this._helpHtml(h, helpAct, t);
+      } else if (kind === "app") {
+        title = t.assignTitle;
+        body = this._assignHtml(h.id, t);
       } else {
         title = t.profLabel;
         body = this._profList(t);
@@ -5182,7 +5263,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   };
 
   // src/shared/win.js
-  var WIN_KEEP = ".win, [data-menu], [data-help], [data-win-prof], [data-hubmenu]";
+  var WIN_KEEP = ".win, .closeask, [data-menu], [data-help], [data-win-prof], [data-hubmenu]";
   function winOutside(path, keep = WIN_KEEP) {
     return !(path || []).some((el) => el && typeof el.matches === "function" && el.matches(keep));
   }
@@ -6863,6 +6944,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @media (max-width: 420px) { .tile { min-height: 74px; } .panel { --c1: 56px; --c3: 56px; gap: 6px; } .panel.mid3 { --c3: 66px; } .panel.wide3 { --c3: 78px; } }
       /* the short note floats over the card, nothing moves; a tap closes it */
       .hubwarn.float { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 29; margin: 0; cursor: pointer; background: var(--hint-bg, var(--hr-card-bg, var(--card-background-color, #1e2126))); color: var(--hint-fg, var(--hr-text)); border: var(--hint-bd, 1px solid var(--hr-accent)); border-radius: var(--hint-r, 12px); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+      .closeask { position: absolute; left: 0; right: 0; top: 6px; display: flex; flex-direction: column; gap: 8px; padding: 12px; box-sizing: border-box; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); background-color: var(--ask-bg, var(--hr-card-bg, var(--card-background-color, #1e2126))); color: var(--hr-text); border: 1px solid var(--hr-accent); border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.5); }
+      .closeask .editrow > button { padding: 0 6px; }
+      @container (max-width: 310px) { .closeask ha-icon { display: none; } .win[data-kind="app"] .plist { grid-template-columns: minmax(0, 1fr); } }
+      .dnow .mini { margin-left: auto; } .plist .appbadge { flex: none; } .win .plist .mentry .appbadge ha-icon { color: var(--fg); }
       .notepin { position: sticky; top: calc(var(--header-height, 56px) + 8px); height: 0; z-index: 31; } .notepin .hubwarn.float { top: 6px; }
       .hubwarn { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--hr-tile-radius, 12px); font-size: 13px; background: color-mix(in srgb, var(--hr-accent, #ff9800) 16%, transparent); border: 1px solid color-mix(in srgb, var(--hr-accent, #ff9800) 55%, transparent); color: var(--hr-text, inherit); } .hubwarn ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent, #ff9800); flex: none; }
       .fitbox { display: flex; flex-direction: column; gap: 14px; }
@@ -7645,6 +7730,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* badges are clear water drops: highlight, dark rim, number in the drop */
       ${S5} .ib.gear .gbadge { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0 2px, transparent 3.5px), radial-gradient(circle closest-side at 50% 52%, rgba(255,255,255,.22) 0 55%, rgba(20,40,45,.45) 94%, transparent 100%) !important; color: #a8261a !important; text-shadow: 0 0 2px rgba(255,255,255,.7); box-shadow: 0 2px 3px rgba(0,40,45,.4) !important; border: 0 !important; border-radius: 50% 50% 50% 46% !important; }
       ${S5} .appbadge { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0 1.5px, transparent 3px), radial-gradient(circle closest-side at 50% 52%, rgba(255,255,255,.2) 0 55%, rgba(20,40,45,.45) 94%, transparent 100%) !important; color: color-mix(in srgb, var(--c) 75%, #000) !important; box-shadow: 0 2px 3px rgba(0,40,45,.35); }
+      ${S5} .win .plist .appbadge { background: none !important; box-shadow: none !important; }
       ${S5} .appbadge :is(b, ha-icon) { color: color-mix(in srgb, var(--c) 75%, #000) !important; filter: none; }
       /* painted rooms, buttons and tabs follow the setting Painted (colour per position, like the activities) */
       ${S5} :is(.hubtabs button, .etabs button, .favkind button, .profchip) ha-icon { filter: var(--kfl) ${EDGE}; }
@@ -8269,7 +8355,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._roomTabs = wide;
       this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
       this._tabsShown = !!tabs;
-      const warn = (this._edit || !sel ? `<div class="notepin">${this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
+      const warn = (this._edit || !sel ? `<div class="notepin">${this._edit && this._closeAsk ? this._closeAskHtml(t) : this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
       const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
       drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
@@ -8923,12 +9009,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _linkRow(attrs, icon, title, info, cls = "") {
       return `<button type="button" class="hubrow ${cls}" ${attrs}><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(title)}</b>${info ? `<small>${esc(info)}</small>` : ""}</span><i aria-hidden="true">&rsaquo;</i></button>`;
     },
-    // ---- Settings (0.40): main list -> entry page -> sub page. Every page has the same head: back = one level up, close = keep (leave the settings).
+    // ---- Settings (0.40): main list -> entry page -> sub page. Every page has the same head: back = one level up, close = leave the settings (asks when something changed).
     _setRoomPicked() {
       return this._hubs().length <= 1 || !!this._sroom;
     },
     _setHead(t, h) {
-      const close = { attr: 'data-edit="off"', label: t.keepBtn };
+      const close = { attr: 'data-edit="off"', label: t.winClose };
       const back = { attr: 'data-snav="up"', label: t.navBack };
       const p = this._spage;
       if (!p) return pageHead(esc(t.editSettings), { close });
@@ -8977,7 +9063,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         foot = `<div class="askq">${esc(t.cancelAsk)}</div><div class="editrow"><button type="button" class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editcancel" data-edit="cancelno"><span>${esc(t.cancelBack)}</span></button></div>`;
       } else {
         const discard = this._setChanged() ? `<button type="button" class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button>` : "";
-        foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="off"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
+        foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="keep"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
       }
       return `<div class="hubrows setlist">${m.main.map(row2).join("")}</div>${m.security.length ? `<div class="hubrows setsec">${m.security.map(row2).join("")}</div>` : ""}<div class="hubrows setfoot">${m.footer.map(row2).join("")}</div><div class="setbtns">${foot}</div>`;
     },
@@ -9228,9 +9314,29 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       await this._saveSettings({ hidden: { ...this._settings().hidden || {}, [hubId]: hidden } });
     },
     // Settings and favourites save on every change. "Verwerfen" at the bottom of the main list ("cancel", asks first) restores the state from when
-    // the edit mode was opened; "off" (Übernehmen, the close cross) keeps everything; "back" leaves a mode on the card (favourites, actions, ...)
-    // without discarding: to the settings page it was opened from, else out of the edit mode. page: the settings page to open (else the main list).
+    // the edit mode was opened; "keep" (Übernehmen) keeps everything; "off" (the close cross) asks when something changed: keep, discard or go on; "back" leaves a mode on the card (favourites, actions, ...)
+    // without discarding: to the settings page it was opened from, else out of the edit mode (which asks like the cross). page: the settings page to open (else the main list).
     async _onEdit(act, page = null) {
+      if (act === "back" && !this._retPage) act = "off";
+      if (act === "off") {
+        if (this._leaveDirty()) {
+          this._closeAsk = true;
+          this._cancelAsk = false;
+          this._redraw();
+          return;
+        }
+        act = "keep";
+      }
+      if ((act === "keep" || act === "back") && this._editMode === "actions" && this._actEdit && this._actDirty && !await this._actSave(this._actHub)) {
+        this._closeAsk = false;
+        this._redraw();
+        return;
+      }
+      this._closeAsk = false;
+      if (act === "stay") {
+        this._redraw();
+        return;
+      }
       if (act === "cancel") this._cancelAsk = true;
       else if (act === "cancelno") this._cancelAsk = false;
       else if (act === "cancelyes") {
@@ -9240,7 +9346,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._retPage = null;
         const back = await this._discard();
         if (back.includes("routing") || back.includes("setupEdit")) this._loadInfo();
-      } else if (act === "off") {
+      } else if (act === "keep") {
         if (this._editMode === "actions") await this._actFlush();
         this._editMode = null;
         this._snapEnd();
@@ -9249,14 +9355,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       } else if (act === "back") {
         if (this._editMode === "actions") await this._actFlush();
         this._cancelAsk = false;
-        if (this._retPage) {
-          this._editMode = "settings";
-          this._spage = this._retPage;
-          this._retPage = null;
-        } else {
-          this._editMode = null;
-          this._snapEnd();
-        }
+        this._editMode = "settings";
+        this._spage = this._retPage;
+        this._retPage = null;
       } else {
         if (!this._edit) {
           if (!this._infoReady()) {
@@ -9285,10 +9386,21 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }
       this._redraw();
     },
+    // Is there anything to keep or to discard? An action that is being edited counts too.
+    _leaveDirty() {
+      return this._setChanged() || !!(this._actEdit && this._actDirty);
+    },
+    // The question of the close cross, pinned under the title of every page of the edit mode; a tap beside it or Esc = go on.
+    _closeAskHtml(t) {
+      return `<div class="closeask" role="alertdialog" aria-label="${esc(t.closeAsk)}"><div class="askq">${esc(t.closeAsk)}</div>
+      <div class="editrow"><button type="button" class="editcancel" data-edit="cancelyes"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editdone" data-edit="keep"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>
+      <div class="editrow"><button type="button" class="editcancel" data-edit="stay"><span>${esc(t.closeStay)}</span></button></div></div>`;
+    },
     // Moves inside the settings: a new page, then back to the top of the card when its head scrolled out of sight. Nothing is saved or discarded here.
     _setGo(patch) {
       Object.assign(this, patch);
       this._cancelAsk = false;
+      this._closeAsk = false;
       this._ddPage = null;
       this._iconOpen = null;
       this._ngEdit = null;
@@ -10052,7 +10164,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin]) {
+  for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, appAssignMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 
@@ -10533,7 +10645,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const now = this._hass.states?.[h.fire_entity]?.attributes?.app_id || "";
       const all = [.../* @__PURE__ */ new Set([...knownPackages(), ...installed, ...h.seen || [], ...h.apps, ...now ? [now] : []])].filter((p) => p !== LAUNCHER);
       const seen = h.seen || [];
-      return all.map((pkg) => ({ pkg, name: appLabel(pkg, t, own), installed: installed.includes(pkg) || seen.includes(pkg) })).sort((a, b) => a.name.localeCompare(b.name, void 0, { sensitivity: "base" }));
+      const list = all.map((pkg) => ({ pkg, name: appLabel(pkg, t, own), installed: installed.includes(pkg) || seen.includes(pkg) || pkg === now }));
+      const have = new Set(list.filter((a) => a.installed).map((a) => a.name));
+      return list.filter((a) => a.installed || h.apps.includes(a.pkg) || !have.has(a.name)).sort((a, b) => a.name.localeCompare(b.name, void 0, { sensitivity: "base" }));
     },
     _appsHtml(h, t, dis) {
       const s = t.sec;

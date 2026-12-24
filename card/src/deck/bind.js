@@ -7,6 +7,7 @@ export const bindMixin = {
     this._bindInfo(root);
     this._bindFrame(root);
     this._bindHubMenu(root);
+    this._bindAssign(root);
     this._bindActivities(root);
     this._bindHelp(root);
     this._bindFire(root);

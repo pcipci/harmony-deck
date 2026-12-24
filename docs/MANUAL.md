@@ -29,7 +29,7 @@ The **gear** (top right, next to the room tabs) opens a small window with the th
 - **Favorites**: mark keys with a star, per device or per activity. The third button, **Hide keys**, hides keys you never use (see section 6).
 - **Actions**: own buttons and sequences of Harmony keys, pauses and Home Assistant entities, in an edit mode of their own.
 
-At the bottom of the list, **Keep** saves and **Discard** drops every change since you opened Settings (it only appears when something changed and asks once). **Back** leaves a page one level up without discarding anything, **close** counts as Keep. Settings are stored in Home Assistant and apply on all devices. Windows (gear menu, help, profiles, room menu) close with a tap outside or Esc.
+At the bottom of the list, **Keep** saves and **Discard** drops every change since you opened Settings (it only appears when something changed and asks once). **Back** leaves a page one level up without discarding anything, **close** (the cross) asks when something changed: keep, discard or continue editing; without a change it closes at once. Profiles and the connection (token) apply at once and are not taken back. Settings are stored in Home Assistant and apply on all devices. Windows (gear menu, help, profiles, room menu) close with a tap outside or Esc.
 
 **Key assignment and inputs (0.32 / 0.33, Settings > Rooms and devices > room):** the section "Inputs and power-on" does the same for switching devices on and choosing their inputs.
 
@@ -134,7 +134,7 @@ Since 0.12 the Fire TV is a device of Settings › **Rooms and devices** › roo
 On the page:
 1. The entity and the Harmony device (as before).
 2. **Test connection**. If the Fire TV is not reachable, a hint below says what to check.
-3. **Read installed apps** fetches the apps from the device. Choose which apps appear as buttons, assign the colour keys, add own apps by package name. Tap and hold (or hover over) an app name to see its package. A wrong package assignment is removed with the small chain button next to the app.
+3. **Read installed apps** fetches the apps from the device. Choose which apps appear as buttons, assign the colour keys, add own apps by package name. Tap and hold (or hover over) an app name to see its package. **Adjust an existing app** gives an app of the list another package; it is quicker with the running app: when the card shows "Unknown app", the key next to it opens the choice. A wrong package assignment is removed with the small chain button next to the app.
 4. Optional: **Model** (for example Cube), **Volume without an activity via** the IR sender (Cube only), **Also show in activities** and **Lock activity when not reachable** (both switches).
 
 The Fire TV has its own status line with play/pause and standby, even when Harmony knows nothing about it.
@@ -256,6 +256,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
+
+### 0.42.1
+When the Fire TV runs an unknown app, the key next to its name (administrators) opens a list: pick the app or type a name. Paramount+ is also recognised as `com.cbs.ca`. The cross of the settings asks when something changed. "Add your own app" changes an app that exists already.
 
 ### 0.42.0
 A key in the head replaces the wide row Activities / Devices. The folded head is one line. A starting activity shows on its tile as a slow press, a running action only on its button; the step list opens with the arrow or after an error. Notes float over the card and close with a tap. The security card has the release directly under the state, rarely used parts are folded.

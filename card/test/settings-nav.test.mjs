@@ -161,6 +161,41 @@ assert.ok(!page(card("homebase", 1), "behave").includes("data-fit"), "Platz is o
   assert.deepEqual([...last.remove].sort(), ["compactBar", "fitMode", "swipeRows"], "keys that were not set before go back to their default");
 }
 
+// Closing: whoever leaves the settings with changes is asked, whichever way; without changes nothing asks. Moving inside never asks.
+{
+  const c = card("homebase", 1);
+  c._hass.callWS = async () => ({});
+  c._rerender = () => {}; c._winSet = () => {};
+  Object.defineProperty(c, "hass", { set() {}, get() { return c._hass; }, configurable: true });
+  const open = async (mode = "settings") => { await c._onEdit(mode); assert.equal(c._edit, true); };
+  const glow = () => c._settings().glow;
+  await open(); await c._onEdit("off");
+  assert.equal(c._edit, false, "no change: the cross closes at once");
+  await open(); await c._saveSettings({ glow: "ring" }); await c._onEdit("off");
+  assert.ok(c._edit && c._closeAsk && c._winAny(), "changed: the cross asks");
+  assert.match(c._closeAskHtml(c._t()), /data-edit="cancelyes".*data-edit="keep"[^]*data-edit="stay"/);
+  await c._onEdit("stay");
+  assert.ok(c._edit && !c._closeAsk && glow() === "ring", "go on: still open, nothing lost");
+  await c._onEdit("off"); c._winClose();
+  assert.ok(c._edit && !c._closeAsk, "a tap beside the question = go on");
+  await c._onEdit("off"); await c._onEdit("keep");
+  assert.ok(!c._edit && !c._closeAsk && glow() === "ring", "kept");
+  await open(); await c._saveSettings({ glow: "both" }); await c._onEdit("off"); await c._onEdit("cancelyes");
+  assert.ok(!c._edit && !c._closeAsk && glow() === "ring", "discarded");
+  await open("favs"); await c._saveSettings({ glow: "both" }); await c._onEdit("back");
+  assert.ok(c._closeAsk, "back out of a mode asks like the cross");
+  await c._onEdit("cancelyes");
+  assert.equal(glow(), "ring");
+  await open(); c._retNext = "keys"; await c._onEdit("favs"); await c._saveSettings({ glow: "fill" }); await c._onEdit("back");
+  assert.ok(c._edit && !c._closeAsk && c._editMode === "settings" && c._spage === "keys", "back to the settings page does not ask");
+  await c._onEdit("off"); assert.ok(c._closeAsk); await c._onEdit("keep");
+  // an action that is not complete is not dropped without a word
+  await open("actions"); c._actEdit = "new"; c._actDirty = true; c._actDraft = { name: "", steps: [] }; c._actHub = c._hubs()[0].id;
+  await c._onEdit("off"); assert.ok(c._closeAsk);
+  await c._onEdit("keep"); assert.ok(c._edit && c._actDraft && c._actMsg?.bad && !c._closeAsk);
+  await c._onEdit("off"); await c._onEdit("cancelyes"); assert.ok(!c._edit && !c._actDraft);
+}
+
 // Every text the pages name through a table exists in all three languages.
 const keys = [...SETTINGS_ENTRIES.flatMap((e) => [e.title, e.info]), "setSecurity", "setSecurityInfo", "setInfo", "setInfoInfo", "setProfilesOne", "setProfilesMore", ...ROOM_ROWS.flatMap((r) => [r[1], r[2]])].filter(Boolean);
 for (const [lang, tx] of Object.entries(texts)) assert.deepEqual(keys.filter((k) => typeof tx[k] !== "string"), [], `texts missing in ${lang}`);

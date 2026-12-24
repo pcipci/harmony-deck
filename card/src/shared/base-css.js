@@ -670,6 +670,10 @@ export const BASE_CSS = `
       @media (max-width: 420px) { .tile { min-height: 74px; } .panel { --c1: 56px; --c3: 56px; gap: 6px; } .panel.mid3 { --c3: 66px; } .panel.wide3 { --c3: 78px; } }
       /* the short note floats over the card, nothing moves; a tap closes it */
       .hubwarn.float { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 29; margin: 0; cursor: pointer; background: var(--hint-bg, var(--hr-card-bg, var(--card-background-color, #1e2126))); color: var(--hint-fg, var(--hr-text)); border: var(--hint-bd, 1px solid var(--hr-accent)); border-radius: var(--hint-r, 12px); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+      .closeask { position: absolute; left: 0; right: 0; top: 6px; display: flex; flex-direction: column; gap: 8px; padding: 12px; box-sizing: border-box; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); background-color: var(--ask-bg, var(--hr-card-bg, var(--card-background-color, #1e2126))); color: var(--hr-text); border: 1px solid var(--hr-accent); border-radius: 12px; box-shadow: 0 10px 34px rgba(0,0,0,.5); }
+      .closeask .editrow > button { padding: 0 6px; }
+      @container (max-width: 310px) { .closeask ha-icon { display: none; } .win[data-kind="app"] .plist { grid-template-columns: minmax(0, 1fr); } }
+      .dnow .mini { margin-left: auto; } .plist .appbadge { flex: none; } .win .plist .mentry .appbadge ha-icon { color: var(--fg); }
       .notepin { position: sticky; top: calc(var(--header-height, 56px) + 8px); height: 0; z-index: 31; } .notepin .hubwarn.float { top: 6px; }
       .hubwarn { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--hr-tile-radius, 12px); font-size: 13px; background: color-mix(in srgb, var(--hr-accent, #ff9800) 16%, transparent); border: 1px solid color-mix(in srgb, var(--hr-accent, #ff9800) 55%, transparent); color: var(--hr-text, inherit); } .hubwarn ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent, #ff9800); flex: none; }
       .fitbox { display: flex; flex-direction: column; gap: 14px; }

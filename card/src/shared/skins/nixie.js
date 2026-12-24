@@ -32,6 +32,8 @@ export const css = `
       /* a stored 'fill' active style must not paint the lit tube orange (digit and name would vanish) */
       ${S} .tile.on, ${S} .tile.going, ${S} .tile.dev.sel, ${S} .tile.dev.inuse { background: linear-gradient(180deg, #1a0d06, #050302) !important; }
       ${S} .tile.on::before, ${S} .tile.dev.sel::before, ${S} .tile.dev.inuse::before { color: #ff9a3a; text-shadow: 0 0 8px #ff7a1a, 0 0 16px rgba(255,110,20,.7); }
+      /* starting: the key goes down slowly, the digit dims and glows */
+      ${S} .tile.going { outline: none; border-color: #ffb050; --pr-t: translateY(3px) scale(.98); --pr-f: brightness(.6); } ${S} .tile.going::before { color: #ff9a3a; text-shadow: 0 0 8px #ff7a1a, 0 0 16px rgba(255,110,20,.7); }
       ${S} .tile.on span, ${S} .tile.dev.sel span, ${S} .tile.dev.inuse span { color: #ffd9a0; }
       /* keys: graphite rectangles with a chrome edge and an engraved legend; direct keys (sent straight to the device) have a dim glowing legend, active ones glow bright and sit pressed in */
       ${S} .key:not(.color), ${S} .rocker { border: 1px solid #9a9a9a; background: linear-gradient(180deg, #2c2c2e, #161617); color: #d8ccb0; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #050505, 0 4px 5px rgba(0,0,0,.6); transition: transform .12s ease, box-shadow .12s ease; }

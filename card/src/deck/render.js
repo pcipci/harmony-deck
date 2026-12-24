@@ -1,6 +1,6 @@
 // Rendering of the main card: frame, hub section, collapse animation, scroll keeping.
 import { lookClasses } from "../shared/look-options.js";
-import { RING_IB, esc } from "../shared/util.js";
+import { esc } from "../shared/util.js";
 import { SKINS } from "../shared/skins.js";
 import { fmtText } from "../shared/i18n.js";
 import { hubIcon } from "../shared/hubs.js";
@@ -51,9 +51,11 @@ export const renderMixin = {
     this._visHubs = vis;
     const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
     const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
+    this._roomTabs = wide;
     this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
     this._tabsShown = !!tabs;
-    const warn = this._noticeHtml(t) + this._hubDownHtml(t);
+    // The note floats: in the head of the remote (_hubHtml, _headRow) or under the title of a settings page. It never moves anything.
+    const warn = (this._edit || !sel ? `<div class="notepin">${this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
     const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
     drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
@@ -96,7 +98,7 @@ export const renderMixin = {
     let parts = [];
     try {
       if (sec && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-        parts = [...sec.querySelectorAll(":scope > .hdr > *, :scope > .seg, :scope > .stripcap, :scope > .pager, :scope > .linkbar, :scope > .infopanel, :scope > .helpbox, :scope > .grid")];
+        parts = [...sec.querySelectorAll(":scope > .hdr > *, :scope > .stripcap, :scope > .pager, :scope > .linkbar, :scope > .infopanel, :scope > .helpbox, :scope > .grid")];
       }
     } catch (e) { parts = []; }
     if (!parts.length) { done?.(); return; }
@@ -130,9 +132,7 @@ export const renderMixin = {
     const compact = !!this._config.compact;
     const hasDevices = !compact && Object.keys(this._devicesOf(h.id)).length > 0;
     const p = mode === "devices" ? 1 : 0;
-    const seg = hasDevices && !this._edit ? `<div class="seg" data-seg><i class="th" style="transform: translateX(${p * 100}%)"></i>
-        <div class="lab ${p ? "" : "a"}" data-lab="0"><ha-icon icon="mdi:remote"></ha-icon><span>${t.activities}</span></div>
-        <div class="lab ${p ? "a" : ""}" data-lab="1"><ha-icon icon="mdi:devices"></ha-icon><span>${t.devicesTab}</span></div></div>` : "";
+    const viewBtn = hasDevices && !this._edit ? this._viewBtn(mode, t) : "";
     const pend = !!this._offPend?.[h.id] && Date.now() - this._offPend[h.id] < 8000;
     const fi = this._fireInfo(h.id);
     const fireOnly = !cur && !!fi && (fi.mode === "on" || fi.mode === "playing");
@@ -142,21 +142,17 @@ export const renderMixin = {
     const openNow = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;
     const collapseBtn = !this._edit && !compact ? `<button class="ib subtle" data-hdrcollapse="${esc(h.id)}" title="${esc(openNow ? t.collapseNow : t.collapseOff)}" ${openNow ? "" : "disabled"}><ha-icon icon="mdi:chevron-up"></ha-icon></button>` : "";
     const nameTxt = this._config.title ?? h.name;
-    const parts = this._statusParts(h, t, cur, busy, pend);
-    const collapsedNow = !this._edit && !compact && !!openNow && !!this._hdrCollapsed?.[h.id];
-    const toggleBtn = this._edit || compact ? "" : collapsedNow
-      ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>`
-      : collapseBtn;
+    const parts = this._statusParts(h, t, cur, busy);
     // Tools (lock, profile, help, info, collapse) sit right in the row of the room tabs, apart from the device controls.
-    const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
-    const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
+    const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${viewBtn}${helpBtn}${infoBtn}${collapseBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
+    const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${this._edit ? "" : this._noticeHtml(t)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
     // Status chips only where they add to the head: starting / switching off, Fire TV. No chip = no bar.
     const chips = parts.map((x) => x.html).filter(Boolean).join("");
     const bar = chips ? `<div class="bar"><div class="chips">${chips}</div></div>` : "";
     const boxes = "";
     // Compact status bar (option of the profile): one slim row while an activity runs.
     if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
-      return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index });
+      return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, viewBtn, pend, mode, index });
     }
     let body;
     if (this._edit || !hasDevices) {
@@ -170,29 +166,23 @@ export const renderMixin = {
     // Settings: the room is chosen under "Räume und Geräte", so no room tabs above the pages.
     if (this._edit) return `<section class="editview">${this._editMode === "settings" ? "" : `<div class="hdr">${tabs}</div>`}${this._editBody(h, t, body)}</section>`;
     const cap = hasDevices && !this._edit ? `<div class="stripcap">${mode === "devices" ? t.devicesTab : t.activities}</div>` : "";
-    // Big remote open and auto-collapse on: show only a slim line (room, what is open, arrow) plus the remote.
-    const open = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;
-    if (!this._edit && !compact && open && this._hdrCollapsed?.[h.id]) {
-      const what = pend ? t.switchingOff : parts.length ? parts.map((x) => x.text).join(" · ") : t.allOff;
+    // Big remote open and auto-collapse on: show only one line (room, what runs, arrow, tools) plus the remote.
+    if (!this._edit && !compact && openNow && this._hdrCollapsed?.[h.id]) {
       const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
-      const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
-      // One text line instead of the chips; the room name only when there are no room tabs.
-      const slim = `<button class="slimbar" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><span class="sw ${pend || parts.length ? "" : "none"}">${esc(what)}</span></button>`;
-      // In the device view every open device has its own off key, so the all-off key is not repeated here.
       // The step list of an action opens below the action keys here, so the remote stays where it is.
-      const hdr = `${top}<div class="slimrow">${slim}${mode === "devices" ? "" : offB}</div>`;
+      const hdr = this._foldedRow(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, pend, mode, parts, room: tabs ? "" : nameTxt });
       return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div>${this._seqPanel(h, t)}</section>`;
     }
-    return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;
+    return `<section><div class="hdr">${top}${bar}</div>${boxes}${cap}${body}</section>`;
   },
 
   // What runs in a room: short texts (collapsed head, "all off") and, where they add something, chips (html).
-  // The Harmony activity has a chip only while it starts or is switched off (the head already shows its name); linked network devices have texts only.
-  _statusParts(h, t, cur, busy, pend = false) {
+  // A start or switching off shows on its tile (slow press); the chip is only for a starting activity whose tile is hidden. Linked network devices have texts only.
+  _statusParts(h, t, cur, busy) {
     const out = [];
     if (busy || cur) {
       const st = busy ? fmtText(t.harmonyStarting, [h.starting]) : cur;
-      const chipText = busy ? st : pend ? t.switchingOff : "";
+      const chipText = busy && h.starting !== "PowerOff" && this._hidden(h.id).has(h.starting) ? st : "";
       const html = chipText ? `<span class="status chip active ${busy ? "busy" : ""}" title="${esc(busy ? t.starting(h.starting) : t.running(cur))}"><ha-icon icon="mdi:remote"></ha-icon><span class="ct">${esc(t.harmonyLabel)}: ${esc(chipText)}</span></span>` : "";
       out.push({ text: st, html });
     }
@@ -211,7 +201,9 @@ export const renderMixin = {
 
   // Events of the frame: room tabs, slider, collapsing.
   _bindFrame(root) {
-    this._bindSlider();
+    this._bindView();
+    this._syncPress(root);
+    root.querySelectorAll("[data-note]").forEach((b) => b.addEventListener("click", () => { clearTimeout(this._noteT); this._note = null; this._redraw(true); }));
     root.querySelectorAll("[data-hdrcollapse]").forEach((b) => b.addEventListener("click", () => {
       const hub = b.dataset.hdrcollapse;
       this._animSection(hub, "collapse", () => { this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [hub]: true }; this._scrollRemote = true; this._scrollAt = Date.now(); this._rerender(); });
@@ -219,54 +211,44 @@ export const renderMixin = {
     root.querySelectorAll("[data-hdr]").forEach((b) => b.addEventListener("click", () => { this._hdrCollapsed = { ...(this._hdrCollapsed || {}), [b.dataset.hdr]: false }; this._expandHub = b.dataset.hdr; this._rerender(); }));
   },
 
-  // Slider between "Aktivitäten" and "Geräte": the thumb and the list area follow the finger.
-  _bindSlider() {
+  // Key in the head for the other view (activities / devices). It shows where it leads to.
+  _viewBtn(mode, t) {
+    const to = mode === "devices" ? "activities" : "devices";
+    const tip = to === "devices" ? t.devicesTab : t.activities;
+    return `<button class="ib vsw" data-view="${to}" title="${esc(tip)}" aria-label="${esc(tip)}"><ha-icon icon="${to === "devices" ? "mdi:devices" : "mdi:remote"}"></ha-icon></button>`;
+  },
+
+  // The two lists lie side by side in the pager; the key above slides to the other one.
+  _bindView() {
     const root = this.shadowRoot;
-    const seg = root.querySelector("[data-seg]");
-    const pager = root.querySelector("[data-pager]");
-    if (!seg) return;
-    const th = seg.querySelector(".th"), track = pager?.querySelector(".track");
+    const pager = root.querySelector("[data-pager]"), track = pager?.querySelector(".track");
     const panes = pager ? [...pager.querySelectorAll(".pane")] : [];
-    let p = Number(pager?.dataset.p || (this._mode() === "devices" ? 1 : 0));
-    const heights = () => panes.map((e) => e.offsetHeight);
-    const apply = (v, animate) => {
-      p = Math.max(0, Math.min(1, v));
-      const tr = animate ? "transform .22s ease, height .22s ease" : "none";
-      th.style.transition = animate ? "transform .22s ease" : "none";
-      th.style.transform = `translateX(${p * 100}%)`;
-      seg.querySelectorAll(".lab").forEach((l, i) => l.classList.toggle("a", (p > 0.5 ? 1 : 0) === i));
-      if (pager) {
-        track.style.transition = tr; track.style.transform = `translateX(${-p * 100}%)`;
-        const [a, b] = heights();
-        pager.style.transition = animate ? "height .22s ease" : "none";
-        pager.style.height = `${a + (b - a) * p}px`;
-      }
+    const apply = (p, animate) => {
+      if (!pager) return;
+      track.style.transition = animate ? "transform .22s ease" : "none";
+      track.style.transform = `translateX(${-p * 100}%)`;
+      pager.style.transition = animate ? "height .22s ease" : "none";
+      pager.style.height = `${panes[p].offsetHeight}px`;
     };
+    let p = Number(pager?.dataset.p || 0);
+    this._ro?.disconnect();
     if (pager) {
       apply(p, false);
-      const ro = new ResizeObserver(() => { if (!this._dragging) apply(p, false); });
-      panes.forEach((e) => ro.observe(e));
-      this._ro?.disconnect(); this._ro = ro;
+      this._ro = new ResizeObserver(() => apply(p, false));
+      panes.forEach((e) => this._ro.observe(e));
     }
-    const finish = (target) => {
-      apply(target, true);
-      const mode = target > 0.5 ? "devices" : "activities";
-      if (mode !== this._mode()) setTimeout(() => { this._modeState = mode; this._buzz(); this._rerender(); }, 230);
-    };
-    let startX = 0, startP = 0, moved = false, active = false;
-    const pos = (e) => { const r = seg.getBoundingClientRect(); return (e.clientX - r.left - r.width / 4) / (r.width / 2); };
-    seg.addEventListener("pointerdown", (e) => { active = true; moved = false; startX = e.clientX; startP = p; seg.setPointerCapture?.(e.pointerId); this._dragging = true; });
-    seg.addEventListener("pointermove", (e) => {
-      if (!active) return;
-      if (Math.abs(e.clientX - startX) > 6) moved = true;
-      if (moved) apply(pos(e), false);
-    });
-    const end = (e) => {
-      if (!active) return;
-      active = false; this._dragging = false;
-      finish(moved ? p : pos(e) > 0.5 ? 1 : 0);
-    };
-    seg.addEventListener("pointerup", end);
-    seg.addEventListener("pointercancel", () => { active = false; this._dragging = false; apply(startP, true); });
+    root.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+      const mode = b.dataset.view;
+      this._buzz();
+      if (pager) { this._ro?.disconnect(); p = mode === "devices" ? 1 : 0; apply(p, true); }
+      setTimeout(() => { if (mode !== this._mode()) { this._modeState = mode; this._rerender(); } }, pager ? 230 : 0);
+    }));
+  },
+
+  // A redraw replaces the tiles: the slow press of a starting activity goes on where it was instead of starting again.
+  _syncPress(root) {
+    root.querySelectorAll(".tile.going").forEach((e) => e.getAnimations?.({ subtree: true }).forEach((a) => {
+      if (/^hdpress/.test(a.animationName || "")) a.startTime = 0;
+    }));
   },
 };

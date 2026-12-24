@@ -11,7 +11,7 @@ export const css = `
       ${S} { --hint-bg: #fffaf0; --hint-fg: #4a3a30; --hint-bd: 0; --hint-r: 14px; --hint-sh: 0 3px 8px rgba(60,80,50,.3); }
       /* ---------- Knetmasse: bubbles you press, dents for surfaces and states ---------- */
       ${S} { --cl-green: #eaf3e4; --cl-coral: #d94a30; --cl-dent: #bcd3b3; --cl-shade: rgba(60,100,50,.28); --hr-fire: #b85f00; }
-      ${on(S, [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill", ".chip", ".d:where(:not(.ok))", ".actbtn", ".tile", ".linkbar button", ".pbtn", ".fchip", ".ib", ".hubtabs button.sel", ".seg .th"])} {
+      ${on(S, [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill", ".chip", ".d:where(:not(.ok))", ".actbtn", ".tile", ".linkbar button", ".pbtn", ".fchip", ".ib", ".hubtabs button.sel"])} {
         border: none !important; background: radial-gradient(circle at 30% 22%, #fff 0 7%, rgba(255,255,255,0) 30%), radial-gradient(circle at 50% 120%, var(--cl-shade), transparent 60%), var(--cl-green) !important;
         box-shadow: inset -3px -6px 10px var(--cl-shade), inset 3px 4px 6px rgba(255,255,255,.95), 0 6px 8px rgba(50,80,40,.35), 0 2px 0 rgba(50,80,40,.25) !important;
         transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s, background .25s, color .25s; color: var(--hr-text); }
@@ -27,7 +27,8 @@ export const css = `
       ${on(S, ACTIVE)}, ${S} .hubtabs button.sel .ico { color: #fff !important; transform: scale(.98, .95) translateY(2px);
         background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.7) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 120%, rgba(120,20,5,.4), transparent 60%), var(--cl-coral) !important;
         box-shadow: inset -3px -6px 10px rgba(110,20,5,.4), inset 3px 4px 6px rgba(255,200,190,.6), 0 2px 3px rgba(50,80,40,.35), 0 6px 18px rgba(228,87,61,.45) !important; }
-      ${on(S, [".tile.on", ".actbtn.acton", ".tile.going"])} { animation: clayjelly .4s ease-out 1; }
+      ${on(S, [".tile.on", ".actbtn.acton"])} { animation: clayjelly .4s ease-out 1; }
+      ${S} .tile.going { outline: none; --pr-t: scale(1.04, .9) translateY(4px); --pr-f: brightness(.86); }
       ${on(S, [".tile.on ha-icon", ".tile.on span", ".tile.on small", ".actbtn.acton span", ".actbtn.acton ha-icon", ".tile.dev.sel ha-icon", ".tile.dev.sel span", ".tile.dev.sel small", ".key.sel *", ".mini.sel *"])} { color: #fff !important; }
       @keyframes clayjelly { 0% { transform: scale(1, 1); } 25% { transform: scale(1.07, .9); } 55% { transform: scale(.96, 1.06); } 80% { transform: scale(1.02, .98); } 100% { transform: scale(.98, .95) translateY(2px); } }
       /* not available: a deep dent */
@@ -42,7 +43,6 @@ export const css = `
       @keyframes claywob { 0% { transform: scale(1); } 30% { transform: scale(1.06, .93) translateY(2px); } 60% { transform: scale(.95, 1.05) translateY(-2px); } 100% { transform: scale(1); } }
       ${S} .tile.dev.sel { animation: none; }
       /* Activities / Devices switch: the chosen side is written in coral like everything chosen */
-      ${S} .seg .lab.a, ${S} .seg .lab.a * { color: var(--cl-coral) !important; }
       /* security card: chips are clay bubbles, a chosen one is a coral bubble */
       ${S} .fchip { border-radius: 999px !important; padding: 0; }
       ${S} .fchip:has(input:checked) { color: #fff !important; background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.7) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 120%, rgba(120,20,5,.4), transparent 60%), var(--cl-coral) !important; box-shadow: inset -3px -6px 10px rgba(110,20,5,.4), inset 3px 4px 6px rgba(255,200,190,.6), 0 2px 3px rgba(50,80,40,.35), 0 6px 14px rgba(228,87,61,.4) !important; transform: scale(.98, .95) translateY(1px); }

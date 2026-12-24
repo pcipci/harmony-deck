@@ -55,7 +55,7 @@ const src = (p) => readFileSync(new URL(`../src/${p}`, import.meta.url), "utf8")
 // --- one device, several devices
 {
   const c = Object.create(cbarMixin);
-  const n = (k) => { Object.assign(c, { _cbOpen: () => false, _fireInfo: () => null, _setupOf: () => Array(k).fill({}), _cbSev: () => "", _actIcon: () => "", _winHtml: () => "", _lockMark: () => "", _profChip: () => "", _fsBtn: () => "", _activitiesView: () => "", _seqPanel: () => "", _actionsBlock: () => "" });
+  const n = (k) => { Object.assign(c, { _cbOpen: () => false, _fireInfo: () => null, _setupOf: () => Array(k).fill({}), _cbSev: () => "", _actIcon: () => "", _winHtml: () => "", _noticeHtml: () => "", _lockMark: () => "", _profChip: () => "", _fsBtn: () => "", _activitiesView: () => "", _seqPanel: () => "", _actionsBlock: () => "" });
     return c._cbarSection({ id: "a" }, { cbarDevice: "{0} Gerät", cbarDevices: "{0} Geräte" }, { cur: "TV", mode: "activities" }); };
   assert.match(n(1), /<small>1 Gerät<\/small>/);
   assert.match(n(2), /<small>2 Geräte<\/small>/);

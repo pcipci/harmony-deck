@@ -89,6 +89,7 @@ export const securityViewMixin = {
     return () => saved.forEach(([e, y]) => { if (Math.abs(e.scrollTop - y) > 1) e.scrollTop = y; });
   },
 
+  // Order: what is used daily on top (state, release, mode, activities), setup folded below, test and debug last.
   _hubHtml(h, t) {
     const s = t.sec;
     const admin = this._admin();
@@ -98,16 +99,16 @@ export const securityViewMixin = {
       ${this._stateHtml(h, s)}
       ${admin ? "" : `<div class="ehint secnote"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(s.readOnly)}</span></div>`}
       ${this._error ? `<div class="ehint secnote err"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${esc(this._error)}</span></div>` : ""}
+      ${this._releaseHtml(h, s, dis)}
       <div class="esec"><div class="etitle">${esc(s.mode)}</div>
         <div class="favkind">${["off", "always", "schedule"].map((m) => `<button class="${h.mode === m ? "sel" : ""}" data-mode="${m}" ${dis}><ha-icon icon="${{ off: "mdi:lock-open-variant-outline", always: "mdi:lock", schedule: "mdi:calendar-clock" }[m]}"></ha-icon><span>${esc(s.modes[m])}</span></button>`).join("")}</div></div>
-      ${this._testHtml(h, s, t)}
-      ${this._releaseHtml(h, s, dis)}
       <details class="esec" data-open="acts" ${open("acts", true)}><summary class="etitle">${esc(s.acts)} · ${h.activities.filter((a) => h.all_activities.includes(a)).length}/${h.all_activities.length}</summary>${this._actsHtml(h, s, dis)}</details>
-      <details class="esec" data-open="apps" ${open("apps", true)}><summary class="etitle">${esc(s.apps)}${h.app_device ? ` · ${esc(h.app_device)}` : ""}</summary>${this._appsHtml(h, t, dis)}</details>
-      ${admin ? `<details class="esec" data-open="dbg" ${open("dbg", false)}><summary class="etitle">${esc(s.dbg)}</summary>${this._debugHtml(h, s)}</details>` : ""}
-      <details class="esec" data-open="offdev" ${open("offdev", false)}><summary class="etitle">${esc(s.offDev)} · ${(h.off_devices || []).length}</summary>${this._offDevHtml(h, s, dis)}</details>
+      <details class="esec" data-open="apps" ${open("apps")}><summary class="etitle">${esc(s.apps)}${h.app_device ? ` · ${esc(h.app_device)}` : ""}</summary>${this._appsHtml(h, t, dis)}</details>
       <details class="esec" data-open="schedule" ${open("schedule", h.mode === "schedule")}><summary class="etitle">${esc(s.schedule)} · ${h.schedule.length}</summary>${this._scheduleHtml(h, s, dis)}</details>
-      <details class="esec" data-open="log" ${open("log", true)}><summary class="etitle">${esc(s.log)} · ${h.log.length}</summary>${this._logHtml(h, t, admin)}</details>
+      <details class="esec" data-open="offdev" ${open("offdev", false)}><summary class="etitle">${esc(s.offDev)} · ${(h.off_devices || []).length}</summary>${this._offDevHtml(h, s, dis)}</details>
+      <details class="esec" data-open="log" ${open("log")}><summary class="etitle">${esc(s.log)} · ${h.log.length}</summary>${this._logHtml(h, t, admin)}</details>
+      ${this._testHtml(h, s, t)}
+      ${admin ? `<details class="esec" data-open="dbg" ${open("dbg", false)}><summary class="etitle">${esc(s.dbg)}</summary>${this._debugHtml(h, s)}</details>` : ""}
       <div class="ehint">${esc(s.entities)}</div>
     </section>`;
   },

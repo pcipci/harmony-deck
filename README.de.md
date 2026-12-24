@@ -29,7 +29,7 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 
 | | |
 |---|---|
-| **Aktivitäten** | Kacheln mit Symbolen, laufende hervorgehoben, Halten zum Ausschalten, optional Halten zum Wechseln |
+| **Aktivitäten** | Kacheln mit Symbolen, laufende hervorgehoben, eine startende wird langsam gedrückt, Halten zum Ausschalten, optional Halten zum Wechseln |
 | **Fernbedienung** | Lautstärke, Steuerkreuz, Kanal, Wiedergabe, Farbtasten, Ziffern, jeweils an das richtige Gerät der Aktivität |
 | **Geräte** | Eine Fernbedienung pro Gerät, Tasten in Gruppen (Eingänge, Ton, Menüs …), Tastatur für PC/Mac |
 | **Favoriten** | Pro Gerät und pro Aktivität; Tasten, die du nie brauchst, lassen sich pro Gerät ausblenden, Reihenfolge, Namen, Titel und Trennlinien der Tasten selbst festlegen |

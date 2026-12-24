@@ -14,18 +14,16 @@ export const BASE_CSS = `
       .physoffer { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--hr-accent) 14%, transparent); font-size: 0.9em; } .physoffer span { flex: 1; } .physoffer button { border: none; border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer; background: var(--hr-key-bg); color: var(--hr-text); } .physoffer button.yes { background: var(--hr-accent); color: var(--hr-on-accent); }
             @container (min-width: 900px) {
         .lay-auto section:has(> .below), .lay-wide section:has(> .below) { display: grid; grid-template-columns: 210px minmax(0, 1fr); column-gap: 22px; row-gap: 0; align-items: start;
-          grid-template-areas: "hdr hdr" "box box" "link link" "seg below" "cap below" "pager below"; grid-template-rows: auto auto auto auto auto 1fr; }
+          grid-template-areas: "hdr hdr" "box box" "link link" "cap below" "pager below"; grid-template-rows: auto auto auto auto 1fr; }
         .lay-auto section:has(> .below) > *, .lay-wide section:has(> .below) > * { min-width: 0; margin-bottom: 12px; }
         .lay-auto section:has(> .below) > .hdr, .lay-wide section:has(> .below) > .hdr { grid-area: hdr; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
         .lay-auto section:has(> .below) > .hdr .hubtabs, .lay-wide section:has(> .below) > .hdr .hubtabs { margin: 0; flex: 0 1 auto; } .lay-auto section:has(> .below) .hubtabs button, .lay-wide section:has(> .below) .hubtabs button { flex: 0 0 auto; }
         .lay-auto section > .helpbox, .lay-wide section > .helpbox, .lay-auto section > .infopanel, .lay-wide section > .infopanel { grid-area: box; }
         .lay-auto section > .linkbar, .lay-wide section > .linkbar { grid-area: link; }
-        .lay-auto section > .seg, .lay-wide section > .seg { grid-area: seg; }
         .lay-auto section > .stripcap, .lay-wide section > .stripcap { grid-area: cap; display: block; font-size: 0.68em; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--hr-muted); margin-bottom: 6px; }
         .lay-auto section > .pager, .lay-wide section > .pager { grid-area: pager; }
         .lay-auto section > .below, .lay-wide section > .below { grid-area: below; margin-bottom: 0; }
         .lay-auto .rooms-lab, .lay-wide .rooms-lab, .lay-auto .hubtabs small, .lay-wide .hubtabs small { display: inline; }
-        .lay-auto section:has(> .below) .seg .lab span, .lay-wide section:has(> .below) .seg .lab span { display: none; }
         .lay-auto section:has(> .below) .grid, .lay-wide section:has(> .below) .grid { grid-template-columns: 1fr !important; }
         .lay-auto section:has(> .below) .grid .tile, .lay-wide section:has(> .below) .grid .tile { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 46px; padding: 8px 12px; text-align: left; grid-column: auto !important; }
         .lay-auto section:has(> .below) .grid .tile.off, .lay-wide section:has(> .below) .grid .tile.off { justify-content: center; }
@@ -147,7 +145,10 @@ export const BASE_CSS = `
       .as-icon .tile.dev.sel { outline: none; background: var(--hr-tile-bg); font-weight: 700; } .as-icon .tile.dev.sel ha-icon { color: var(--hr-accent); filter: drop-shadow(0 0 5px var(--hr-accent)) drop-shadow(0 0 12px color-mix(in srgb, var(--hr-accent) 55%, transparent)); }
       .as-icon .tile.on.ts-text { background: var(--hr-tile-bg); color: var(--hr-accent); box-shadow: none; font-weight: 700; text-shadow: 0 0 6px var(--hr-accent), 0 0 14px color-mix(in srgb, var(--hr-accent) 60%, transparent); }
       .as-fill .tile.on { background: var(--hr-accent); color: var(--hr-on-accent); box-shadow: none; } .as-fill .tile.on ha-icon { color: var(--hr-on-accent); }
-      .tile.going { animation: pulse 1.4s ease-in-out infinite; outline: 2px solid var(--hr-accent); outline-offset: -2px; }
+      /* starting: the tile is pressed slowly and comes up again until the activity runs; skins only set --pr-t (how it moves) and --pr-f (how its light changes) */
+      .tile.going { --pr-t: scale(.94); --pr-f: brightness(.8); position: relative; animation: hdpress 2.2s ease-in-out infinite; outline: 2px solid var(--hr-accent); outline-offset: -2px; } .tile.off.going { outline-color: var(--hr-danger, #e53935); }
+      @keyframes hdpress { 0%, 10%, 100% { transform: none; filter: brightness(1); } 50%, 62% { transform: var(--pr-t); filter: var(--pr-f); } }
+      @media (prefers-reduced-motion: reduce) { .tile.going { animation: none !important; } }
       .tile.off { flex-direction: row; gap: 10px; }
       .tile.off ha-icon { color: var(--hr-danger); --mdc-icon-size: 34px; } .tile.off.fired ha-icon { color: #fff; }
       .edit-tile { position: relative; } .edit-tile.hid { opacity: 0.4; }
@@ -391,7 +392,7 @@ export const BASE_CSS = `
       .addact { gap: 8px; padding: 10px 16px; margin-top: 6px; background: var(--hr-accent); color: var(--hr-on-accent); } .addact ha-icon { color: var(--hr-on-accent); }
       .fdev { margin: 6px 0; } .fdev summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
       .chipbox { max-height: 170px; overflow: auto; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; } .fchip input { display: none; } .fbr { flex-basis: 100%; height: 0; } .fchip span ha-icon { --mdc-icon-size: 16px; margin-right: 5px; vertical-align: -3px; } .fchip span { display: inline-block; padding: 6px 10px; border-radius: 999px; background: var(--hr-tile-bg); font-size: 0.8em; cursor: pointer; } .fchip input:checked + span { background: var(--hr-accent); color: var(--hr-on-accent); } .fchip.via span { background: transparent; color: var(--hr-muted); box-shadow: inset 0 0 0 1px var(--hr-accent); cursor: default; }
-      .lockmark[data-secnav] { cursor: pointer; } .lockmark { display: inline-flex; align-items: center; gap: 3px; flex: none; margin: 0 8px 0 4px; --mdc-icon-size: 18px; font-size: 0.9em; } .lockmark.on { color: var(--hr-danger); } .slimbar .lockmark { margin: 0 2px; } .slimbar .lockmark small { display: none; }
+      .lockmark[data-secnav] { cursor: pointer; } .lockmark { display: inline-flex; align-items: center; gap: 3px; flex: none; margin: 0 8px 0 4px; --mdc-icon-size: 18px; font-size: 0.9em; } .lockmark.on { color: var(--hr-danger); }
       .block.dkeys .cells { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
       .editbox { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 18px; background: var(--hr-tile-bg); }
       .esec { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--hr-card-bg, var(--card-background-color)); }
@@ -426,20 +427,13 @@ export const BASE_CSS = `
       .infopanel { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: var(--hr-tile-bg); font-size: 0.85em; }
       .irow { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--hr-muted) 18%, transparent); }
       .irow:last-child { border-bottom: none; } .irow span { color: var(--hr-muted); } .irow b { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
-      .seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: var(--hr-seg-radius, 14px); background: color-mix(in srgb, var(--hr-tile-bg) 60%, #000 10%);
         border: 1px solid var(--divider-color, rgba(128,128,128,.25)); touch-action: pan-y; user-select: none; cursor: grab; }
-      .seg .th { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: calc(var(--hr-seg-radius, 14px) - 3px); background: var(--hr-accent); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
-      .seg .lab { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 8px; font-size: 0.95em; color: var(--hr-muted); transition: color .2s; pointer-events: none; }
-      .seg .lab.a { color: var(--hr-on-accent); }
-      .seg .lab ha-icon { --mdc-icon-size: 24px; }
-      @container (max-width: 380px) { .seg .lab span { display: none; } }
       ha-card.fv { min-height: calc(100vh - var(--header-height, 56px) - 16px); box-sizing: border-box; }
       .pager { overflow: hidden; border-radius: var(--hr-tile-radius); }
       .pager .track { display: flex; align-items: flex-start; }
       .pager .pane { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 2px; }
       .toprow { display: flex; align-items: center; gap: 8px; min-width: 0; } .toprow > .hubtabs, .toprow > .hub { flex: 1 1 auto; min-width: 0; } .toprow > .hubtabs { margin-bottom: 0; } .toprow > .hubtabs.wide button.sel { flex: 1 1 auto; min-width: 140px; } .toprow > .hubtabs.wide .ico { flex: none; } .toprow > .hubtabs.wide .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .toprow > .bbtns { flex: none; }
-      .toprow .bbtns, .slimrow .bbtns { display: flex; align-items: center; gap: 2px; flex: none; } .bbtns .ib { width: 36px; height: 36px; } .bbtns .ib.subtle { width: 30px; } .bbtns .lockmark { margin: 0 4px; }
-      .slimbar .sw.none { color: var(--hr-muted); text-align: left; } .slimbar .sw:first-child { text-align: left; }
+      .toprow .bbtns { display: flex; align-items: center; gap: 2px; flex: none; } .bbtns .ib { width: 36px; height: 36px; } .bbtns .ib.subtle { width: 30px; } .bbtns .lockmark { margin: 0 4px; }
       .bar { display: flex; align-items: flex-start; gap: 8px; padding: 6px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
       .bar .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; } .bar .bbtns { display: flex; gap: 6px; flex: none; }
       .bar .chip { box-sizing: border-box; flex: 1 1 190px; min-width: 0; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; border-radius: 999px; border: 1px solid var(--divider-color, rgba(128,128,128,.35)); background: transparent; color: var(--hr-muted); font-size: 0.85em; }
@@ -471,10 +465,6 @@ export const BASE_CSS = `
       .profdlg input { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); box-sizing: border-box; width: 100%; }
       .profwarn, .proferr { display: flex; gap: 8px; align-items: flex-start; } .profwarn ha-icon, .proferr ha-icon { --mdc-icon-size: 16px; flex: none; margin-top: 1px; color: var(--hr-accent); } .proferr ha-icon { color: var(--hr-danger, #e53935); }
       .irow.prow select { font: inherit; padding: 4px 8px; border-radius: 8px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); max-width: 60%; }
-      .slimbar { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); background: transparent; color: var(--hr-text); font: inherit; cursor: pointer; }
-      .slimbar > ha-icon { --mdc-icon-size: 20px; flex: none; color: var(--hr-muted); } .slimbar b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .slimbar .sw { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hr-accent); font-size: 0.9em; text-align: right; }
-      .slimbar .sw { width: auto; height: auto; align-self: center; line-height: 1.2; } .slimbar b { line-height: 1.2; }
       section.collapsed { gap: 14px; }
       [hidden] { display: none !important; }
       ha-card { overflow: visible; }
@@ -524,6 +514,12 @@ export const BASE_CSS = `
       @container (max-width: 519px) { .hubtabs.wide { display: none; } .hubtabs.stonebox { display: flex; } .bbtns .profchip, .bbtns .cfs { display: none; } }
       @container (min-width: 520px) { .narrowonly { display: none !important; } }
       .toprow > .hubtabs.stonebox { flex: 0 1 auto; margin: 0; } .stonebox button { flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 4px 10px 4px 4px; } .stonebox .ico { flex: none; } .stonebox .stname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      /* folded head: the icon stone, on a wide card the room tabs */
+      .cbar.fold .hubtabs.wide { display: none; } .cbar.fold .hubtabs.stonebox { display: flex; }
+      @container (min-width: 760px) { ha-card:not(.stone) .cbar.fold .hubtabs.wide { display: flex; flex: 0 1 auto; min-width: 0; margin: 0; } ha-card:not(.stone) .cbar.fold .hubtabs.stonebox { display: none; } .cbar.fold .rooms-lab { display: none; } }
+      /* very narrow card: the name of the room keeps readable, its symbol goes */
+      @container (max-width: 310px) { .toprow .stonebox .ico { display: none; } .toprow .stonebox button { padding: 6px 8px; } .toprow { gap: 4px; } .toprow .bbtns { gap: 0; } .toprow .bbtns .ib { width: 30px; } .toprow .bbtns .ib.subtle { width: 24px; }
+        .cmain > ha-icon { display: none; } .cbar .bbtns { gap: 1px; } .cbar .bbtns .ib { width: 27px; } }
       .cbar > .hubtabs.stonebox { flex: none; margin: 0; } .cbar .stonebox button { padding: 2px; }
       .stag { position: absolute; right: -5px; bottom: -4px; padding: 2px 3px; border-radius: 6px; font: 700 9px/1 system-ui, sans-serif; font-style: normal; letter-spacing: 0; background: var(--hr-accent); color: var(--hr-on-accent, #fff); }
       .hubmenu { right: auto; min-width: min(260px, 100%); max-width: 100%; padding: 6px; } .hubmenu .wbody { display: grid; gap: 4px; padding: 0; }
@@ -549,7 +545,6 @@ export const BASE_CSS = `
       .minipad { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; } .minipad.v { flex-direction: column; }
       .minipad .key { min-width: 64px; min-height: 54px; border-radius: var(--hr-rk-radius, 26px); font-weight: 600; } .minipad .key.ok { min-width: 84px; background: var(--hr-key-bg); }
       .hint.nokeys { color: var(--hr-muted); font-size: 0.9em; padding: 8px 4px; }
-      .slimrow { display: flex; align-items: center; gap: 6px; } .slimrow .slimbar { flex: 1; min-width: 0; }
       .ib.offb { color: #e53935; }
       .devhead.emb { margin-top: 4px; }
       .hfoot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
@@ -673,6 +668,9 @@ export const BASE_CSS = `
       .tile.dev small, .key.svc small, .hubtabs small { font-size: max(11px, 0.68em); }
       @keyframes pulse { 50% { opacity: 0.55; } }
       @media (max-width: 420px) { .tile { min-height: 74px; } .panel { --c1: 56px; --c3: 56px; gap: 6px; } .panel.mid3 { --c3: 66px; } .panel.wide3 { --c3: 78px; } }
+      /* the short note floats over the card, nothing moves; a tap closes it */
+      .hubwarn.float { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 29; margin: 0; cursor: pointer; background: var(--hint-bg, var(--hr-card-bg, var(--card-background-color, #1e2126))); color: var(--hint-fg, var(--hr-text)); border: var(--hint-bd, 1px solid var(--hr-accent)); border-radius: var(--hint-r, 12px); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+      .notepin { position: sticky; top: calc(var(--header-height, 56px) + 8px); height: 0; z-index: 31; } .notepin .hubwarn.float { top: 6px; }
       .hubwarn { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--hr-tile-radius, 12px); font-size: 13px; background: color-mix(in srgb, var(--hr-accent, #ff9800) 16%, transparent); border: 1px solid color-mix(in srgb, var(--hr-accent, #ff9800) 55%, transparent); color: var(--hr-text, inherit); } .hubwarn ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent, #ff9800); flex: none; }
       .fitbox { display: flex; flex-direction: column; gap: 14px; }
       .fithint { grid-column: 1 / -1; text-align: center; font-size: 12px; line-height: 1.4; color: var(--hr-muted); padding: 0 8px; }

@@ -50,18 +50,18 @@ export const css = `
       ${S}.gb-alu { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.05) 1px 3px), linear-gradient(180deg, #6a737c, #3b4249 40%, #555e67 60%, #2a3036); --gl-base: rgba(14,20,26,.62); }
       ${S}.gb-board { background-color: #0b3a2c; background-image: repeating-linear-gradient(0deg, rgba(255,214,120,.09) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(255,214,120,.07) 0 1px, transparent 1px 22px), radial-gradient(circle at 20% 30%, rgba(255,214,120,.1) 0 2px, transparent 3px), linear-gradient(135deg, #0e4a38, #072a20); background-size: auto, auto, 44px 44px, auto; --gl-base: rgba(8,20,18,.68); }
       /* where the lamp sits behind each plate (uneven, stable per position) */
-      ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button, .seg .lab):nth-child(6n+1) { --lx: 22%; --ly: 40%; } ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+2) { --lx: 70%; --ly: 60%; }
+      ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+1) { --lx: 22%; --ly: 40%; } ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+2) { --lx: 70%; --ly: 60%; }
       ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+3) { --lx: 40%; --ly: 30%; } ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+4) { --lx: 78%; --ly: 45%; }
       ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+5) { --lx: 30%; --ly: 65%; } ${S} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n) { --lx: 60%; --ly: 35%; }
       /* function colours: green = OK / play / confirm, blue = navigation, red = off / stop, violet = running / selected, amber = hint */
       ${S} .key[data-cmd*="Ok"], ${S} .key[data-cmd*="Select"], ${S} .key[data-cmd*="Play"], ${S} .key[data-cmd*="Enter"], ${S} .d.ok, ${S} .pbtn.pri { --gc: var(--gl-green); --gi: #05261a; }
       ${S} .key[data-cmd*="Power"], ${S} .key[data-cmd*="Stop"], ${S} .key[data-cmd*="Record"], ${S} .key.pon, ${S} .key.warn, ${S} .tile.off, ${S} .editdone.warn { --gc: var(--gl-red); --gi: #fff; }
-      ${S} .tile:not(.dev), ${S} .actbtn, ${S} .tile.dev.inuse, ${S} .tile.dev.sel, ${S} .key.sel, ${S} .mini.sel, ${S} .etabs button, ${S} .favkind button, ${S} .hubtabs button.sel .ico, ${S} .seg .lab { --gc: var(--gac, var(--gl-violet)); --gi: #fff; }
+      ${S} .tile:not(.dev), ${S} .actbtn, ${S} .tile.dev.inuse, ${S} .tile.dev.sel, ${S} .key.sel, ${S} .mini.sel, ${S} .etabs button, ${S} .favkind button, ${S} .hubtabs button.sel .ico { --gc: var(--gac, var(--gl-violet)); --gi: #fff; }
       ${S} .tile.off { --gc: var(--gl-red); }
       ${on(S, PRIMARY)} { --gc: var(--gl-green); --gi: #05261a; }
       ${S} .hint-row.r { --gc: var(--gl-red); --gi: #fff; } ${S} .hint-row.o { --gc: var(--gl-amber); --gi: #2a1700; } ${S} .hint-row.b { --gc: var(--gl-blue); --gi: #fff; }
       /* the resting plate: dark, half transparent, light edge on top, light grey lettering; after a press the light fades out over a second */
-      ${onNot(S, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".seg .lab", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ...BTN], ":not(.ghost):not(.svc)")} {
+      ${onNot(S, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ...BTN], ":not(.ghost):not(.svc)")} {
         border: 1px solid rgba(255,255,255,.2) !important; border-top: 2px solid rgba(255,255,255,.55) !important; border-radius: 2px !important; background: ${SHEEN}, var(--gl-base) !important; color: var(--hr-text);
         box-shadow: 0 4px 8px rgba(0,0,0,.45) !important; transition: box-shadow 1s ease-out, text-shadow 1s ease-out, color 1s ease-out, border-color 1s ease-out; }
       ${S} .key:not(.ghost):not(.svc), ${S} .kk, ${S} .pill, ${S} .chip, ${S} .d, ${S} .actbtn, ${S} .tile { color: var(--gl-rest); }
@@ -83,6 +83,7 @@ export const css = `
       ${lit(SEL, 100, 14, 56, "sel")}
       ${lit(PRESSED, 95, 18, 62, "press")}
       ${lit(PRIMARY, 34, 6, 26, "belong")}
+      ${S} .tile.going { outline: none; --pr-t: none; --pr-f: brightness(1.7); }   /* starting: glass does not move, its light swells as when pressed */
       /* hint and info lines: the whole plate lights in the colour of the message */
       ${S} .hint-row { padding: 8px 10px; --k: 36; background: ${SPOT}, ${SHEEN}, var(--gl-base) !important; border-color: color-mix(in srgb, var(--gc) 55%, transparent) !important; }
       ${S}.gl-a .hint-row { --k: 60; } ${S}.gl-b .hint-row { --k: 16; } ${S}.gl-c .hint-row { --k: 38; }
@@ -112,9 +113,6 @@ export const css = `
       ${S} .hubtabs ha-icon, ${S} .ib ha-icon { --mdc-icon-size: 22px; color: #fff; filter: drop-shadow(0 0 4px rgba(255,255,255,.7)); }
       ${S} .ib { color: #fff; }
       ${S} .ib.gear[class*="sev-"] ha-icon { color: var(--gc, #fff); }
-      ${S} .seg { background: none !important; box-shadow: none !important; border: none !important; padding: 0; gap: 8px; }
-      ${S} .seg .th { display: none; }
-      ${S} .seg .lab { color: var(--gl-rest); } ${S} .seg .lab.a { color: #fff; }
       /* Ja/Nein: a plate that lights red or green, no symbol, no sliding */
       ${S} .sw i { border-radius: 2px; --gc: var(--gl-red); --k: 55; background: ${SPOT}, var(--gl-base); border: 1px solid color-mix(in srgb, var(--gc) 60%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--gc) 30%, transparent); transition: box-shadow .4s ease-out; }
       ${S} .sw i::after { display: none !important; }

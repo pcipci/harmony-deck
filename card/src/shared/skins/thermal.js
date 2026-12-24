@@ -23,7 +23,7 @@ export const css = `
         background-color: #0a0724; background-image: radial-gradient(ellipse 70% 45% at 20% 22%, rgba(255,40,20,.85), rgba(255,210,20,.75) 30%, rgba(25,210,110,.6) 55%, rgba(25,90,255,.45) 78%, transparent 100%), radial-gradient(ellipse 60% 40% at 85% 62%, rgba(255,150,20,.7), rgba(40,220,120,.55) 50%, rgba(30,70,230,.45) 80%, transparent 100%), radial-gradient(ellipse 60% 30% at 30% 92%, rgba(255,60,40,.55), rgba(255,200,30,.4) 45%, transparent 100%); --hr-fire: #ff3a2a; --hr-danger: #ff3a2a; }
       ${S} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
       ${S} .esub, ${S} .etitle, ${S} .sub, ${S} .blabel, ${S} .dname, ${S} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
-      ${S} .tile, ${S} .key, ${S} .rocker, ${S} .seg, ${S} button, ${S} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
+      ${S} .tile, ${S} .key, ${S} .rocker, ${S} button, ${S} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
       ${S} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
       ${S} .tile ha-icon, ${S} .tile.dev ha-icon { color: #6fd0c0 !important; }
       ${S} .tile:not(.off) ha-icon { display: none; }
@@ -63,6 +63,11 @@ export const css = `
       ${S} .key, ${S} .mini, ${S} .tile { position: relative; isolation: isolate; }
       ${S} .key::after, ${S} .mini::after, ${S} .tile::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: ${BLP}; opacity: 0; transform: scale(.55); filter: hue-rotate(95deg); transition: opacity 1.8s ease-out, transform 1.8s ease-out, filter 1.8s ease-out; }
       ${S} .key.lit::after, ${S} .key:active::after, ${S} .mini.lit::after, ${S} .mini:active::after, ${S} .tile.lit::after, ${S} .tile:active::after { opacity: 1; transform: scale(1); filter: none; transition: opacity .05s, transform .15s, filter .05s; }
+      /* the line of the head: dark ground, or its texts would sink in the heat picture */
+      ${S} .cbar { background: rgba(10,7,36,.86); } ${S} .cmain .ctx small { color: #ffb08a !important; }
+      /* starting: the heat of the press spreads slowly and cools down again */
+      ${S} .tile.going { outline: none; background: ${BASE}; border-color: #ff9a2a; --pr-t: none; --pr-f: brightness(1.05); } ${S} .tile.going::after { opacity: 1; transform: none; filter: none; transition: none; animation: hdpress-heat 2.2s ease-in-out infinite; }
+      @keyframes hdpress-heat { 0%, 10%, 100% { opacity: 0; filter: hue-rotate(95deg); } 50%, 62% { opacity: 1; filter: hue-rotate(0deg); } }
       ${S} .key.lit, ${S} .key:active, ${S} .mini.lit, ${S} .mini:active, ${S} .tile.lit, ${S} .tile:active { border-color: #ff9a2a; }
       ${S} .key *, ${S} .mini *, ${S} .tile * { transition: color 1.8s ease-out; }
       ${S} .key.lit *, ${S} .key:active *, ${S} .mini.lit *, ${S} .mini:active *, ${S} .tile.lit *, ${S} .tile:active * { color: #fff !important; text-shadow: 0 0 3px #2a0600, 0 0 7px #2a0600; transition: color .05s; }
@@ -72,8 +77,6 @@ export const css = `
       ${S} .tile.holdoff.holding::before { animation: thlock .7s steps(1) forwards; }
       ${S} .tile.holdoff.holding { animation: none; } ${S} .holdoff .hring { display: none; }
       ${S} .holdoff.fired { background: radial-gradient(circle, #fff, #ffd24a 60%, #ff7a1c) !important; color: #2a0600; transition: background .3s; } ${S} .holdoff.fired * { color: #2a0600 !important; }
-      ${S} .seg { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-      ${S} .seg .th { border-radius: 0; background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; } ${S} .seg .lab { color: #6fd0c0; } ${S} .seg .lab.a { color: #2a0600; }
       ${S} .volslider.h { -webkit-appearance: none; appearance: none; height: 22px; border: 1px solid #5b3fd0; border-radius: 0; background: linear-gradient(90deg, #1a1a8a, #1f7ab0, #1fb07a, #9ad21c, #ffe85a, #ff7a1c, #ff2a1a); }
       ${S} .volslider.h::-webkit-slider-runnable-track { height: 22px; background: transparent; } ${S} .volslider.h::-moz-range-track { height: 22px; background: transparent; }
       ${S} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 28px; border-radius: 0; background: #fff; box-shadow: 0 0 8px #fff; border: none; margin-top: -3px; }

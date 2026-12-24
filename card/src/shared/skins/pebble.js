@@ -29,8 +29,8 @@ const EDGE = "drop-shadow(0 .5px 1.2px rgba(0,0,0,.42))";
 const NONE = "linear-gradient(transparent, transparent)";
 
 // What counts as a stone: everything you can press. The status line, panels and fields are carved hollows instead.
-const STONE = [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill:where(:not(.ghost))", ".chip:where(:not(.status))", ".d:where(:not(.ghost))", ".actbtn:where(:not(.miss))", ".tile:where(:not(.locked))", ".linkbar button", ".pbtn", ".ib", ".hubtabs button", ".seg .th", ".hint-row button"];
-const HOLLOW = [".slimbar", ".rocker:not(.none)", ".secstate"];
+const STONE = [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill:where(:not(.ghost))", ".chip:where(:not(.status))", ".d:where(:not(.ghost))", ".actbtn:where(:not(.miss))", ".tile:where(:not(.locked))", ".linkbar button", ".pbtn", ".ib", ".hubtabs button", ".hint-row button"];
+const HOLLOW = [".cbar", ".rocker:not(.none)", ".secstate"];
 const PBTN = [...BTN.filter((s) => s !== ".nettab"), ".sbtn", ".mini"];
 const GHOST = [".key.ghost", ".tile.locked", ".key:disabled", ".actbtn.miss", ".pill.ghost"];
 
@@ -90,9 +90,8 @@ export const css = `
       ${on(S, [...ACTIVE, ...SEL, ".tile.going", ".hubtabs button.sel"])} { --fl: ${DROPS}; color: #17403e !important; text-shadow: 0 0 6px rgba(70,220,205,.35);
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,0,0,.5), 0 0 14px rgba(60,200,190,.4) !important; }
       ${on(S, [...ACTIVE, ...SEL].map((s) => `${s}:not(.tile) :is(span, small, b, i, ha-icon)`))} { color: #17403e !important; }
-      /* starting an activity: no frame in the accent colour around the stone, the wet stone breathes instead (0.30) */
-      ${S} .tile.going { outline: none !important; animation: kibreathe 1.6s ease-in-out infinite !important; }
-      @keyframes kibreathe { 0%, 100% { filter: brightness(1) saturate(1); } 50% { filter: brightness(1.14) saturate(1.25); } }
+      /* starting an activity: no frame in the accent colour around the stone, the wet stone sinks slowly and comes up again */
+      ${S} .tile.going { outline: none !important; --pr-t: translateY(5px) scale(.95); --pr-f: brightness(.78) saturate(1.15); }
       /* selections that are not drawn as full stones (mode, tabs, profile rows, small buttons): the droplets sit on a layer above (0.30) */
       ${S} :is(.favkind button.sel, .etabs button.sel, .mini.sel, .mini.txt.sel, .pitem.on, .profrow.act, .chk:has(input:checked)) { position: relative; }
       ${S} :is(.favkind button.sel, .etabs button.sel, .mini.sel, .mini.txt.sel, .pitem.on, .profrow.act, .chk:has(input:checked))::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: ${DROPS}; }
@@ -115,8 +114,8 @@ export const css = `
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${on(S, HOLLOW)} { border: none !important; border-radius: 36px 40px 34px 38px / 38px 34px 40px 36px !important; color: var(--sandtx); text-shadow: 0 1px 0 rgba(255,255,255,.5);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
+      ${S} .cbar { padding: 6px 10px !important; } ${S} .cbar .hubtabs.stonebox button { padding: 2px 4px; min-width: 44px; } @container (max-width: 380px) { ${S} .cbar { padding: 6px 4px !important; } } ${S} .cmain, ${S} .cmain .ctx :is(b, small) { color: var(--sandtx) !important; background: none !important; } ${S} .cmain ha-icon { color: #17706d !important; }
       ${S} .secstate :is(b, span) { color: var(--sandtx); } ${S} .secstate.s-on ha-icon { color: #b8362b; } ${S} .secstate.s-free ha-icon, ${S} .secstate.s-idle ha-icon { color: #17706d; }
-      ${S} .slimbar > ha-icon, ${S} .slimbar .sw { color: #17706d !important; }
       /* status lines under the room bar (0.30): one sand hollow with flat rows; only keys (pause, power) are stones */
       ${S} .bar { border: none !important; border-radius: 28px 32px 26px 30px / 30px 26px 32px 28px !important; padding: 4px 12px !important; color: var(--sandtx);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
@@ -181,7 +180,7 @@ export const css = `
       ${S} :is(.pbadge, .gbadge) { border-radius: 50%; }
       ${S} .sdot.lit { box-shadow: 0 0 6px var(--hr-accent); }
       /* painted symbols: function colours; cream for everything without a function */
-      ${on(S, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon", ".seg .th ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) ${EDGE}; }
+      ${on(S, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) ${EDGE}; }
       ${S} .d.ok { font-weight: 800; }
       ${S} .d.ok, ${S} .d.ok span { color: ${CREAM} !important; text-shadow: 0 0 .6px rgba(0,0,0,.7), 0 1px 1px rgba(0,0,0,.35); }
       ${S} .key[data-cmd*="Power"] ha-icon, ${S} .key[data-cmd*="Stop"] ha-icon, ${S} .key[data-cmd*="Record"] ha-icon, ${S} .key[data-cmd*="Mute"] ha-icon, ${S} .key.pon ha-icon, ${S} .key.warn ha-icon, ${S} .tile.off ha-icon { color: ${RED} !important; }
@@ -264,7 +263,7 @@ export const css = `
       ${S}.pp-a :is(.etitle, .esub), ${S}.pp-c :is(.etitle, .esub) { color: ${CREAM}; filter: var(--kfs); }
       ${S}.pp-b :is(.etitle, .esub) { background: linear-gradient(90deg, #ff8a7a, #ffc46b 25%, #f3e27a 45%, #7be0a8 65%, #78b8ff 85%, #c9a3ff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: var(--kfs); }
       ${S}.pp-off :is(.etitle, .esub) { color: #fff; text-shadow: 0 1px 2px rgba(0,60,70,.5); }
-      ${S} :is(.bar, .seg, .chips) { border: none !important; }
+      ${S} :is(.bar, .chips) { border: none !important; }
       /* no lock symbol inside the sand imprint (the lock above and the tooltip say it) */
       ${S} .lockic { display: none !important; }
       /* badges are clear water drops: highlight, dark rim, number in the drop */
@@ -272,8 +271,8 @@ export const css = `
       ${S} .appbadge { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0 1.5px, transparent 3px), radial-gradient(circle closest-side at 50% 52%, rgba(255,255,255,.2) 0 55%, rgba(20,40,45,.45) 94%, transparent 100%) !important; color: color-mix(in srgb, var(--c) 75%, #000) !important; box-shadow: 0 2px 3px rgba(0,40,45,.35); }
       ${S} .appbadge :is(b, ha-icon) { color: color-mix(in srgb, var(--c) 75%, #000) !important; filter: none; }
       /* painted rooms, buttons and tabs follow the setting Painted (colour per position, like the activities) */
-      ${S} :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: var(--kfl) ${EDGE}; }
-      ${S}.pp-off :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: none; color: #4d5759; }
+      ${S} :is(.hubtabs button, .etabs button, .favkind button, .profchip) ha-icon { filter: var(--kfl) ${EDGE}; }
+      ${S}.pp-off :is(.hubtabs button, .etabs button, .favkind button, .profchip) ha-icon { filter: none; color: #4d5759; }
       ${S}.pp-off .bbtns .ib ha-icon { filter: none; color: #4d5759; }
       ${S}:not(.pp-off) .hubtabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${S}.pp-a .hubtabs button:nth-child(6n+1) span, ${S}.pp-c .hubtabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
       ${S}:not(.pp-off) .etabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${S}.pp-a .etabs button:nth-child(6n+1) span, ${S}.pp-c .etabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
@@ -328,18 +327,7 @@ export const css = `
       /* pop-ups scroll or clip at their edge: room for the stone shadows */
       ${S} :is(.hmenu, .win) { padding: 12px 14px 26px !important; }
       ${S} .plist { padding: 6px 8px 16px; margin: -6px -8px 0; }
-      /* selected Aktivitäten/Geräte stone keeps its coloured symbol */
-      ${S} .seg .lab.a[data-lab="0"] ha-icon { color: #ff9a2e !important; } ${S} .seg .lab.a[data-lab="1"] ha-icon { color: #2aa8a0 !important; } ${S}.pp-off .seg .lab.a ha-icon { color: #4d5759 !important; }
       ${S} :is(.pitem, .profrow):nth-child(4n+1) { transform: rotate(-.5deg); } ${S} :is(.pitem, .profrow):nth-child(4n+2) { transform: rotate(.5deg) scale(.99); } ${S} :is(.pitem, .profrow):nth-child(4n+3) { transform: rotate(.3deg); } ${S} :is(.pitem, .profrow):nth-child(4n+4) { transform: rotate(-.4deg) scale(.99); }
-      /* Aktivitäten / Geräte: two stones, the active one wet with droplets */
-      ${S} .seg { background: none !important; box-shadow: none !important; padding: 2px 2px 8px; gap: 12px; border-radius: 0; }
-      ${S} .seg .th { display: none; }
-      ${S} .seg .lab { border-radius: var(--pr) !important; min-height: 46px; color: #2b3032; text-shadow: 0 1px 0 rgba(255,255,255,.45);
-        background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4);
-        box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 6px 9px rgba(0,40,45,.5); }
-      ${S} .seg .lab[data-lab="0"] { --pr: 66% 34% 48% 52% / 56% 44% 60% 40%; } ${S} .seg .lab[data-lab="1"] { --pr: 36% 64% 54% 46% / 46% 60% 40% 54%; }
-      ${S} .seg .lab ha-icon { filter: var(--kfl) ${EDGE}; } ${S} .seg .lab[data-lab="0"] ha-icon { color: #ff9a2e; } ${S} .seg .lab[data-lab="1"] ha-icon { color: #2aa8a0; } ${S}.pp-off .seg .lab ha-icon { color: #4d5759; filter: none; }
-      ${S} .seg .lab.a { color: #17403e; background: ${DROPS}, ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4); }
       /* power row of a device: I / O / Toggle as one full-width row of three stones */
       ${S} .rpow .pwrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr); gap: 12px; align-items: center; padding: 6px 12px; }
       ${S} .rpow .pwrow .key.pwtg { min-width: 0; padding: 0 12px; } ${S} .rpow .pwrow:has(> .pwknob) { display: flex; gap: 16px; } ${S} .rpow .pwrow > .pwknob ~ .key.pwtg { min-width: 128px; }

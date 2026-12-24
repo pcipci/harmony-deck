@@ -52,7 +52,7 @@ At the bottom of the list, **Keep** saves and **Discard** drops every change sin
 
 ## 4. Devices
 
-The slider **Activities / Devices** switches to the device view. Tap a device to open its own remote with all its commands in groups (inputs, sound, menus, numbers …). Devices are never locked, not even by the lock.
+The key with the device symbol in the head switches to the device view; there it becomes the key back to the activities. Tap a device to open its own remote with all its commands in groups (inputs, sound, menus, numbers …). Devices are never locked, not even by the lock.
 
 If the device belongs to the running activity, its header says "Active in …". Tap it to go back to the remote of the activity.
 
@@ -89,7 +89,7 @@ In the editor, every step is one row: tap it to open it, the arrows at its right
 
 **While it runs:** the button shows "3/7" and a progress bar, the tile also the step ("3/7 · Pause 3 s"). A tap while something runs does not start anything and only explains. **Hold** the running button to stop it; the sequence ends between two steps, a key that was already sent cannot be taken back. Only one action runs per hub at a time. If a step fails, the button turns red and its tooltip says why.
 
-**Step list:** the small arrow on a sequence (or a tap while it runs; a failed one opens by itself) shows its steps below the buttons: done ✓, current ●, open ○, with **Stop** while it runs. When nothing runs, every step can be sent alone, the sequence continued from there, a failed step repeated or skipped. Below the list are the devices the keys belong to, with their power and input keys; the device name leads to its remote. The favorites of the action appear under it, grouped by device.
+**Step list:** the small arrow on a sequence (a failed one opens by itself) shows its steps below the buttons: done ✓, current ●, open ○, with **Stop** while it runs. When nothing runs, every step can be sent alone, the sequence continued from there, a failed step repeated or skipped. Below the list are the devices the keys belong to, with their power and input keys; the device name leads to its remote. The favorites of the action appear under it, grouped by device.
 
 The integration carries out the steps, so a sequence also finishes when the page is closed. For automations there are the services `harmony_deck.run_action` (hub, action name or id) and `harmony_deck.stop_action`, and per hub the sensor **Sequence** (idle, running, done, stopped, error, with step and progress as attributes). Anyone who is logged in can start a stored action, except while the lock of the hub is on (then every start is refused, also by an automation); testing an unsaved draft is for administrators.
 
@@ -195,7 +195,7 @@ Per hub: Lock, Lock mode, Release duration, Release, Lock active (with the allow
 | Symbol | Meaning |
 |---|---|
 | Room icon glows | A Harmony activity runs in this room |
-| Pulsing dot | Activity is starting |
+| Tile slowly pressed and released | Activity is starting |
 | Small TV at the room icon | Fire TV is on (with play: playing) |
 | Crossed-out TV | Fire TV not reachable |
 | Chain link | A linked entity disagrees with Harmony |
@@ -256,6 +256,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
+
+### 0.42.0
+A key in the head replaces the wide row Activities / Devices. The folded head is one line. A starting activity shows on its tile as a slow press, a running action only on its button; the step list opens with the arrow or after an error. Notes float over the card and close with a tap. The security card has the release directly under the state, rarely used parts are folded.
 
 ### 0.41.1
 The cards no longer show "Configuration error" now and then when the page loads, and they no longer jump when they are drawn again. The arrow on an action opens its steps below the remote while the head is folded. Time fields of the security card keep the focus while you change them.

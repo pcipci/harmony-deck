@@ -149,7 +149,7 @@ export const storeMixin = {
     return keys;
   },
 
-  // --- one calm note above the remote or the settings page (text key of translations/*.json); it goes by itself
+  // --- one calm note floating over the remote or the settings page (text key of translations/*.json); it goes by itself or with a tap
   _notice(key) {
     this._note = key;
     clearTimeout(this._noteT);
@@ -158,7 +158,7 @@ export const storeMixin = {
     this._redraw(true);
   },
 
-  _noticeHtml(t) { return this._note && t[this._note] ? `<div class="hubwarn" role="status"><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : ""; },
+  _noticeHtml(t) { return this._note && t[this._note] ? `<div class="hubwarn float" role="status" data-note><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : ""; },
 
   // --- typing: a redraw replaces the whole markup and would empty the field under the fingers
   _typing() {

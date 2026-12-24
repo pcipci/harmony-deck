@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.41.1";
+  var VERSION = "0.42.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1765,13 +1765,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _actionTiles(h, cur, t) {
       return this._actionsOf(h.id, cur).filter((a) => a.tile).map((a) => this._actionBtn(h, a, t, true));
     },
-    // The integration carries out the steps (also when the page is closed).
+    // The integration carries out the steps (also when the page is closed). The button shows step and progress; the step list opens
+    // with its arrow, or by itself after an error (_panelAction).
     async _runAction(hubId, id, extra = {}) {
       this._buzz();
-      if (this._actionList(hubId).find((a) => a.id === id)?.steps.length > 1) {
-        this._actPanel = { ...this._actPanel || {}, [hubId]: id };
-        this._rerender();
-      }
       try {
         await this._hass.callWS({ type: "harmony_deck/action/run", hub: hubId, action_id: id, ...extra });
       } catch (e) {
@@ -1862,7 +1859,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const aTiles = this._edit ? [] : this._actionTiles(h, cur, t);
       const cols = Number(this._config.columns) || 3;
       const rest = (shown.length + aTiles.length) % cols;
-      const offBtn = this._edit ? "" : `<button class="tile off holdoff" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._config.off_label || t.off)}" data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}<ha-icon icon="mdi:power"></ha-icon></button>`;
+      const offGoing = h.starting === "PowerOff" || Date.now() - (this._offPend?.[h.id] || 0) < 8e3;
+      const offBtn = this._edit ? "" : `<button class="tile off holdoff ${offGoing ? "going" : ""}" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._config.off_label || t.off)}" data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}<ha-icon icon="mdi:power"></ha-icon></button>`;
       const body = this._edit ? this._editHtml(t, h) : cur ? this._panelHtml(h, this._roles(h.id, cur), t, { ...this._mediaExtra(h, t), fire: this._fireActKeys(h, this._roles(h.id, cur), cur, t), small: this._activityFavs(h, this._roles(h.id, cur), t, cur), big: this._directHtml(h, this._roles(h.id, cur).nav, t, true, cur) }) : this._fireOnlyHtml(h, t);
       if (part === "grid") return `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>`;
       if (part === "below") return body;
@@ -2284,21 +2282,46 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
     _cbarSection(h, t, c) {
-      const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, seg, pend, mode, index } = c;
+      const { cur, busy, helpAct, helpBtn, infoBtn, bar, viewBtn, mode, index } = c;
       const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id), anyOpen = infoOpen || listOpen;
-      const f = this._fireInfo(h.id);
-      const name2 = busy ? h.starting : cur || helpAct || f?.name || "";
-      const act = busy ? h.starting : cur || helpAct;
-      const nDev = act ? this._setupOf(h, act).length : 0;
-      const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(nDev === 1 ? t.cbarDevice : t.cbarDevices, [nDev]) : "";
+      const { name: name2, sub, icon } = this._headText(h, t, c);
       const sev = this._cbSev(h, t);
-      const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
       const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${anyOpen}"><ha-icon icon="${anyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
-      const main = `<button class="cmain ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(name2)}" aria-expanded="${anyOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name2))}"></ha-icon><span class="ctx"><b>${esc(name2)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
-      const row2 = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
-      const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
+      const main = `<button class="cmain ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(name2)}" aria-expanded="${anyOpen}">${this._headLabel(name2, sub, icon)}</button>`;
+      const row2 = this._headRow(h, t, helpAct, `${this._stoneOnly || ""}${main}`, `${listOpen ? viewBtn : ""}${arrow}${this._offBtn(h, t)}${helpBtn}${infoBtn}`);
+      const list = listOpen ? `${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
       const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
       return `<section class="cbs"><div class="hdr">${row2}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+    },
+    // What the line of the head says: activity (or the Fire TV) and below it a short state.
+    _headText(h, t, c) {
+      const f = this._fireInfo(h.id);
+      const act = c.busy ? h.starting : c.cur || c.helpAct;
+      const name2 = act || f?.name || "";
+      const nDev = act ? this._setupOf(h, act).length : 0;
+      const sub = c.pend ? t.switchingOff : c.busy ? t.cbarStarting : c.fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(nDev === 1 ? t.cbarDevice : t.cbarDevices, [nDev]) : "";
+      return { name: name2, sub, icon: this._actIcon(h.id, name2) };
+    },
+    _headLabel(name2, sub, icon) {
+      return `<ha-icon icon="${esc(icon)}"></ha-icon><span class="ctx"><b>${esc(name2)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`;
+    },
+    _offBtn(h, t) {
+      return `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
+    },
+    // The one line of the compact bar and of the folded head.
+    _headRow(h, t, helpAct, left, tools, cls = "") {
+      return `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}${this._noticeHtml(t)}<div class="cbar ${cls}">${left}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${tools}${this._fsBtn(t)}</div></div></div>`;
+    },
+    // Folded head: the same line; the arrow, the name and the free area unfold the head. `room`: name of the only room (no room switch then).
+    _foldedRow(h, t, c) {
+      const runs = c.cur || c.busy || c.fireOnly;
+      const more = c.parts.slice(1).map((x) => x.text).join(" · ");
+      const txt = runs ? this._headText(h, t, c) : { name: c.parts[0]?.text || t.allOff, sub: "", icon: "mdi:power-standby" };
+      const sub = [c.room, c.pend || c.busy || !more ? txt.sub : more].filter(Boolean).join(" · ");
+      const tip = esc(t.expandHeader);
+      const main = `<button class="cmain" data-hdr="${esc(h.id)}" title="${tip}" aria-expanded="false">${this._headLabel(txt.name, sub, txt.icon)}</button>`;
+      const arrow = `<button class="ib" data-hdr="${esc(h.id)}" title="${tip}" aria-label="${tip}" aria-expanded="false"><ha-icon icon="mdi:chevron-down"></ha-icon></button>`;
+      return this._headRow(h, t, c.helpAct, `${this._roomTabs || ""}${this._stoneOnly || ""}${main}`, `${arrow}${c.mode === "devices" ? "" : this._offBtn(h, t)}${c.helpBtn}${c.infoBtn}`, "fold");
     },
     _bindCbar(root) {
       root.querySelectorAll("[data-cbtoggle]").forEach((b) => b.addEventListener("click", () => {
@@ -2307,6 +2330,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }));
       root.querySelectorAll(".cbar").forEach((bar) => bar.addEventListener("click", (e) => {
         if (e.target.closest("button, a, input, select, .lockmark")) return;
+        if (bar.classList.contains("fold")) {
+          bar.querySelector("[data-hdr]")?.click();
+          return;
+        }
         const hub = bar.querySelector("[data-cbtoggle]")?.dataset.hub;
         if (!hub) return;
         this._cbToggleAll(hub);
@@ -6180,18 +6207,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .physoffer { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--hr-accent) 14%, transparent); font-size: 0.9em; } .physoffer span { flex: 1; } .physoffer button { border: none; border-radius: 10px; padding: 8px 14px; font: inherit; cursor: pointer; background: var(--hr-key-bg); color: var(--hr-text); } .physoffer button.yes { background: var(--hr-accent); color: var(--hr-on-accent); }
             @container (min-width: 900px) {
         .lay-auto section:has(> .below), .lay-wide section:has(> .below) { display: grid; grid-template-columns: 210px minmax(0, 1fr); column-gap: 22px; row-gap: 0; align-items: start;
-          grid-template-areas: "hdr hdr" "box box" "link link" "seg below" "cap below" "pager below"; grid-template-rows: auto auto auto auto auto 1fr; }
+          grid-template-areas: "hdr hdr" "box box" "link link" "cap below" "pager below"; grid-template-rows: auto auto auto auto 1fr; }
         .lay-auto section:has(> .below) > *, .lay-wide section:has(> .below) > * { min-width: 0; margin-bottom: 12px; }
         .lay-auto section:has(> .below) > .hdr, .lay-wide section:has(> .below) > .hdr { grid-area: hdr; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
         .lay-auto section:has(> .below) > .hdr .hubtabs, .lay-wide section:has(> .below) > .hdr .hubtabs { margin: 0; flex: 0 1 auto; } .lay-auto section:has(> .below) .hubtabs button, .lay-wide section:has(> .below) .hubtabs button { flex: 0 0 auto; }
         .lay-auto section > .helpbox, .lay-wide section > .helpbox, .lay-auto section > .infopanel, .lay-wide section > .infopanel { grid-area: box; }
         .lay-auto section > .linkbar, .lay-wide section > .linkbar { grid-area: link; }
-        .lay-auto section > .seg, .lay-wide section > .seg { grid-area: seg; }
         .lay-auto section > .stripcap, .lay-wide section > .stripcap { grid-area: cap; display: block; font-size: 0.68em; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--hr-muted); margin-bottom: 6px; }
         .lay-auto section > .pager, .lay-wide section > .pager { grid-area: pager; }
         .lay-auto section > .below, .lay-wide section > .below { grid-area: below; margin-bottom: 0; }
         .lay-auto .rooms-lab, .lay-wide .rooms-lab, .lay-auto .hubtabs small, .lay-wide .hubtabs small { display: inline; }
-        .lay-auto section:has(> .below) .seg .lab span, .lay-wide section:has(> .below) .seg .lab span { display: none; }
         .lay-auto section:has(> .below) .grid, .lay-wide section:has(> .below) .grid { grid-template-columns: 1fr !important; }
         .lay-auto section:has(> .below) .grid .tile, .lay-wide section:has(> .below) .grid .tile { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 46px; padding: 8px 12px; text-align: left; grid-column: auto !important; }
         .lay-auto section:has(> .below) .grid .tile.off, .lay-wide section:has(> .below) .grid .tile.off { justify-content: center; }
@@ -6313,7 +6338,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .as-icon .tile.dev.sel { outline: none; background: var(--hr-tile-bg); font-weight: 700; } .as-icon .tile.dev.sel ha-icon { color: var(--hr-accent); filter: drop-shadow(0 0 5px var(--hr-accent)) drop-shadow(0 0 12px color-mix(in srgb, var(--hr-accent) 55%, transparent)); }
       .as-icon .tile.on.ts-text { background: var(--hr-tile-bg); color: var(--hr-accent); box-shadow: none; font-weight: 700; text-shadow: 0 0 6px var(--hr-accent), 0 0 14px color-mix(in srgb, var(--hr-accent) 60%, transparent); }
       .as-fill .tile.on { background: var(--hr-accent); color: var(--hr-on-accent); box-shadow: none; } .as-fill .tile.on ha-icon { color: var(--hr-on-accent); }
-      .tile.going { animation: pulse 1.4s ease-in-out infinite; outline: 2px solid var(--hr-accent); outline-offset: -2px; }
+      /* starting: the tile is pressed slowly and comes up again until the activity runs; skins only set --pr-t (how it moves) and --pr-f (how its light changes) */
+      .tile.going { --pr-t: scale(.94); --pr-f: brightness(.8); position: relative; animation: hdpress 2.2s ease-in-out infinite; outline: 2px solid var(--hr-accent); outline-offset: -2px; } .tile.off.going { outline-color: var(--hr-danger, #e53935); }
+      @keyframes hdpress { 0%, 10%, 100% { transform: none; filter: brightness(1); } 50%, 62% { transform: var(--pr-t); filter: var(--pr-f); } }
+      @media (prefers-reduced-motion: reduce) { .tile.going { animation: none !important; } }
       .tile.off { flex-direction: row; gap: 10px; }
       .tile.off ha-icon { color: var(--hr-danger); --mdc-icon-size: 34px; } .tile.off.fired ha-icon { color: #fff; }
       .edit-tile { position: relative; } .edit-tile.hid { opacity: 0.4; }
@@ -6557,7 +6585,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .addact { gap: 8px; padding: 10px 16px; margin-top: 6px; background: var(--hr-accent); color: var(--hr-on-accent); } .addact ha-icon { color: var(--hr-on-accent); }
       .fdev { margin: 6px 0; } .fdev summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
       .chipbox { max-height: 170px; overflow: auto; display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; } .fchip input { display: none; } .fbr { flex-basis: 100%; height: 0; } .fchip span ha-icon { --mdc-icon-size: 16px; margin-right: 5px; vertical-align: -3px; } .fchip span { display: inline-block; padding: 6px 10px; border-radius: 999px; background: var(--hr-tile-bg); font-size: 0.8em; cursor: pointer; } .fchip input:checked + span { background: var(--hr-accent); color: var(--hr-on-accent); } .fchip.via span { background: transparent; color: var(--hr-muted); box-shadow: inset 0 0 0 1px var(--hr-accent); cursor: default; }
-      .lockmark[data-secnav] { cursor: pointer; } .lockmark { display: inline-flex; align-items: center; gap: 3px; flex: none; margin: 0 8px 0 4px; --mdc-icon-size: 18px; font-size: 0.9em; } .lockmark.on { color: var(--hr-danger); } .slimbar .lockmark { margin: 0 2px; } .slimbar .lockmark small { display: none; }
+      .lockmark[data-secnav] { cursor: pointer; } .lockmark { display: inline-flex; align-items: center; gap: 3px; flex: none; margin: 0 8px 0 4px; --mdc-icon-size: 18px; font-size: 0.9em; } .lockmark.on { color: var(--hr-danger); }
       .block.dkeys .cells { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
       .editbox { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 18px; background: var(--hr-tile-bg); }
       .esec { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--hr-card-bg, var(--card-background-color)); }
@@ -6592,20 +6620,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .infopanel { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; background: var(--hr-tile-bg); font-size: 0.85em; }
       .irow { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--hr-muted) 18%, transparent); }
       .irow:last-child { border-bottom: none; } .irow span { color: var(--hr-muted); } .irow b { font-weight: 500; text-align: right; overflow-wrap: anywhere; }
-      .seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: var(--hr-seg-radius, 14px); background: color-mix(in srgb, var(--hr-tile-bg) 60%, #000 10%);
         border: 1px solid var(--divider-color, rgba(128,128,128,.25)); touch-action: pan-y; user-select: none; cursor: grab; }
-      .seg .th { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: calc(var(--hr-seg-radius, 14px) - 3px); background: var(--hr-accent); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
-      .seg .lab { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 8px; font-size: 0.95em; color: var(--hr-muted); transition: color .2s; pointer-events: none; }
-      .seg .lab.a { color: var(--hr-on-accent); }
-      .seg .lab ha-icon { --mdc-icon-size: 24px; }
-      @container (max-width: 380px) { .seg .lab span { display: none; } }
       ha-card.fv { min-height: calc(100vh - var(--header-height, 56px) - 16px); box-sizing: border-box; }
       .pager { overflow: hidden; border-radius: var(--hr-tile-radius); }
       .pager .track { display: flex; align-items: flex-start; }
       .pager .pane { flex: 0 0 100%; min-width: 0; box-sizing: border-box; padding: 2px; }
       .toprow { display: flex; align-items: center; gap: 8px; min-width: 0; } .toprow > .hubtabs, .toprow > .hub { flex: 1 1 auto; min-width: 0; } .toprow > .hubtabs { margin-bottom: 0; } .toprow > .hubtabs.wide button.sel { flex: 1 1 auto; min-width: 140px; } .toprow > .hubtabs.wide .ico { flex: none; } .toprow > .hubtabs.wide .rn { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .toprow > .bbtns { flex: none; }
-      .toprow .bbtns, .slimrow .bbtns { display: flex; align-items: center; gap: 2px; flex: none; } .bbtns .ib { width: 36px; height: 36px; } .bbtns .ib.subtle { width: 30px; } .bbtns .lockmark { margin: 0 4px; }
-      .slimbar .sw.none { color: var(--hr-muted); text-align: left; } .slimbar .sw:first-child { text-align: left; }
+      .toprow .bbtns { display: flex; align-items: center; gap: 2px; flex: none; } .bbtns .ib { width: 36px; height: 36px; } .bbtns .ib.subtle { width: 30px; } .bbtns .lockmark { margin: 0 4px; }
       .bar { display: flex; align-items: flex-start; gap: 8px; padding: 6px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
       .bar .chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 0; min-width: 0; } .bar .bbtns { display: flex; gap: 6px; flex: none; }
       .bar .chip { box-sizing: border-box; flex: 1 1 190px; min-width: 0; height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 10px; border-radius: 999px; border: 1px solid var(--divider-color, rgba(128,128,128,.35)); background: transparent; color: var(--hr-muted); font-size: 0.85em; }
@@ -6637,10 +6658,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .profdlg input { font: inherit; padding: 8px 10px; border-radius: 10px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); box-sizing: border-box; width: 100%; }
       .profwarn, .proferr { display: flex; gap: 8px; align-items: flex-start; } .profwarn ha-icon, .proferr ha-icon { --mdc-icon-size: 16px; flex: none; margin-top: 1px; color: var(--hr-accent); } .proferr ha-icon { color: var(--hr-danger, #e53935); }
       .irow.prow select { font: inherit; padding: 4px 8px; border-radius: 8px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); max-width: 60%; }
-      .slimbar { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 12px; border-radius: var(--hr-seg-radius, 14px); border: 1px solid var(--divider-color, rgba(128,128,128,.3)); background: transparent; color: var(--hr-text); font: inherit; cursor: pointer; }
-      .slimbar > ha-icon { --mdc-icon-size: 20px; flex: none; color: var(--hr-muted); } .slimbar b { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .slimbar .sw { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hr-accent); font-size: 0.9em; text-align: right; }
-      .slimbar .sw { width: auto; height: auto; align-self: center; line-height: 1.2; } .slimbar b { line-height: 1.2; }
       section.collapsed { gap: 14px; }
       [hidden] { display: none !important; }
       ha-card { overflow: visible; }
@@ -6690,6 +6707,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @container (max-width: 519px) { .hubtabs.wide { display: none; } .hubtabs.stonebox { display: flex; } .bbtns .profchip, .bbtns .cfs { display: none; } }
       @container (min-width: 520px) { .narrowonly { display: none !important; } }
       .toprow > .hubtabs.stonebox { flex: 0 1 auto; margin: 0; } .stonebox button { flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 4px 10px 4px 4px; } .stonebox .ico { flex: none; } .stonebox .stname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      /* folded head: the icon stone, on a wide card the room tabs */
+      .cbar.fold .hubtabs.wide { display: none; } .cbar.fold .hubtabs.stonebox { display: flex; }
+      @container (min-width: 760px) { ha-card:not(.stone) .cbar.fold .hubtabs.wide { display: flex; flex: 0 1 auto; min-width: 0; margin: 0; } ha-card:not(.stone) .cbar.fold .hubtabs.stonebox { display: none; } .cbar.fold .rooms-lab { display: none; } }
+      /* very narrow card: the name of the room keeps readable, its symbol goes */
+      @container (max-width: 310px) { .toprow .stonebox .ico { display: none; } .toprow .stonebox button { padding: 6px 8px; } .toprow { gap: 4px; } .toprow .bbtns { gap: 0; } .toprow .bbtns .ib { width: 30px; } .toprow .bbtns .ib.subtle { width: 24px; }
+        .cmain > ha-icon { display: none; } .cbar .bbtns { gap: 1px; } .cbar .bbtns .ib { width: 27px; } }
       .cbar > .hubtabs.stonebox { flex: none; margin: 0; } .cbar .stonebox button { padding: 2px; }
       .stag { position: absolute; right: -5px; bottom: -4px; padding: 2px 3px; border-radius: 6px; font: 700 9px/1 system-ui, sans-serif; font-style: normal; letter-spacing: 0; background: var(--hr-accent); color: var(--hr-on-accent, #fff); }
       .hubmenu { right: auto; min-width: min(260px, 100%); max-width: 100%; padding: 6px; } .hubmenu .wbody { display: grid; gap: 4px; padding: 0; }
@@ -6715,7 +6738,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .minipad { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; } .minipad.v { flex-direction: column; }
       .minipad .key { min-width: 64px; min-height: 54px; border-radius: var(--hr-rk-radius, 26px); font-weight: 600; } .minipad .key.ok { min-width: 84px; background: var(--hr-key-bg); }
       .hint.nokeys { color: var(--hr-muted); font-size: 0.9em; padding: 8px 4px; }
-      .slimrow { display: flex; align-items: center; gap: 6px; } .slimrow .slimbar { flex: 1; min-width: 0; }
       .ib.offb { color: #e53935; }
       .devhead.emb { margin-top: 4px; }
       .hfoot { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
@@ -6839,6 +6861,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .tile.dev small, .key.svc small, .hubtabs small { font-size: max(11px, 0.68em); }
       @keyframes pulse { 50% { opacity: 0.55; } }
       @media (max-width: 420px) { .tile { min-height: 74px; } .panel { --c1: 56px; --c3: 56px; gap: 6px; } .panel.mid3 { --c3: 66px; } .panel.wide3 { --c3: 78px; } }
+      /* the short note floats over the card, nothing moves; a tap closes it */
+      .hubwarn.float { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 29; margin: 0; cursor: pointer; background: var(--hint-bg, var(--hr-card-bg, var(--card-background-color, #1e2126))); color: var(--hint-fg, var(--hr-text)); border: var(--hint-bd, 1px solid var(--hr-accent)); border-radius: var(--hint-r, 12px); box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+      .notepin { position: sticky; top: calc(var(--header-height, 56px) + 8px); height: 0; z-index: 31; } .notepin .hubwarn.float { top: 6px; }
       .hubwarn { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: var(--hr-tile-radius, 12px); font-size: 13px; background: color-mix(in srgb, var(--hr-accent, #ff9800) 16%, transparent); border: 1px solid color-mix(in srgb, var(--hr-accent, #ff9800) 55%, transparent); color: var(--hr-text, inherit); } .hubwarn ha-icon { --mdc-icon-size: 18px; color: var(--hr-accent, #ff9800); flex: none; }
       .fitbox { display: flex; flex-direction: column; gap: 14px; }
       .fithint { grid-column: 1 / -1; text-align: center; font-size: 12px; line-height: 1.4; color: var(--hr-muted); padding: 0 8px; }
@@ -6873,7 +6898,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   // src/shared/skins/kit.js
   var PRESSED = [".key:active", ".key.lit", ".kk:active", ".pill:active", ".chip:active", ".d:active", ".actbtn:active", ".tile:active", ".tile.lit", ".linkbar button:active", ".pbtn:active"];
   var ACTIVE = [".tile.on", ".actbtn.acton", ".tile.going", ".tile.dev.inuse"];
-  var SEL = [".key.sel", ".mini.sel", ".tile.dev.sel", ".etabs button.sel", ".favkind button.sel", ".hubtabs button.sel .ico", ".seg .lab.a", ".chk:has(input:checked)", ".fchip:has(input:checked)", ".mini.txt.sel", ".pitem.on", ".profrow.act"];
+  var SEL = [".key.sel", ".mini.sel", ".tile.dev.sel", ".etabs button.sel", ".favkind button.sel", ".hubtabs button.sel .ico", ".chk:has(input:checked)", ".fchip:has(input:checked)", ".mini.txt.sel", ".pitem.on", ".profrow.act"];
   var PRIMARY = [".pbtn.pri", ".editdone:not(.warn)", ".profdlg .editrow button:last-child", ".helpall", ".addact"];
   var on = (base, list) => list.map((s) => `${base} ${s}`).join(", ");
   var SURF = [".panel", ".infopanel", ".infoitem", ".helpbox", ".infobox", ".profdlg", ".proflist", ".hmenu", ".hlist", ".editbox", ".esec", ".egroup", ".hubinfo", ".chipbox", ".linkbox", ".entlist", ".win", ".kbar"];
@@ -6889,7 +6914,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S} { --hint-bg: #fffaf0; --hint-fg: #4a3a30; --hint-bd: 0; --hint-r: 14px; --hint-sh: 0 3px 8px rgba(60,80,50,.3); }
       /* ---------- Knetmasse: bubbles you press, dents for surfaces and states ---------- */
       ${S} { --cl-green: #eaf3e4; --cl-coral: #d94a30; --cl-dent: #bcd3b3; --cl-shade: rgba(60,100,50,.28); --hr-fire: #b85f00; }
-      ${on(S, [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill", ".chip", ".d:where(:not(.ok))", ".actbtn", ".tile", ".linkbar button", ".pbtn", ".fchip", ".ib", ".hubtabs button.sel", ".seg .th"])} {
+      ${on(S, [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill", ".chip", ".d:where(:not(.ok))", ".actbtn", ".tile", ".linkbar button", ".pbtn", ".fchip", ".ib", ".hubtabs button.sel"])} {
         border: none !important; background: radial-gradient(circle at 30% 22%, #fff 0 7%, rgba(255,255,255,0) 30%), radial-gradient(circle at 50% 120%, var(--cl-shade), transparent 60%), var(--cl-green) !important;
         box-shadow: inset -3px -6px 10px var(--cl-shade), inset 3px 4px 6px rgba(255,255,255,.95), 0 6px 8px rgba(50,80,40,.35), 0 2px 0 rgba(50,80,40,.25) !important;
         transition: transform .25s cubic-bezier(.3, 1.6, .5, 1), box-shadow .25s, background .25s, color .25s; color: var(--hr-text); }
@@ -6905,7 +6930,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${on(S, ACTIVE)}, ${S} .hubtabs button.sel .ico { color: #fff !important; transform: scale(.98, .95) translateY(2px);
         background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.7) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 120%, rgba(120,20,5,.4), transparent 60%), var(--cl-coral) !important;
         box-shadow: inset -3px -6px 10px rgba(110,20,5,.4), inset 3px 4px 6px rgba(255,200,190,.6), 0 2px 3px rgba(50,80,40,.35), 0 6px 18px rgba(228,87,61,.45) !important; }
-      ${on(S, [".tile.on", ".actbtn.acton", ".tile.going"])} { animation: clayjelly .4s ease-out 1; }
+      ${on(S, [".tile.on", ".actbtn.acton"])} { animation: clayjelly .4s ease-out 1; }
+      ${S} .tile.going { outline: none; --pr-t: scale(1.04, .9) translateY(4px); --pr-f: brightness(.86); }
       ${on(S, [".tile.on ha-icon", ".tile.on span", ".tile.on small", ".actbtn.acton span", ".actbtn.acton ha-icon", ".tile.dev.sel ha-icon", ".tile.dev.sel span", ".tile.dev.sel small", ".key.sel *", ".mini.sel *"])} { color: #fff !important; }
       @keyframes clayjelly { 0% { transform: scale(1, 1); } 25% { transform: scale(1.07, .9); } 55% { transform: scale(.96, 1.06); } 80% { transform: scale(1.02, .98); } 100% { transform: scale(.98, .95) translateY(2px); } }
       /* not available: a deep dent */
@@ -6920,7 +6946,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @keyframes claywob { 0% { transform: scale(1); } 30% { transform: scale(1.06, .93) translateY(2px); } 60% { transform: scale(.95, 1.05) translateY(-2px); } 100% { transform: scale(1); } }
       ${S} .tile.dev.sel { animation: none; }
       /* Activities / Devices switch: the chosen side is written in coral like everything chosen */
-      ${S} .seg .lab.a, ${S} .seg .lab.a * { color: var(--cl-coral) !important; }
       /* security card: chips are clay bubbles, a chosen one is a coral bubble */
       ${S} .fchip { border-radius: 999px !important; padding: 0; }
       ${S} .fchip:has(input:checked) { color: #fff !important; background: radial-gradient(circle at 30% 22%, rgba(255,255,255,.7) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 120%, rgba(120,20,5,.4), transparent 60%), var(--cl-coral) !important; box-shadow: inset -3px -6px 10px rgba(110,20,5,.4), inset 3px 4px 6px rgba(255,200,190,.6), 0 2px 3px rgba(50,80,40,.35), 0 6px 14px rgba(228,87,61,.4) !important; transform: scale(.98, .95) translateY(1px); }
@@ -7066,18 +7091,18 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S2}.gb-alu { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.05) 1px 3px), linear-gradient(180deg, #6a737c, #3b4249 40%, #555e67 60%, #2a3036); --gl-base: rgba(14,20,26,.62); }
       ${S2}.gb-board { background-color: #0b3a2c; background-image: repeating-linear-gradient(0deg, rgba(255,214,120,.09) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(255,214,120,.07) 0 1px, transparent 1px 22px), radial-gradient(circle at 20% 30%, rgba(255,214,120,.1) 0 2px, transparent 3px), linear-gradient(135deg, #0e4a38, #072a20); background-size: auto, auto, 44px 44px, auto; --gl-base: rgba(8,20,18,.68); }
       /* where the lamp sits behind each plate (uneven, stable per position) */
-      ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button, .seg .lab):nth-child(6n+1) { --lx: 22%; --ly: 40%; } ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+2) { --lx: 70%; --ly: 60%; }
+      ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+1) { --lx: 22%; --ly: 40%; } ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+2) { --lx: 70%; --ly: 60%; }
       ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+3) { --lx: 40%; --ly: 30%; } ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+4) { --lx: 78%; --ly: 45%; }
       ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n+5) { --lx: 30%; --ly: 65%; } ${S2} :is(.key, .tile, .actbtn, .kk, .pill, .chip, .d, .hint-row, .etabs button, .favkind button):nth-child(6n) { --lx: 60%; --ly: 35%; }
       /* function colours: green = OK / play / confirm, blue = navigation, red = off / stop, violet = running / selected, amber = hint */
       ${S2} .key[data-cmd*="Ok"], ${S2} .key[data-cmd*="Select"], ${S2} .key[data-cmd*="Play"], ${S2} .key[data-cmd*="Enter"], ${S2} .d.ok, ${S2} .pbtn.pri { --gc: var(--gl-green); --gi: #05261a; }
       ${S2} .key[data-cmd*="Power"], ${S2} .key[data-cmd*="Stop"], ${S2} .key[data-cmd*="Record"], ${S2} .key.pon, ${S2} .key.warn, ${S2} .tile.off, ${S2} .editdone.warn { --gc: var(--gl-red); --gi: #fff; }
-      ${S2} .tile:not(.dev), ${S2} .actbtn, ${S2} .tile.dev.inuse, ${S2} .tile.dev.sel, ${S2} .key.sel, ${S2} .mini.sel, ${S2} .etabs button, ${S2} .favkind button, ${S2} .hubtabs button.sel .ico, ${S2} .seg .lab { --gc: var(--gac, var(--gl-violet)); --gi: #fff; }
+      ${S2} .tile:not(.dev), ${S2} .actbtn, ${S2} .tile.dev.inuse, ${S2} .tile.dev.sel, ${S2} .key.sel, ${S2} .mini.sel, ${S2} .etabs button, ${S2} .favkind button, ${S2} .hubtabs button.sel .ico { --gc: var(--gac, var(--gl-violet)); --gi: #fff; }
       ${S2} .tile.off { --gc: var(--gl-red); }
       ${on(S2, PRIMARY)} { --gc: var(--gl-green); --gi: #05261a; }
       ${S2} .hint-row.r { --gc: var(--gl-red); --gi: #fff; } ${S2} .hint-row.o { --gc: var(--gl-amber); --gi: #2a1700; } ${S2} .hint-row.b { --gc: var(--gl-blue); --gi: #fff; }
       /* the resting plate: dark, half transparent, light edge on top, light grey lettering; after a press the light fades out over a second */
-      ${onNot(S2, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".seg .lab", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ...BTN], ":not(.ghost):not(.svc)")} {
+      ${onNot(S2, [".key", ".kk", ".pill", ".chip", ".d", ".actbtn", ".tile", ".ib", ".hubtabs .ico", ".linkbar", ".hint-row", ".helpbtn", ...BTN], ":not(.ghost):not(.svc)")} {
         border: 1px solid rgba(255,255,255,.2) !important; border-top: 2px solid rgba(255,255,255,.55) !important; border-radius: 2px !important; background: ${SHEEN}, var(--gl-base) !important; color: var(--hr-text);
         box-shadow: 0 4px 8px rgba(0,0,0,.45) !important; transition: box-shadow 1s ease-out, text-shadow 1s ease-out, color 1s ease-out, border-color 1s ease-out; }
       ${S2} .key:not(.ghost):not(.svc), ${S2} .kk, ${S2} .pill, ${S2} .chip, ${S2} .d, ${S2} .actbtn, ${S2} .tile { color: var(--gl-rest); }
@@ -7099,6 +7124,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${lit(SEL, 100, 14, 56, "sel")}
       ${lit(PRESSED, 95, 18, 62, "press")}
       ${lit(PRIMARY, 34, 6, 26, "belong")}
+      ${S2} .tile.going { outline: none; --pr-t: none; --pr-f: brightness(1.7); }   /* starting: glass does not move, its light swells as when pressed */
       /* hint and info lines: the whole plate lights in the colour of the message */
       ${S2} .hint-row { padding: 8px 10px; --k: 36; background: ${SPOT}, ${SHEEN}, var(--gl-base) !important; border-color: color-mix(in srgb, var(--gc) 55%, transparent) !important; }
       ${S2}.gl-a .hint-row { --k: 60; } ${S2}.gl-b .hint-row { --k: 16; } ${S2}.gl-c .hint-row { --k: 38; }
@@ -7128,9 +7154,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S2} .hubtabs ha-icon, ${S2} .ib ha-icon { --mdc-icon-size: 22px; color: #fff; filter: drop-shadow(0 0 4px rgba(255,255,255,.7)); }
       ${S2} .ib { color: #fff; }
       ${S2} .ib.gear[class*="sev-"] ha-icon { color: var(--gc, #fff); }
-      ${S2} .seg { background: none !important; box-shadow: none !important; border: none !important; padding: 0; gap: 8px; }
-      ${S2} .seg .th { display: none; }
-      ${S2} .seg .lab { color: var(--gl-rest); } ${S2} .seg .lab.a { color: #fff; }
       /* Ja/Nein: a plate that lights red or green, no symbol, no sliding */
       ${S2} .sw i { border-radius: 2px; --gc: var(--gl-red); --k: 55; background: ${SPOT}, var(--gl-base); border: 1px solid color-mix(in srgb, var(--gc) 60%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--gc) 30%, transparent); transition: box-shadow .4s ease-out; }
       ${S2} .sw i::after { display: none !important; }
@@ -7215,6 +7238,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* a stored 'fill' active style must not paint the lit tube orange (digit and name would vanish) */
       ${S3} .tile.on, ${S3} .tile.going, ${S3} .tile.dev.sel, ${S3} .tile.dev.inuse { background: linear-gradient(180deg, #1a0d06, #050302) !important; }
       ${S3} .tile.on::before, ${S3} .tile.dev.sel::before, ${S3} .tile.dev.inuse::before { color: #ff9a3a; text-shadow: 0 0 8px #ff7a1a, 0 0 16px rgba(255,110,20,.7); }
+      /* starting: the key goes down slowly, the digit dims and glows */
+      ${S3} .tile.going { outline: none; border-color: #ffb050; --pr-t: translateY(3px) scale(.98); --pr-f: brightness(.6); } ${S3} .tile.going::before { color: #ff9a3a; text-shadow: 0 0 8px #ff7a1a, 0 0 16px rgba(255,110,20,.7); }
       ${S3} .tile.on span, ${S3} .tile.dev.sel span, ${S3} .tile.dev.inuse span { color: #ffd9a0; }
       /* keys: graphite rectangles with a chrome edge and an engraved legend; direct keys (sent straight to the device) have a dim glowing legend, active ones glow bright and sit pressed in */
       ${S3} .key:not(.color), ${S3} .rocker { border: 1px solid #9a9a9a; background: linear-gradient(180deg, #2c2c2e, #161617); color: #d8ccb0; letter-spacing: .04em; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #050505, 0 4px 5px rgba(0,0,0,.6); transition: transform .12s ease, box-shadow .12s ease; }
@@ -7320,6 +7345,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S4} .tile.on, ${S4} .tile.going { background: #ffb000; color: #1a0f00; box-shadow: 0 0 12px rgba(255,176,0,.45); text-shadow: none; }
       ${S4} .tile.on *, ${S4} .tile.going * { color: #1a0f00 !important; text-shadow: none; } ${S4} .tile.on::before { content: "\\25B6"; color: #1a0f00; }
       ${S4} .tile.on span::after { content: "\\2588"; margin-left: 4px; animation: nxcur 1.1s steps(1) infinite; }
+      ${S4} .tile.going { outline: none; --pr-t: none; --pr-f: brightness(.6); }   /* starting: a screen has no depth, the line dims and brightens slowly */
       ${S4} .tile.going span { display: inline-block; overflow: hidden; white-space: nowrap; animation: nxtype .25s steps(14) 1; }
       ${S4} .tile.dev.sel { background: #ffb000; color: #1a0f00; } ${S4} .tile.dev.sel * { color: #1a0f00 !important; text-shadow: none; }
       ${S4} .tile.dev.inuse { box-shadow: inset 0 0 14px rgba(255,176,0,.45); animation: nxglow 4s ease-in-out infinite; }
@@ -7332,12 +7358,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S4} .volslider.h::-moz-range-thumb { width: 6px; height: 24px; border-radius: 0; background: #ffe08a; border: none; }
       ${S4} .sw:has(> input) i { border-radius: 0; background: #0d0700; border: 1px solid #7a5200; box-shadow: none; } ${S4} .sw:has(> input) i::after { border-radius: 0; background: #7a5200; box-shadow: none; }
       ${S4} .sw:has(> input) input:checked + i { border-color: #ffb000; } ${S4} .sw:has(> input) input:checked + i::after { background: #ffb000; box-shadow: 0 0 8px #ffb000; }
-      ${S4} .seg { background: #0d0700; border: 1px solid #7a5200; border-radius: 0; } ${S4} .seg .th { border-radius: 0; background: #ffb000; } ${S4} .seg .lab.a { color: #1a0f00 !important; text-shadow: none; }
       ${S4} .hmenu { background: #120a00; border: 1px solid #ffb000; border-radius: 0; } ${S4} select, ${S4} .profchip { background-color: #120a00; border: 1px solid #7a5200; border-radius: 0; color: #ffb000; }
       ${S4} .hubtabs button.sel { background: #ffb000; color: #1a0f00; text-shadow: none; }
       ${S4} .hubtabs button.sel .ico { background: #1a0f00; box-shadow: 0 0 0 1px #1a0f00; }
       /* amber fills always carry dark ink, icons included (the generic amber icon rule would make them invisible) */
-      ${S4} .favkind button.sel, ${S4} .favkind button.sel *, ${S4} .editdone, ${S4} .editdone *, ${S4} .hint-row button, ${S4} .hint-row button *, ${S4} .helpall, ${S4} .helpall *, ${S4} .pbtn.pri, ${S4} .pbtn.pri *, ${S4} .seg .lab.a, ${S4} .seg .lab.a * { color: #1a0f00 !important; text-shadow: none; filter: none; }
+      ${S4} .favkind button.sel, ${S4} .favkind button.sel *, ${S4} .editdone, ${S4} .editdone *, ${S4} .hint-row button, ${S4} .hint-row button *, ${S4} .helpall, ${S4} .helpall *, ${S4} .pbtn.pri, ${S4} .pbtn.pri * { color: #1a0f00 !important; text-shadow: none; filter: none; }
       ${S4} :is(.fchip input:checked + span, .pchip.sel, .mini.txt.sel, .etabs button.sel, .vseg button.sel) ha-icon { color: #1a0f00 !important; filter: none; }
       ${S4} .editdone, ${S4} .hint-row button, ${S4} .helpall, ${S4} .pbtn.pri { background: #ffb000; border-color: #ffb000; }
       @keyframes nxcur { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
@@ -7383,8 +7408,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var NOISE = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .30 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")`;
   var EDGE = "drop-shadow(0 .5px 1.2px rgba(0,0,0,.42))";
   var NONE = "linear-gradient(transparent, transparent)";
-  var STONE = [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill:where(:not(.ghost))", ".chip:where(:not(.status))", ".d:where(:not(.ghost))", ".actbtn:where(:not(.miss))", ".tile:where(:not(.locked))", ".linkbar button", ".pbtn", ".ib", ".hubtabs button", ".seg .th", ".hint-row button"];
-  var HOLLOW = [".slimbar", ".rocker:not(.none)", ".secstate"];
+  var STONE = [".key:where(:not(.ghost):not(.svc))", ".kk:where(:not(.ghost))", ".pill:where(:not(.ghost))", ".chip:where(:not(.status))", ".d:where(:not(.ghost))", ".actbtn:where(:not(.miss))", ".tile:where(:not(.locked))", ".linkbar button", ".pbtn", ".ib", ".hubtabs button", ".hint-row button"];
+  var HOLLOW = [".cbar", ".rocker:not(.none)", ".secstate"];
   var PBTN = [...BTN.filter((s) => s !== ".nettab"), ".sbtn", ".mini"];
   var GHOST = [".key.ghost", ".tile.locked", ".key:disabled", ".actbtn.miss", ".pill.ghost"];
   var SHAPES = [
@@ -7441,9 +7466,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${on(S5, [...ACTIVE, ...SEL, ".tile.going", ".hubtabs button.sel"])} { --fl: ${DROPS}; color: #17403e !important; text-shadow: 0 0 6px rgba(70,220,205,.35);
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,0,0,.5), 0 0 14px rgba(60,200,190,.4) !important; }
       ${on(S5, [...ACTIVE, ...SEL].map((s) => `${s}:not(.tile) :is(span, small, b, i, ha-icon)`))} { color: #17403e !important; }
-      /* starting an activity: no frame in the accent colour around the stone, the wet stone breathes instead (0.30) */
-      ${S5} .tile.going { outline: none !important; animation: kibreathe 1.6s ease-in-out infinite !important; }
-      @keyframes kibreathe { 0%, 100% { filter: brightness(1) saturate(1); } 50% { filter: brightness(1.14) saturate(1.25); } }
+      /* starting an activity: no frame in the accent colour around the stone, the wet stone sinks slowly and comes up again */
+      ${S5} .tile.going { outline: none !important; --pr-t: translateY(5px) scale(.95); --pr-f: brightness(.78) saturate(1.15); }
       /* selections that are not drawn as full stones (mode, tabs, profile rows, small buttons): the droplets sit on a layer above (0.30) */
       ${S5} :is(.favkind button.sel, .etabs button.sel, .mini.sel, .mini.txt.sel, .pitem.on, .profrow.act, .chk:has(input:checked)) { position: relative; }
       ${S5} :is(.favkind button.sel, .etabs button.sel, .mini.sel, .mini.txt.sel, .pitem.on, .profrow.act, .chk:has(input:checked))::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: ${DROPS}; }
@@ -7466,8 +7490,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${on(S5, HOLLOW)} { border: none !important; border-radius: 36px 40px 34px 38px / 38px 34px 40px 36px !important; color: var(--sandtx); text-shadow: 0 1px 0 rgba(255,255,255,.5);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
+      ${S5} .cbar { padding: 6px 10px !important; } ${S5} .cbar .hubtabs.stonebox button { padding: 2px 4px; min-width: 44px; } @container (max-width: 380px) { ${S5} .cbar { padding: 6px 4px !important; } } ${S5} .cmain, ${S5} .cmain .ctx :is(b, small) { color: var(--sandtx) !important; background: none !important; } ${S5} .cmain ha-icon { color: #17706d !important; }
       ${S5} .secstate :is(b, span) { color: var(--sandtx); } ${S5} .secstate.s-on ha-icon { color: #b8362b; } ${S5} .secstate.s-free ha-icon, ${S5} .secstate.s-idle ha-icon { color: #17706d; }
-      ${S5} .slimbar > ha-icon, ${S5} .slimbar .sw { color: #17706d !important; }
       /* status lines under the room bar (0.30): one sand hollow with flat rows; only keys (pause, power) are stones */
       ${S5} .bar { border: none !important; border-radius: 28px 32px 26px 30px / 30px 26px 32px 28px !important; padding: 4px 12px !important; color: var(--sandtx);
         background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 5px 8px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
@@ -7532,7 +7556,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S5} :is(.pbadge, .gbadge) { border-radius: 50%; }
       ${S5} .sdot.lit { box-shadow: 0 0 6px var(--hr-accent); }
       /* painted symbols: function colours; cream for everything without a function */
-      ${on(S5, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon", ".seg .th ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) ${EDGE}; }
+      ${on(S5, [".key ha-icon", ".kk ha-icon", ".pill ha-icon", ".d ha-icon", ".chip ha-icon", ".actbtn ha-icon", ".linkbar button ha-icon"])} { color: ${CREAM} !important; filter: var(--kf) ${EDGE}; }
       ${S5} .d.ok { font-weight: 800; }
       ${S5} .d.ok, ${S5} .d.ok span { color: ${CREAM} !important; text-shadow: 0 0 .6px rgba(0,0,0,.7), 0 1px 1px rgba(0,0,0,.35); }
       ${S5} .key[data-cmd*="Power"] ha-icon, ${S5} .key[data-cmd*="Stop"] ha-icon, ${S5} .key[data-cmd*="Record"] ha-icon, ${S5} .key[data-cmd*="Mute"] ha-icon, ${S5} .key.pon ha-icon, ${S5} .key.warn ha-icon, ${S5} .tile.off ha-icon { color: ${RED} !important; }
@@ -7615,7 +7639,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S5}.pp-a :is(.etitle, .esub), ${S5}.pp-c :is(.etitle, .esub) { color: ${CREAM}; filter: var(--kfs); }
       ${S5}.pp-b :is(.etitle, .esub) { background: linear-gradient(90deg, #ff8a7a, #ffc46b 25%, #f3e27a 45%, #7be0a8 65%, #78b8ff 85%, #c9a3ff); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: var(--kfs); }
       ${S5}.pp-off :is(.etitle, .esub) { color: #fff; text-shadow: 0 1px 2px rgba(0,60,70,.5); }
-      ${S5} :is(.bar, .seg, .chips) { border: none !important; }
+      ${S5} :is(.bar, .chips) { border: none !important; }
       /* no lock symbol inside the sand imprint (the lock above and the tooltip say it) */
       ${S5} .lockic { display: none !important; }
       /* badges are clear water drops: highlight, dark rim, number in the drop */
@@ -7623,8 +7647,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S5} .appbadge { background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0 1.5px, transparent 3px), radial-gradient(circle closest-side at 50% 52%, rgba(255,255,255,.2) 0 55%, rgba(20,40,45,.45) 94%, transparent 100%) !important; color: color-mix(in srgb, var(--c) 75%, #000) !important; box-shadow: 0 2px 3px rgba(0,40,45,.35); }
       ${S5} .appbadge :is(b, ha-icon) { color: color-mix(in srgb, var(--c) 75%, #000) !important; filter: none; }
       /* painted rooms, buttons and tabs follow the setting Painted (colour per position, like the activities) */
-      ${S5} :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: var(--kfl) ${EDGE}; }
-      ${S5}.pp-off :is(.hubtabs button, .etabs button, .favkind button, .profchip, .seg .lab) ha-icon { filter: none; color: #4d5759; }
+      ${S5} :is(.hubtabs button, .etabs button, .favkind button, .profchip) ha-icon { filter: var(--kfl) ${EDGE}; }
+      ${S5}.pp-off :is(.hubtabs button, .etabs button, .favkind button, .profchip) ha-icon { filter: none; color: #4d5759; }
       ${S5}.pp-off .bbtns .ib ha-icon { filter: none; color: #4d5759; }
       ${S5}:not(.pp-off) .hubtabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${S5}.pp-a .hubtabs button:nth-child(6n+1) span, ${S5}.pp-c .hubtabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
       ${S5}:not(.pp-off) .etabs button:nth-child(6n+1) ha-icon { color: #ff7a6b; } ${S5}.pp-a .etabs button:nth-child(6n+1) span, ${S5}.pp-c .etabs button:nth-child(6n+1) span { color: #9c2419; filter: var(--kfs); }
@@ -7679,18 +7703,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* pop-ups scroll or clip at their edge: room for the stone shadows */
       ${S5} :is(.hmenu, .win) { padding: 12px 14px 26px !important; }
       ${S5} .plist { padding: 6px 8px 16px; margin: -6px -8px 0; }
-      /* selected Aktivitäten/Geräte stone keeps its coloured symbol */
-      ${S5} .seg .lab.a[data-lab="0"] ha-icon { color: #ff9a2e !important; } ${S5} .seg .lab.a[data-lab="1"] ha-icon { color: #2aa8a0 !important; } ${S5}.pp-off .seg .lab.a ha-icon { color: #4d5759 !important; }
       ${S5} :is(.pitem, .profrow):nth-child(4n+1) { transform: rotate(-.5deg); } ${S5} :is(.pitem, .profrow):nth-child(4n+2) { transform: rotate(.5deg) scale(.99); } ${S5} :is(.pitem, .profrow):nth-child(4n+3) { transform: rotate(.3deg); } ${S5} :is(.pitem, .profrow):nth-child(4n+4) { transform: rotate(-.4deg) scale(.99); }
-      /* Aktivitäten / Geräte: two stones, the active one wet with droplets */
-      ${S5} .seg { background: none !important; box-shadow: none !important; padding: 2px 2px 8px; gap: 12px; border-radius: 0; }
-      ${S5} .seg .th { display: none; }
-      ${S5} .seg .lab { border-radius: var(--pr) !important; min-height: 46px; color: #2b3032; text-shadow: 0 1px 0 rgba(255,255,255,.45);
-        background: ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.55), transparent 44%), radial-gradient(ellipse at 78% 96%, rgba(0,0,0,.28), transparent 60%), linear-gradient(150deg, #cbcfd0, #9ba2a4);
-        box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 6px 9px rgba(0,40,45,.5); }
-      ${S5} .seg .lab[data-lab="0"] { --pr: 66% 34% 48% 52% / 56% 44% 60% 40%; } ${S5} .seg .lab[data-lab="1"] { --pr: 36% 64% 54% 46% / 46% 60% 40% 54%; }
-      ${S5} .seg .lab ha-icon { filter: var(--kfl) ${EDGE}; } ${S5} .seg .lab[data-lab="0"] ha-icon { color: #ff9a2e; } ${S5} .seg .lab[data-lab="1"] ha-icon { color: #2aa8a0; } ${S5}.pp-off .seg .lab ha-icon { color: #4d5759; filter: none; }
-      ${S5} .seg .lab.a { color: #17403e; background: ${DROPS}, ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4); }
       /* power row of a device: I / O / Toggle as one full-width row of three stones */
       ${S5} .rpow .pwrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr); gap: 12px; align-items: center; padding: 6px 12px; }
       ${S5} .rpow .pwrow .key.pwtg { min-width: 0; padding: 0 12px; } ${S5} .rpow .pwrow:has(> .pwknob) { display: flex; gap: 16px; } ${S5} .rpow .pwrow > .pwknob ~ .key.pwtg { min-width: 128px; }
@@ -7737,6 +7750,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S6} .tile:not(.locked):not(.edit-tile)::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; opacity: .55;
         background: repeating-linear-gradient(0deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px), repeating-linear-gradient(90deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px); }
       ${S6} .tile ha-icon { color: inherit; }
+      /* starting: the lamp key goes down slowly and its light comes and goes */
+      ${S6} .tile.going { --pr-t: translateY(4px) scale(.98); --pr-f: brightness(.72); color: #ffd9a0; outline: none; border-color: #ffb84a; background: radial-gradient(ellipse at 50% 16%, rgba(255,255,255,.38) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 58%, #c86a14 0, #8a420c 50%, #3a1a06 100%); }
       ${S6} .tile.on, ${S6} .tile.dev.sel, ${S6} .actbtn.acton { position: relative; color: #3a1802; border: 3px solid #d9d2bc; text-shadow: 0 1px 0 rgba(255,220,150,.7); outline: none;
         background: radial-gradient(ellipse at 50% 18%, rgba(255,255,255,.75) 0 7%, rgba(255,255,255,0) 30%), radial-gradient(ellipse at 50% 120%, rgba(255,240,170,.9), rgba(255,240,170,0) 55%), radial-gradient(circle at 50% 55%, #ffb347 0, #ff8a12 45%, #a8480a 85%, #5a2403 100%);
         box-shadow: 0 0 22px 4px rgba(255,150,30,.65), inset 0 0 14px rgba(255,200,90,.7), inset 0 -6px 12px rgba(120,40,0,.55); }
@@ -7796,11 +7811,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S6} .ib.gear.sev-r { background: radial-gradient(circle at 40% 35%, #ffd0b0, #ff5a2a 50%, #7a1a05); box-shadow: 0 0 14px 4px rgba(255,80,30,.8); } ${S6} .ib.gear.sev-o, ${S6} .ib.gear.sev-b { background: radial-gradient(circle at 40% 35%, #fff3c4, #ffb347 50%, #a8480a); box-shadow: 0 0 14px 4px rgba(255,150,30,.8); }
       ${S6} .ib.gear[class*="sev-"] ha-icon { color: #2a170a !important; } ${S6} .gbadge { background: #2a170a !important; color: #ffcf70 !important; border: 1px solid #c8a24a; }
       ${S6} .hmenu { background: #2a170a; border: 3px solid #c8a24a; border-radius: 16px; } ${S6} .whead { border-color: #6b4a1a; } ${S6} .wtitle { color: #ffcf70; font-family: Georgia, serif; letter-spacing: .06em; text-transform: uppercase; font-size: .8em; } ${S6} .win .helpbox, ${S6} .win .hrow { color: #e2c58a; } ${S6} .hint-row { color: #e2c58a; } ${S6} .hint-row button, ${S6} .mentry { background: linear-gradient(180deg, #efe3c4, #c9b78d); color: #2a170a; border: 2px solid #c8a24a; } ${S6} .mentry ha-icon { color: #2a170a; }
-      /* the Activities / Devices switch: a bakelite rocker plate sliding over */
-      ${S6} .seg { background: linear-gradient(#120804, #2b150a); border: 3px solid #b9b19a; border-radius: 16px; box-shadow: inset 0 3px 8px #000, 0 2px 0 #5a3a1a; padding: 5px; }
-      ${S6} .seg .th { border: 1px solid #6b5420; border-radius: 11px; box-shadow: 0 4px 0 #6b5420, 0 6px 8px rgba(0,0,0,.6), inset 0 1px 0 #fff;
-        background: repeating-linear-gradient(90deg, transparent 0 6px, rgba(90,60,10,.25) 6px 7px), linear-gradient(180deg, #fff7df, #e0cf9f 55%, #b79e5e); }
-      ${S6} .seg .lab { color: #c8a24a; text-shadow: 0 1px 0 #000; letter-spacing: .08em; } ${S6} .seg .lab.a { color: #3a1802; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
       /* volume slider: a wedge from small to big with a brass knob */
       ${S6} .volslider.h { -webkit-appearance: none; appearance: none; height: 34px; min-height: 34px; background: transparent; }
       ${S6} .volslider.h::-webkit-slider-runnable-track { height: 22px; clip-path: polygon(0 88%, 100% 0, 100% 100%, 0 100%); box-shadow: inset 0 2px 4px #000;
@@ -7926,7 +7936,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S7} { --hr-fire: #3dff6b; --hr-danger: #3dff6b; }
       ${S7} * { text-shadow: -1px 0 rgba(255,60,60,.4), 1px 0 rgba(60,140,255,.4), 0 0 6px rgba(61,255,107,.5); letter-spacing: .02em; }
       ${S7} ha-icon { filter: drop-shadow(0 0 4px rgba(61,255,107,.7)); }
-      ${S7} .key, ${S7} .tile, ${S7} .rocker, ${S7} .seg, ${S7} button, ${S7} .hlink.hsel { border: 1px solid #1fa63f; background-image: none;
+      ${S7} .key, ${S7} .tile, ${S7} .rocker, ${S7} button, ${S7} .hlink.hsel { border: 1px solid #1fa63f; background-image: none;
         box-shadow: 0 0 8px rgba(61,255,107,.25), inset 0 0 8px rgba(61,255,107,.10); }
       ${S7} .key { border-radius: 0; }
       ${S7} .key.color { box-shadow: 0 0 10px currentColor; }
@@ -7940,6 +7950,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S7} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; min-height: 44px; }
       ${S7} .tile:not(.dev)::before { content: ">"; color: #1fa63f; margin-right: 2px; }
       ${S7} .tile.on, ${S7} .tile.dev.sel, ${S7} .actbtn.acton, ${S7} .key.sel, ${S7} .mini.sel { background: #3dff6b; color: #021a05; text-shadow: none; box-shadow: 0 0 14px rgba(61,255,107,.55); outline: none; }
+      ${S7} .tile.going { outline: none; border-color: #3dff6b; background: #0b4a1b; --pr-t: none; --pr-f: brightness(1.7); }   /* starting: a screen has no depth, the line brightens slowly */
       ${S7} .tile.on:not(.dev)::before { content: "\\25B6"; color: #021a05; }
       ${S7} .tile.on ha-icon, ${S7} .tile.on span, ${S7} .tile.on small, ${S7} .tile.dev.sel ha-icon, ${S7} .tile.dev.sel span, ${S7} .tile.dev.sel small, ${S7} .actbtn.acton *, ${S7} .key.sel *, ${S7} .mini.sel * { color: #021a05 !important; filter: none; text-shadow: none; }
       /* switches: a lit slider on black: left = off (dim), right = on (glowing green) */
@@ -7963,9 +7974,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S7} .appbadge { --c: transparent !important; --fg: #3dff6b !important; box-shadow: inset 0 0 0 1px #3dff6b; }
       ${S7} .key.muted { background: #3dff6b !important; color: #021a05; box-shadow: 0 0 14px rgba(61,255,107,.55); } ${S7} .key.muted ha-icon { color: #021a05 !important; filter: none; }
       /* the Activities / Devices switch: the block jumps over */
-      ${S7} .seg { background: #021a05; border: 1px solid #3dff6b; border-radius: 0; padding: 3px; box-shadow: none; }
-      ${S7} .seg .th { border-radius: 0; background: #3dff6b; box-shadow: 0 0 12px rgba(61,255,107,.6); }
-      ${S7} .seg .lab { border-radius: 0; color: #3dff6b; } ${S7} .seg .lab.a { color: #021a05; font-weight: 700; } ${S7} .seg .lab.a * { text-shadow: none; }
       /* volume slider: a bar of green blocks (like a loading bar) */
       ${S7} .volslider.h { -webkit-appearance: none; appearance: none; height: 28px; min-height: 28px; border: 1px solid #3dff6b; background: repeating-linear-gradient(90deg, #3dff6b 0 8px, transparent 8px 11px) 3px 3px / calc((100% - 6px) * var(--v, 0) / 100) calc(100% - 6px) no-repeat, #021a05; box-shadow: 0 0 8px rgba(61,255,107,.4); }
       ${S7} .volslider.h::-webkit-slider-runnable-track { height: 28px; background: transparent; } ${S7} .volslider.h::-moz-range-track { height: 28px; background: transparent; }
@@ -8050,7 +8058,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         background-color: #0a0724; background-image: radial-gradient(ellipse 70% 45% at 20% 22%, rgba(255,40,20,.85), rgba(255,210,20,.75) 30%, rgba(25,210,110,.6) 55%, rgba(25,90,255,.45) 78%, transparent 100%), radial-gradient(ellipse 60% 40% at 85% 62%, rgba(255,150,20,.7), rgba(40,220,120,.55) 50%, rgba(30,70,230,.45) 80%, transparent 100%), radial-gradient(ellipse 60% 30% at 30% 92%, rgba(255,60,40,.55), rgba(255,200,30,.4) 45%, transparent 100%); --hr-fire: #ff3a2a; --hr-danger: #ff3a2a; }
       ${S8} .segtxt { max-width: 100%; height: auto; vertical-align: middle; filter: drop-shadow(0 0 4px currentColor); }
       ${S8} .esub, ${S8} .etitle, ${S8} .sub, ${S8} .blabel, ${S8} .dname, ${S8} .rooms-lab { color: #ff3a2a; text-transform: uppercase; }
-      ${S8} .tile, ${S8} .key, ${S8} .rocker, ${S8} .seg, ${S8} button, ${S8} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
+      ${S8} .tile, ${S8} .key, ${S8} .rocker, ${S8} button, ${S8} .hlink.hsel { background-image: none; border: 1px solid #2f8f9a; box-shadow: none; }
       ${S8} .tile { background: linear-gradient(135deg, rgba(13,10,58,.82), rgba(10,7,36,.86)); color: #6fd0c0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); position: relative; }
       ${S8} .tile ha-icon, ${S8} .tile.dev ha-icon { color: #6fd0c0 !important; }
       ${S8} .tile:not(.off) ha-icon { display: none; }
@@ -8090,6 +8098,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S8} .key, ${S8} .mini, ${S8} .tile { position: relative; isolation: isolate; }
       ${S8} .key::after, ${S8} .mini::after, ${S8} .tile::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: ${BLP}; opacity: 0; transform: scale(.55); filter: hue-rotate(95deg); transition: opacity 1.8s ease-out, transform 1.8s ease-out, filter 1.8s ease-out; }
       ${S8} .key.lit::after, ${S8} .key:active::after, ${S8} .mini.lit::after, ${S8} .mini:active::after, ${S8} .tile.lit::after, ${S8} .tile:active::after { opacity: 1; transform: scale(1); filter: none; transition: opacity .05s, transform .15s, filter .05s; }
+      /* the line of the head: dark ground, or its texts would sink in the heat picture */
+      ${S8} .cbar { background: rgba(10,7,36,.86); } ${S8} .cmain .ctx small { color: #ffb08a !important; }
+      /* starting: the heat of the press spreads slowly and cools down again */
+      ${S8} .tile.going { outline: none; background: ${BASE}; border-color: #ff9a2a; --pr-t: none; --pr-f: brightness(1.05); } ${S8} .tile.going::after { opacity: 1; transform: none; filter: none; transition: none; animation: hdpress-heat 2.2s ease-in-out infinite; }
+      @keyframes hdpress-heat { 0%, 10%, 100% { opacity: 0; filter: hue-rotate(95deg); } 50%, 62% { opacity: 1; filter: hue-rotate(0deg); } }
       ${S8} .key.lit, ${S8} .key:active, ${S8} .mini.lit, ${S8} .mini:active, ${S8} .tile.lit, ${S8} .tile:active { border-color: #ff9a2a; }
       ${S8} .key *, ${S8} .mini *, ${S8} .tile * { transition: color 1.8s ease-out; }
       ${S8} .key.lit *, ${S8} .key:active *, ${S8} .mini.lit *, ${S8} .mini:active *, ${S8} .tile.lit *, ${S8} .tile:active * { color: #fff !important; text-shadow: 0 0 3px #2a0600, 0 0 7px #2a0600; transition: color .05s; }
@@ -8099,8 +8112,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S8} .tile.holdoff.holding::before { animation: thlock .7s steps(1) forwards; }
       ${S8} .tile.holdoff.holding { animation: none; } ${S8} .holdoff .hring { display: none; }
       ${S8} .holdoff.fired { background: radial-gradient(circle, #fff, #ffd24a 60%, #ff7a1c) !important; color: #2a0600; transition: background .3s; } ${S8} .holdoff.fired * { color: #2a0600 !important; }
-      ${S8} .seg { background: #0a0724; border: 1px solid #5b3fd0; border-radius: 0; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
-      ${S8} .seg .th { border-radius: 0; background: linear-gradient(90deg, #ffe85a, #ff4a12); box-shadow: 0 0 10px #ff7a1c; } ${S8} .seg .lab { color: #6fd0c0; } ${S8} .seg .lab.a { color: #2a0600; }
       ${S8} .volslider.h { -webkit-appearance: none; appearance: none; height: 22px; border: 1px solid #5b3fd0; border-radius: 0; background: linear-gradient(90deg, #1a1a8a, #1f7ab0, #1fb07a, #9ad21c, #ffe85a, #ff7a1c, #ff2a1a); }
       ${S8} .volslider.h::-webkit-slider-runnable-track { height: 22px; background: transparent; } ${S8} .volslider.h::-moz-range-track { height: 22px; background: transparent; }
       ${S8} .volslider.h::-webkit-slider-thumb { -webkit-appearance: none; width: 4px; height: 28px; border-radius: 0; background: #fff; box-shadow: 0 0 8px #fff; border: none; margin-top: -3px; }
@@ -8255,9 +8266,10 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._visHubs = vis;
       const wide = vis.length > 1 ? `<div class="hubtabs wide"><span class="rooms-lab">${t.rooms}</span>${vis.map((h) => `<button class="${h.id === this._hubSel ? "sel" : ""} ${h.current && h.current !== "PowerOff" ? "live" : ""} ${hiddenHubs.has(h.id) ? "off" : ""}" data-hubtab="${esc(h.id)}"><span class="ico"><ha-icon icon="${esc(hubIcon({ icon: h.areaIcon }, h.name))}"></ha-icon>${this._fireDot(h.id, t)}</span><span class="rn">${this._roomName(h.name)}</span>${h.current && h.current !== "PowerOff" ? `<small>${esc(h.current)}</small>` : ""}</button>`).join("")}</div>` : "";
       const tabs = wide ? wide + this._hubStoneHtml(t, true) : "";
+      this._roomTabs = wide;
       this._stoneOnly = wide ? this._hubStoneHtml(t, false) : "";
       this._tabsShown = !!tabs;
-      const warn = this._noticeHtml(t) + this._hubDownHtml(t);
+      const warn = (this._edit || !sel ? `<div class="notepin">${this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
       const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
       drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
@@ -8305,7 +8317,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       let parts = [];
       try {
         if (sec && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-          parts = [...sec.querySelectorAll(":scope > .hdr > *, :scope > .seg, :scope > .stripcap, :scope > .pager, :scope > .linkbar, :scope > .infopanel, :scope > .helpbox, :scope > .grid")];
+          parts = [...sec.querySelectorAll(":scope > .hdr > *, :scope > .stripcap, :scope > .pager, :scope > .linkbar, :scope > .infopanel, :scope > .helpbox, :scope > .grid")];
         }
       } catch (e) {
         parts = [];
@@ -8364,9 +8376,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const compact = !!this._config.compact;
       const hasDevices = !compact && Object.keys(this._devicesOf(h.id)).length > 0;
       const p = mode === "devices" ? 1 : 0;
-      const seg = hasDevices && !this._edit ? `<div class="seg" data-seg><i class="th" style="transform: translateX(${p * 100}%)"></i>
-        <div class="lab ${p ? "" : "a"}" data-lab="0"><ha-icon icon="mdi:remote"></ha-icon><span>${t.activities}</span></div>
-        <div class="lab ${p ? "a" : ""}" data-lab="1"><ha-icon icon="mdi:devices"></ha-icon><span>${t.devicesTab}</span></div></div>` : "";
+      const viewBtn = hasDevices && !this._edit ? this._viewBtn(mode, t) : "";
       const pend = !!this._offPend?.[h.id] && Date.now() - this._offPend[h.id] < 8e3;
       const fi = this._fireInfo(h.id);
       const fireOnly = !cur && !!fi && (fi.mode === "on" || fi.mode === "playing");
@@ -8376,16 +8386,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const openNow = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;
       const collapseBtn = !this._edit && !compact ? `<button class="ib subtle" data-hdrcollapse="${esc(h.id)}" title="${esc(openNow ? t.collapseNow : t.collapseOff)}" ${openNow ? "" : "disabled"}><ha-icon icon="mdi:chevron-up"></ha-icon></button>` : "";
       const nameTxt = this._config.title ?? h.name;
-      const parts = this._statusParts(h, t, cur, busy, pend);
-      const collapsedNow = !this._edit && !compact && !!openNow && !!this._hdrCollapsed?.[h.id];
-      const toggleBtn = this._edit || compact ? "" : collapsedNow ? `<button class="ib subtle" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><ha-icon icon="mdi:chevron-down"></ha-icon></button>` : collapseBtn;
-      const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${helpBtn}${infoBtn}${toggleBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
-      const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
+      const parts = this._statusParts(h, t, cur, busy);
+      const tools = `<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${viewBtn}${helpBtn}${infoBtn}${collapseBtn}${this._edit ? "" : this._fsBtn(t)}</div>`;
+      const top = `<div class="toprow">${this._winHtml(h, t, helpAct)}${this._edit ? "" : this._noticeHtml(t)}${tabs || (nameTxt ? `<div class="hub">${esc(nameTxt)}</div>` : '<span class="hub"></span>')}${tools}</div>`;
       const chips = parts.map((x) => x.html).filter(Boolean).join("");
       const bar = chips ? `<div class="bar"><div class="chips">${chips}</div></div>` : "";
       const boxes = "";
       if (!this._edit && !compact && this._compactOn() && (cur || busy || fireOnly)) {
-        return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, tabs, seg, pend, mode, index });
+        return this._cbarSection(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, viewBtn, pend, mode, index });
       }
       let body;
       if (this._edit || !hasDevices) {
@@ -8398,24 +8406,20 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }
       if (this._edit) return `<section class="editview">${this._editMode === "settings" ? "" : `<div class="hdr">${tabs}</div>`}${this._editBody(h, t, body)}</section>`;
       const cap = hasDevices && !this._edit ? `<div class="stripcap">${mode === "devices" ? t.devicesTab : t.activities}</div>` : "";
-      const open = mode === "devices" ? this._device?.[h.id] : cur || fireOnly;
-      if (!this._edit && !compact && open && this._hdrCollapsed?.[h.id]) {
-        const what = pend ? t.switchingOff : parts.length ? parts.map((x) => x.text).join(" · ") : t.allOff;
+      if (!this._edit && !compact && openNow && this._hdrCollapsed?.[h.id]) {
         const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
-        const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
-        const slim = `<button class="slimbar" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><span class="sw ${pend || parts.length ? "" : "none"}">${esc(what)}</span></button>`;
-        const hdr = `${top}<div class="slimrow">${slim}${mode === "devices" ? "" : offB}</div>`;
+        const hdr = this._foldedRow(h, t, { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, pend, mode, parts, room: tabs ? "" : nameTxt });
         return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div>${this._seqPanel(h, t)}</section>`;
       }
-      return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;
+      return `<section><div class="hdr">${top}${bar}</div>${boxes}${cap}${body}</section>`;
     },
     // What runs in a room: short texts (collapsed head, "all off") and, where they add something, chips (html).
-    // The Harmony activity has a chip only while it starts or is switched off (the head already shows its name); linked network devices have texts only.
-    _statusParts(h, t, cur, busy, pend = false) {
+    // A start or switching off shows on its tile (slow press); the chip is only for a starting activity whose tile is hidden. Linked network devices have texts only.
+    _statusParts(h, t, cur, busy) {
       const out = [];
       if (busy || cur) {
         const st = busy ? fmtText(t.harmonyStarting, [h.starting]) : cur;
-        const chipText = busy ? st : pend ? t.switchingOff : "";
+        const chipText = busy && h.starting !== "PowerOff" && this._hidden(h.id).has(h.starting) ? st : "";
         const html = chipText ? `<span class="status chip active ${busy ? "busy" : ""}" title="${esc(busy ? t.starting(h.starting) : t.running(cur))}"><ha-icon icon="mdi:remote"></ha-icon><span class="ct">${esc(t.harmonyLabel)}: ${esc(chipText)}</span></span>` : "";
         out.push({ text: st, html });
       }
@@ -8433,7 +8437,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // Events of the frame: room tabs, slider, collapsing.
     _bindFrame(root) {
-      this._bindSlider();
+      this._bindView();
+      this._syncPress(root);
+      root.querySelectorAll("[data-note]").forEach((b) => b.addEventListener("click", () => {
+        clearTimeout(this._noteT);
+        this._note = null;
+        this._redraw(true);
+      }));
       root.querySelectorAll("[data-hdrcollapse]").forEach((b) => b.addEventListener("click", () => {
         const hub = b.dataset.hdrcollapse;
         this._animSection(hub, "collapse", () => {
@@ -8449,78 +8459,52 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._rerender();
       }));
     },
-    // Slider between "Aktivitäten" and "Geräte": the thumb and the list area follow the finger.
-    _bindSlider() {
+    // Key in the head for the other view (activities / devices). It shows where it leads to.
+    _viewBtn(mode, t) {
+      const to = mode === "devices" ? "activities" : "devices";
+      const tip = to === "devices" ? t.devicesTab : t.activities;
+      return `<button class="ib vsw" data-view="${to}" title="${esc(tip)}" aria-label="${esc(tip)}"><ha-icon icon="${to === "devices" ? "mdi:devices" : "mdi:remote"}"></ha-icon></button>`;
+    },
+    // The two lists lie side by side in the pager; the key above slides to the other one.
+    _bindView() {
       const root = this.shadowRoot;
-      const seg = root.querySelector("[data-seg]");
-      const pager = root.querySelector("[data-pager]");
-      if (!seg) return;
-      const th = seg.querySelector(".th"), track = pager?.querySelector(".track");
+      const pager = root.querySelector("[data-pager]"), track = pager?.querySelector(".track");
       const panes = pager ? [...pager.querySelectorAll(".pane")] : [];
-      let p = Number(pager?.dataset.p || (this._mode() === "devices" ? 1 : 0));
-      const heights = () => panes.map((e) => e.offsetHeight);
-      const apply = (v, animate) => {
-        p = Math.max(0, Math.min(1, v));
-        const tr = animate ? "transform .22s ease, height .22s ease" : "none";
-        th.style.transition = animate ? "transform .22s ease" : "none";
-        th.style.transform = `translateX(${p * 100}%)`;
-        seg.querySelectorAll(".lab").forEach((l, i) => l.classList.toggle("a", (p > 0.5 ? 1 : 0) === i));
-        if (pager) {
-          track.style.transition = tr;
-          track.style.transform = `translateX(${-p * 100}%)`;
-          const [a, b] = heights();
-          pager.style.transition = animate ? "height .22s ease" : "none";
-          pager.style.height = `${a + (b - a) * p}px`;
-        }
+      const apply = (p2, animate) => {
+        if (!pager) return;
+        track.style.transition = animate ? "transform .22s ease" : "none";
+        track.style.transform = `translateX(${-p2 * 100}%)`;
+        pager.style.transition = animate ? "height .22s ease" : "none";
+        pager.style.height = `${panes[p2].offsetHeight}px`;
       };
+      let p = Number(pager?.dataset.p || 0);
+      this._ro?.disconnect();
       if (pager) {
         apply(p, false);
-        const ro = new ResizeObserver(() => {
-          if (!this._dragging) apply(p, false);
-        });
-        panes.forEach((e) => ro.observe(e));
-        this._ro?.disconnect();
-        this._ro = ro;
+        this._ro = new ResizeObserver(() => apply(p, false));
+        panes.forEach((e) => this._ro.observe(e));
       }
-      const finish = (target) => {
-        apply(target, true);
-        const mode = target > 0.5 ? "devices" : "activities";
-        if (mode !== this._mode()) setTimeout(() => {
-          this._modeState = mode;
-          this._buzz();
-          this._rerender();
-        }, 230);
-      };
-      let startX = 0, startP = 0, moved = false, active = false;
-      const pos = (e) => {
-        const r = seg.getBoundingClientRect();
-        return (e.clientX - r.left - r.width / 4) / (r.width / 2);
-      };
-      seg.addEventListener("pointerdown", (e) => {
-        active = true;
-        moved = false;
-        startX = e.clientX;
-        startP = p;
-        seg.setPointerCapture?.(e.pointerId);
-        this._dragging = true;
-      });
-      seg.addEventListener("pointermove", (e) => {
-        if (!active) return;
-        if (Math.abs(e.clientX - startX) > 6) moved = true;
-        if (moved) apply(pos(e), false);
-      });
-      const end = (e) => {
-        if (!active) return;
-        active = false;
-        this._dragging = false;
-        finish(moved ? p : pos(e) > 0.5 ? 1 : 0);
-      };
-      seg.addEventListener("pointerup", end);
-      seg.addEventListener("pointercancel", () => {
-        active = false;
-        this._dragging = false;
-        apply(startP, true);
-      });
+      root.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => {
+        const mode = b.dataset.view;
+        this._buzz();
+        if (pager) {
+          this._ro?.disconnect();
+          p = mode === "devices" ? 1 : 0;
+          apply(p, true);
+        }
+        setTimeout(() => {
+          if (mode !== this._mode()) {
+            this._modeState = mode;
+            this._rerender();
+          }
+        }, pager ? 230 : 0);
+      }));
+    },
+    // A redraw replaces the tiles: the slow press of a starting activity goes on where it was instead of starting again.
+    _syncPress(root) {
+      root.querySelectorAll(".tile.going").forEach((e) => e.getAnimations?.({ subtree: true }).forEach((a) => {
+        if (/^hdpress/.test(a.animationName || "")) a.startTime = 0;
+      }));
     }
   };
 
@@ -9699,7 +9683,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       if (keys.length) await this._saveSettings(Object.fromEntries(keys.filter((k) => k in snap).map((k) => [k, snap[k]])), { remove: keys.filter((k) => !(k in snap)) });
       return keys;
     },
-    // --- one calm note above the remote or the settings page (text key of translations/*.json); it goes by itself
+    // --- one calm note floating over the remote or the settings page (text key of translations/*.json); it goes by itself or with a tap
     _notice(key) {
       this._note = key;
       clearTimeout(this._noteT);
@@ -9711,7 +9695,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._redraw(true);
     },
     _noticeHtml(t) {
-      return this._note && t[this._note] ? `<div class="hubwarn" role="status"><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : "";
+      return this._note && t[this._note] ? `<div class="hubwarn float" role="status" data-note><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : "";
     },
     // --- typing: a redraw replaces the whole markup and would empty the field under the fingers
     _typing() {
@@ -10488,6 +10472,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         if (Math.abs(e.scrollTop - y) > 1) e.scrollTop = y;
       });
     },
+    // Order: what is used daily on top (state, release, mode, activities), setup folded below, test and debug last.
     _hubHtml(h, t) {
       const s = t.sec;
       const admin = this._admin();
@@ -10497,16 +10482,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${this._stateHtml(h, s)}
       ${admin ? "" : `<div class="ehint secnote"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(s.readOnly)}</span></div>`}
       ${this._error ? `<div class="ehint secnote err"><ha-icon icon="mdi:alert-circle-outline"></ha-icon><span>${esc(this._error)}</span></div>` : ""}
+      ${this._releaseHtml(h, s, dis)}
       <div class="esec"><div class="etitle">${esc(s.mode)}</div>
         <div class="favkind">${["off", "always", "schedule"].map((m) => `<button class="${h.mode === m ? "sel" : ""}" data-mode="${m}" ${dis}><ha-icon icon="${{ off: "mdi:lock-open-variant-outline", always: "mdi:lock", schedule: "mdi:calendar-clock" }[m]}"></ha-icon><span>${esc(s.modes[m])}</span></button>`).join("")}</div></div>
-      ${this._testHtml(h, s, t)}
-      ${this._releaseHtml(h, s, dis)}
       <details class="esec" data-open="acts" ${open("acts", true)}><summary class="etitle">${esc(s.acts)} · ${h.activities.filter((a) => h.all_activities.includes(a)).length}/${h.all_activities.length}</summary>${this._actsHtml(h, s, dis)}</details>
-      <details class="esec" data-open="apps" ${open("apps", true)}><summary class="etitle">${esc(s.apps)}${h.app_device ? ` · ${esc(h.app_device)}` : ""}</summary>${this._appsHtml(h, t, dis)}</details>
-      ${admin ? `<details class="esec" data-open="dbg" ${open("dbg", false)}><summary class="etitle">${esc(s.dbg)}</summary>${this._debugHtml(h, s)}</details>` : ""}
-      <details class="esec" data-open="offdev" ${open("offdev", false)}><summary class="etitle">${esc(s.offDev)} · ${(h.off_devices || []).length}</summary>${this._offDevHtml(h, s, dis)}</details>
+      <details class="esec" data-open="apps" ${open("apps")}><summary class="etitle">${esc(s.apps)}${h.app_device ? ` · ${esc(h.app_device)}` : ""}</summary>${this._appsHtml(h, t, dis)}</details>
       <details class="esec" data-open="schedule" ${open("schedule", h.mode === "schedule")}><summary class="etitle">${esc(s.schedule)} · ${h.schedule.length}</summary>${this._scheduleHtml(h, s, dis)}</details>
-      <details class="esec" data-open="log" ${open("log", true)}><summary class="etitle">${esc(s.log)} · ${h.log.length}</summary>${this._logHtml(h, t, admin)}</details>
+      <details class="esec" data-open="offdev" ${open("offdev", false)}><summary class="etitle">${esc(s.offDev)} · ${(h.off_devices || []).length}</summary>${this._offDevHtml(h, s, dis)}</details>
+      <details class="esec" data-open="log" ${open("log")}><summary class="etitle">${esc(s.log)} · ${h.log.length}</summary>${this._logHtml(h, t, admin)}</details>
+      ${this._testHtml(h, s, t)}
+      ${admin ? `<details class="esec" data-open="dbg" ${open("dbg", false)}><summary class="etitle">${esc(s.dbg)}</summary>${this._debugHtml(h, s)}</details>` : ""}
       <div class="ehint">${esc(s.entities)}</div>
     </section>`;
     },

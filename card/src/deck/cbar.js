@@ -40,21 +40,48 @@ export const cbarMixin = {
 
   // The whole section of a hub while the bar is on and something runs. `c` carries what _hubHtml already worked out.
   _cbarSection(h, t, c) {
-    const { cur, busy, fireOnly, helpAct, helpBtn, infoBtn, bar, seg, pend, mode, index } = c;
+    const { cur, busy, helpAct, helpBtn, infoBtn, bar, viewBtn, mode, index } = c;
     const infoOpen = this._cbOpen("info", h.id), listOpen = this._cbOpen("list", h.id), anyOpen = infoOpen || listOpen;
-    const f = this._fireInfo(h.id);
-    const name = busy ? h.starting : cur || helpAct || f?.name || "";
-    const act = busy ? h.starting : cur || helpAct;
-    const nDev = act ? this._setupOf(h, act).length : 0;
-    const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(nDev === 1 ? t.cbarDevice : t.cbarDevices, [nDev]) : "";
+    const { name, sub, icon } = this._headText(h, t, c);
     const sev = this._cbSev(h, t);
-    const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
     const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${anyOpen}"><ha-icon icon="${anyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
-    const main = `<button class="cmain ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(name)}" aria-expanded="${anyOpen}"><ha-icon icon="${esc(this._actIcon(h.id, act || name))}"></ha-icon><span class="ctx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span></button>`;
-    const row = `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}<div class="cbar">${this._stoneOnly || ""}${main}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${arrow}${offB}${helpBtn}${infoBtn}${this._fsBtn(t)}</div></div></div>`;
-    const list = listOpen ? `${seg}${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
+    const main = `<button class="cmain ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(name)}" aria-expanded="${anyOpen}">${this._headLabel(name, sub, icon)}</button>`;
+    const row = this._headRow(h, t, helpAct, `${this._stoneOnly || ""}${main}`, `${listOpen ? viewBtn : ""}${arrow}${this._offBtn(h, t)}${helpBtn}${infoBtn}`);
+    const list = listOpen ? `${mode === "devices" ? this._devicesView(h, cur, t, "list") : this._activitiesView(h, cur, busy, t, index, "grid")}` : "";
     const below = mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below");
     return `<section class="cbs"><div class="hdr">${row}${infoOpen && bar ? bar : ""}</div>${list}<div class="fitbox">${this._seqPanel(h, t)}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+  },
+
+  // What the line of the head says: activity (or the Fire TV) and below it a short state.
+  _headText(h, t, c) {
+    const f = this._fireInfo(h.id);
+    const act = c.busy ? h.starting : c.cur || c.helpAct;
+    const name = act || f?.name || "";
+    const nDev = act ? this._setupOf(h, act).length : 0;
+    const sub = c.pend ? t.switchingOff : c.busy ? t.cbarStarting : c.fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(nDev === 1 ? t.cbarDevice : t.cbarDevices, [nDev]) : "";
+    return { name, sub, icon: this._actIcon(h.id, name) };
+  },
+
+  _headLabel(name, sub, icon) { return `<ha-icon icon="${esc(icon)}"></ha-icon><span class="ctx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`; },
+
+  _offBtn(h, t) { return `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`; },
+
+  // The one line of the compact bar and of the folded head.
+  _headRow(h, t, helpAct, left, tools, cls = "") {
+    return `<div class="cbarwrap">${this._winHtml(h, t, helpAct)}${this._noticeHtml(t)}<div class="cbar ${cls}">${left}<div class="bbtns">${this._lockMark(h.id, t)}${this._profChip(t)}${tools}${this._fsBtn(t)}</div></div></div>`;
+  },
+
+  // Folded head: the same line; the arrow, the name and the free area unfold the head. `room`: name of the only room (no room switch then).
+  _foldedRow(h, t, c) {
+    const runs = c.cur || c.busy || c.fireOnly;
+    const more = c.parts.slice(1).map((x) => x.text).join(" · ");
+    const txt = runs ? this._headText(h, t, c) : { name: c.parts[0]?.text || t.allOff, sub: "", icon: "mdi:power-standby" };
+    const sub = [c.room, c.pend || c.busy || !more ? txt.sub : more].filter(Boolean).join(" · ");
+    const tip = esc(t.expandHeader);
+    const main = `<button class="cmain" data-hdr="${esc(h.id)}" title="${tip}" aria-expanded="false">${this._headLabel(txt.name, sub, txt.icon)}</button>`;
+    const arrow = `<button class="ib" data-hdr="${esc(h.id)}" title="${tip}" aria-label="${tip}" aria-expanded="false"><ha-icon icon="mdi:chevron-down"></ha-icon></button>`;
+    // In the device view every open device has its own off key, so the all-off key is not repeated here.
+    return this._headRow(h, t, c.helpAct, `${this._roomTabs || ""}${this._stoneOnly || ""}${main}`, `${arrow}${c.mode === "devices" ? "" : this._offBtn(h, t)}${c.helpBtn}${c.infoBtn}`, "fold");
   },
 
   _bindCbar(root) {
@@ -65,6 +92,7 @@ export const cbarMixin = {
     // A tap on the free area of the row (not on one of its buttons) folds the activity list open / closed.
     root.querySelectorAll(".cbar").forEach((bar) => bar.addEventListener("click", (e) => {
       if (e.target.closest("button, a, input, select, .lockmark")) return;
+      if (bar.classList.contains("fold")) { bar.querySelector("[data-hdr]")?.click(); return; }
       const hub = bar.querySelector("[data-cbtoggle]")?.dataset.hub;
       if (!hub) return;
       this._cbToggleAll(hub);

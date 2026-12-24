@@ -38,6 +38,7 @@ export const css = `
       ${S} .tile.on, ${S} .tile.going { background: #ffb000; color: #1a0f00; box-shadow: 0 0 12px rgba(255,176,0,.45); text-shadow: none; }
       ${S} .tile.on *, ${S} .tile.going * { color: #1a0f00 !important; text-shadow: none; } ${S} .tile.on::before { content: "\\25B6"; color: #1a0f00; }
       ${S} .tile.on span::after { content: "\\2588"; margin-left: 4px; animation: nxcur 1.1s steps(1) infinite; }
+      ${S} .tile.going { outline: none; --pr-t: none; --pr-f: brightness(.6); }   /* starting: a screen has no depth, the line dims and brightens slowly */
       ${S} .tile.going span { display: inline-block; overflow: hidden; white-space: nowrap; animation: nxtype .25s steps(14) 1; }
       ${S} .tile.dev.sel { background: #ffb000; color: #1a0f00; } ${S} .tile.dev.sel * { color: #1a0f00 !important; text-shadow: none; }
       ${S} .tile.dev.inuse { box-shadow: inset 0 0 14px rgba(255,176,0,.45); animation: nxglow 4s ease-in-out infinite; }
@@ -50,12 +51,11 @@ export const css = `
       ${S} .volslider.h::-moz-range-thumb { width: 6px; height: 24px; border-radius: 0; background: #ffe08a; border: none; }
       ${S} .sw:has(> input) i { border-radius: 0; background: #0d0700; border: 1px solid #7a5200; box-shadow: none; } ${S} .sw:has(> input) i::after { border-radius: 0; background: #7a5200; box-shadow: none; }
       ${S} .sw:has(> input) input:checked + i { border-color: #ffb000; } ${S} .sw:has(> input) input:checked + i::after { background: #ffb000; box-shadow: 0 0 8px #ffb000; }
-      ${S} .seg { background: #0d0700; border: 1px solid #7a5200; border-radius: 0; } ${S} .seg .th { border-radius: 0; background: #ffb000; } ${S} .seg .lab.a { color: #1a0f00 !important; text-shadow: none; }
       ${S} .hmenu { background: #120a00; border: 1px solid #ffb000; border-radius: 0; } ${S} select, ${S} .profchip { background-color: #120a00; border: 1px solid #7a5200; border-radius: 0; color: #ffb000; }
       ${S} .hubtabs button.sel { background: #ffb000; color: #1a0f00; text-shadow: none; }
       ${S} .hubtabs button.sel .ico { background: #1a0f00; box-shadow: 0 0 0 1px #1a0f00; }
       /* amber fills always carry dark ink, icons included (the generic amber icon rule would make them invisible) */
-      ${S} .favkind button.sel, ${S} .favkind button.sel *, ${S} .editdone, ${S} .editdone *, ${S} .hint-row button, ${S} .hint-row button *, ${S} .helpall, ${S} .helpall *, ${S} .pbtn.pri, ${S} .pbtn.pri *, ${S} .seg .lab.a, ${S} .seg .lab.a * { color: #1a0f00 !important; text-shadow: none; filter: none; }
+      ${S} .favkind button.sel, ${S} .favkind button.sel *, ${S} .editdone, ${S} .editdone *, ${S} .hint-row button, ${S} .hint-row button *, ${S} .helpall, ${S} .helpall *, ${S} .pbtn.pri, ${S} .pbtn.pri * { color: #1a0f00 !important; text-shadow: none; filter: none; }
       ${S} :is(.fchip input:checked + span, .pchip.sel, .mini.txt.sel, .etabs button.sel, .vseg button.sel) ha-icon { color: #1a0f00 !important; filter: none; }
       ${S} .editdone, ${S} .hint-row button, ${S} .helpall, ${S} .pbtn.pri { background: #ffb000; border-color: #ffb000; }
       @keyframes nxcur { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }

@@ -43,10 +43,10 @@ export const actionsMixin = {
   // Actions that are also shown as a tile in the activity list.
   _actionTiles(h, cur, t) { return this._actionsOf(h.id, cur).filter((a) => a.tile).map((a) => this._actionBtn(h, a, t, true)); },
 
-  // The integration carries out the steps (also when the page is closed).
+  // The integration carries out the steps (also when the page is closed). The button shows step and progress; the step list opens
+  // with its arrow, or by itself after an error (_panelAction).
   async _runAction(hubId, id, extra = {}) {
     this._buzz();
-    if (this._actionList(hubId).find((a) => a.id === id)?.steps.length > 1) { this._actPanel = { ...(this._actPanel || {}), [hubId]: id }; this._rerender(); }
     try { await this._hass.callWS({ type: "harmony_deck/action/run", hub: hubId, action_id: id, ...extra }); } catch (e) { if (e?.code === "locked") this._notice("actLocked"); /* busy or gone: the sensor shows the state */ }
   },
 

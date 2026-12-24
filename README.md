@@ -29,7 +29,7 @@ Harmony Deck is a custom integration plus two dashboard cards. It reads the publ
 
 | | |
 |---|---|
-| **Activities** | Tiles with icons, the running one highlighted, hold to switch off, optional hold to switch between activities |
+| **Activities** | Tiles with icons, the running one highlighted, a starting one is pressed slowly, hold to switch off, optional hold to switch between activities |
 | **Remote** | Volume, D‑pad, channel, transport, colour keys, number pad, each sent to the right device of the activity |
 | **Devices** | One remote per device, keys grouped (inputs, sound, menus …), keyboard for PC/Mac devices |
 | **Favourites** | Per device and per activity; keys you never use can be hidden per device, the key order, names, titles and separators set by yourself |

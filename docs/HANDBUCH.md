@@ -50,7 +50,7 @@ Unten in der Liste speichert **Übernehmen**, und **Verwerfen** nimmt alle Ände
 
 ## 4. Geräte
 
-Der Schieber **Aktivitäten / Geräte** wechselt in die Geräteansicht. Ein Gerät antippen öffnet seine eigene Fernbedienung mit allen Befehlen, sortiert nach Gruppen (Eingänge, Ton, Menüs, Ziffern …). Geräte sind nie gesperrt, auch nicht bei aktiver Sperre.
+Die Taste mit dem Geräte-Symbol im Kopf wechselt in die Geräteansicht; dort wird sie zur Taste zurück zu den Aktivitäten. Ein Gerät antippen öffnet seine eigene Fernbedienung mit allen Befehlen, sortiert nach Gruppen (Eingänge, Ton, Menüs, Ziffern …). Geräte sind nie gesperrt, auch nicht bei aktiver Sperre.
 
 Gehört das Gerät zur laufenden Aktivität, steht oben „Aktiv in …". Ein Tipp darauf führt zur Fernbedienung der Aktivität zurück.
 
@@ -87,7 +87,7 @@ Im Editor ist jeder Schritt eine Zeile: antippen öffnet ihn, die Pfeile rechts 
 
 **Während sie läuft:** Die Taste zeigt „3/7" und einen Fortschrittsbalken, die Kachel zusätzlich den Schritt („3/7 · Pause 3 s"). Ein Tipp, solange etwas läuft, startet nichts und erklärt nur. Die laufende Taste **halten** bricht ab. Die Sequenz endet zwischen zwei Schritten, eine schon gesendete Taste lässt sich nicht zurücknehmen. Pro Hub läuft immer nur eine Aktion. Scheitert ein Schritt, wird die Taste rot, und der Tooltip nennt den Grund.
 
-**Schrittliste:** Der kleine Pfeil an einer Sequenz (oder ein Tipp, während sie läuft; eine gescheiterte öffnet sich von selbst) zeigt ihre Schritte unter den Tasten: erledigt ✓, aktuell ●, offen ○, mit **Stoppen**, solange sie läuft. Wenn nichts läuft, lässt sich jeder Schritt einzeln senden, die Sequenz ab dort fortsetzen, ein gescheiterter Schritt wiederholen oder überspringen. Darunter stehen die Geräte, zu denen die Tasten gehören, mit Ein- und Eingangstasten; der Gerätename führt zu seiner Fernbedienung. Die Favoriten der Aktion erscheinen darunter, nach Gerät gruppiert.
+**Schrittliste:** Der kleine Pfeil an einer Sequenz (eine gescheiterte öffnet sich von selbst) zeigt ihre Schritte unter den Tasten: erledigt ✓, aktuell ●, offen ○, mit **Stoppen**, solange sie läuft. Wenn nichts läuft, lässt sich jeder Schritt einzeln senden, die Sequenz ab dort fortsetzen, ein gescheiterter Schritt wiederholen oder überspringen. Darunter stehen die Geräte, zu denen die Tasten gehören, mit Ein- und Eingangstasten; der Gerätename führt zu seiner Fernbedienung. Die Favoriten der Aktion erscheinen darunter, nach Gerät gruppiert.
 
 Die Integration führt die Schritte aus, deshalb läuft eine Sequenz auch bei geschlossener Seite zu Ende. Für Automationen gibt es die Dienste `harmony_deck.run_action` (Hub, Name oder Id der Aktion) und `harmony_deck.stop_action`, dazu pro Hub den Sensor **Sequenz** (bereit, läuft, fertig, abgebrochen, Fehler, mit Schritt und Fortschritt als Attribute). Jeder angemeldete Benutzer darf eine gespeicherte Aktion starten, außer solange die Sperre des Hubs wirkt (dann wird jeder Start abgelehnt, auch aus einer Automation); einen ungespeicherten Entwurf testen nur Administratoren.
 
@@ -193,7 +193,7 @@ Pro Hub: Sperre, Sperr-Modus, Freigabedauer, Freigeben, Sperre wirksam (mit erla
 | Symbol | Bedeutung |
 |---|---|
 | Raumsymbol leuchtet | In diesem Raum läuft eine Harmony-Aktivität |
-| Pulsierender Punkt | Aktivität startet |
+| Kachel wird langsam gedrückt und kommt wieder hoch | Aktivität startet |
 | Kleiner Fernseher am Raumsymbol | Fire TV an (mit Play: spielt ab) |
 | Durchgestrichener Fernseher | Fire TV nicht erreichbar |
 | Kettenglied | Verknüpfte Entität passt nicht zu Harmony |
@@ -254,6 +254,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (jet
 
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
+
+### 0.42.0
+Eine Taste im Kopf ersetzt die breite Zeile Aktivitäten / Geräte. Der zugeklappte Kopf ist eine Zeile. Eine startende Aktivität zeigt sich als langsamer Druck auf ihrer Kachel, eine laufende Aktion nur an ihrer Taste; die Schrittliste öffnet der Pfeil oder ein Fehler. Meldungen schweben über der Karte und schließen mit einem Tipp. In der Sicherheitskarte steht die Freigabe direkt unter dem Zustand, selten Gebrauchtes ist zugeklappt.
 
 ### 0.41.1
 Die Karten zeigen beim Laden nicht mehr gelegentlich „Konfigurationsfehler" und springen beim Neuzeichnen nicht mehr. Der Pfeil an einer Aktion öffnet die Schritte bei eingeklapptem Kopf unter der Fernbedienung. Zeitfelder der Sicherheitskarte behalten beim Ändern den Fokus.

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.42.0
+
+### Changed
+- **One key instead of a wide row:** a key in the head switches between activities and devices. It shows where it leads to, and the card is about 70 px shorter. Works on narrow and wide cards and with a single room.
+- **Folded head in one line:** room, running activity, arrow, off, help and gear. On wide cards the room tabs stay visible.
+- **Starting an activity:** its tile is pressed slowly and comes up again until the activity runs, in the way of each skin (stone sinks, clay gives way, glass and heat light up, a terminal line brightens). The extra line with the status is gone, so nothing moves. Switching off shows the same on the off key. With "reduce motion" the tile only keeps its frame.
+- **Actions:** the button shows step and progress while a sequence runs; the step list opens with the arrow, or by itself after an error, and no longer pushes the remote away.
+- **Notes float** over the card for a few seconds instead of moving it; a tap closes them.
+- **Security card:** release directly under the state, then mode and allowed activities. Apps, schedule, devices and interventions are folded, test and debug are at the end.
+
+### Fixed
+- Very narrow cards (320 px): room and activity names stay readable.
+- Pebble and Thermal: texts of the slim line are readable.
+
 ## 0.41.1
 
 ### Fixed

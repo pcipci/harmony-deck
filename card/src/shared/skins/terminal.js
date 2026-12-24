@@ -22,7 +22,7 @@ export const css = `
       ${S} { --hr-fire: #3dff6b; --hr-danger: #3dff6b; }
       ${S} * { text-shadow: -1px 0 rgba(255,60,60,.4), 1px 0 rgba(60,140,255,.4), 0 0 6px rgba(61,255,107,.5); letter-spacing: .02em; }
       ${S} ha-icon { filter: drop-shadow(0 0 4px rgba(61,255,107,.7)); }
-      ${S} .key, ${S} .tile, ${S} .rocker, ${S} .seg, ${S} button, ${S} .hlink.hsel { border: 1px solid #1fa63f; background-image: none;
+      ${S} .key, ${S} .tile, ${S} .rocker, ${S} button, ${S} .hlink.hsel { border: 1px solid #1fa63f; background-image: none;
         box-shadow: 0 0 8px rgba(61,255,107,.25), inset 0 0 8px rgba(61,255,107,.10); }
       ${S} .key { border-radius: 0; }
       ${S} .key.color { box-shadow: 0 0 10px currentColor; }
@@ -36,6 +36,7 @@ export const css = `
       ${S} .tile:not(.dev) { display: flex; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; text-align: left; padding: 8px 12px; min-height: 44px; }
       ${S} .tile:not(.dev)::before { content: ">"; color: #1fa63f; margin-right: 2px; }
       ${S} .tile.on, ${S} .tile.dev.sel, ${S} .actbtn.acton, ${S} .key.sel, ${S} .mini.sel { background: #3dff6b; color: #021a05; text-shadow: none; box-shadow: 0 0 14px rgba(61,255,107,.55); outline: none; }
+      ${S} .tile.going { outline: none; border-color: #3dff6b; background: #0b4a1b; --pr-t: none; --pr-f: brightness(1.7); }   /* starting: a screen has no depth, the line brightens slowly */
       ${S} .tile.on:not(.dev)::before { content: "\\25B6"; color: #021a05; }
       ${S} .tile.on ha-icon, ${S} .tile.on span, ${S} .tile.on small, ${S} .tile.dev.sel ha-icon, ${S} .tile.dev.sel span, ${S} .tile.dev.sel small, ${S} .actbtn.acton *, ${S} .key.sel *, ${S} .mini.sel * { color: #021a05 !important; filter: none; text-shadow: none; }
       /* switches: a lit slider on black: left = off (dim), right = on (glowing green) */
@@ -59,9 +60,6 @@ export const css = `
       ${S} .appbadge { --c: transparent !important; --fg: #3dff6b !important; box-shadow: inset 0 0 0 1px #3dff6b; }
       ${S} .key.muted { background: #3dff6b !important; color: #021a05; box-shadow: 0 0 14px rgba(61,255,107,.55); } ${S} .key.muted ha-icon { color: #021a05 !important; filter: none; }
       /* the Activities / Devices switch: the block jumps over */
-      ${S} .seg { background: #021a05; border: 1px solid #3dff6b; border-radius: 0; padding: 3px; box-shadow: none; }
-      ${S} .seg .th { border-radius: 0; background: #3dff6b; box-shadow: 0 0 12px rgba(61,255,107,.6); }
-      ${S} .seg .lab { border-radius: 0; color: #3dff6b; } ${S} .seg .lab.a { color: #021a05; font-weight: 700; } ${S} .seg .lab.a * { text-shadow: none; }
       /* volume slider: a bar of green blocks (like a loading bar) */
       ${S} .volslider.h { -webkit-appearance: none; appearance: none; height: 28px; min-height: 28px; border: 1px solid #3dff6b; background: repeating-linear-gradient(90deg, #3dff6b 0 8px, transparent 8px 11px) 3px 3px / calc((100% - 6px) * var(--v, 0) / 100) calc(100% - 6px) no-repeat, #021a05; box-shadow: 0 0 8px rgba(61,255,107,.4); }
       ${S} .volslider.h::-webkit-slider-runnable-track { height: 28px; background: transparent; } ${S} .volslider.h::-moz-range-track { height: 28px; background: transparent; }

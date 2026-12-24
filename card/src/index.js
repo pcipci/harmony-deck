@@ -2,11 +2,13 @@
 import { HarmonyDeckCard } from "./deck/card.js";
 import { HarmonyDeckCardEditor } from "./config-editor/editor.js";
 import { HarmonyDeckSecurityCard } from "./security/card.js";
+import { whenFrontendReady } from "./shared/ready.js";
 import { VERSION } from "./shared/version.js";
 
 HarmonyDeckCard.getConfigElement = () => document.createElement("harmony-deck-card-editor");
 
-if (!customElements.get("harmony-deck-card")) {
+function register() {
+  if (customElements.get("harmony-deck-card")) return;
   customElements.define("harmony-deck-card-editor", HarmonyDeckCardEditor);
   customElements.define("harmony-deck-card", HarmonyDeckCard);
   window.customCards = window.customCards || [];
@@ -15,3 +17,5 @@ if (!customElements.get("harmony-deck-card")) {
   window.customCards.push({ type: "harmony-deck-security", name: "Harmony Deck Security", description: "Lock for Harmony hubs and Fire TV: mode, release, allowed activities and apps, schedule, interventions", preview: false });
   console.info(`%c HARMONY-DECK %c ${VERSION} `, "background:#ff9800;color:#000", "");
 }
+
+whenFrontendReady().then(register);

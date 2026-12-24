@@ -19,7 +19,7 @@ import { securityViewMixin } from "./view.js";
 export class HarmonyDeckSecurityCard extends HTMLElement {
   setConfig(config) {
     this._config = { log_rows: 12, ...config };
-    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (!this.shadowRoot) this._watchEntering(this.attachShadow({ mode: "open" }));
     this._redraw();
   }
 
@@ -44,11 +44,14 @@ export class HarmonyDeckSecurityCard extends HTMLElement {
   connectedCallback() {
     this._onSettings = () => { if (this._hass) setTimeout(() => this._load(), 300); };
     this._onVisible = () => { if (!document.hidden && this._hass) this._load(); };
+    this._onRelease = () => { this._pressed = false; };
+    ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onRelease, true));
     window.addEventListener("harmony-deck-settings", this._onSettings);
     document.addEventListener("visibilitychange", this._onVisible);
   }
 
   disconnectedCallback() {
+    ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onRelease, true));
     window.removeEventListener("harmony-deck-settings", this._onSettings);
     document.removeEventListener("visibilitychange", this._onVisible);
   }

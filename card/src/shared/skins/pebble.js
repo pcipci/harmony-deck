@@ -63,6 +63,7 @@ export const css = `
       /* security card chips: the whole plate carries the look and the selection, the inner span only holds the text */
       /* (the card itself carries the class "sec", so the selector is ha-card[...].sec, not a descendant) */
       ${S}.sec .fchip span { background: transparent !important; color: inherit !important; border-radius: inherit; box-shadow: none; }
+      ${S}.sec .pbtn:has(> span) { padding: 8px 24px; } ${S}.sec .seclog .pbtn { padding: 0 14px; } ${S} .seqhead > .key { padding-left: 18px; padding-right: 20px; }
       ${S} { --hint-bg: #e6d5a8; --hint-fg: #5e4620; --hint-bd: 0; --hint-r: 14px 12px 15px 11px; --hint-sh: 0 3px 8px rgba(0,60,70,.4), inset 0 1px 1px rgba(255,255,255,.5); }
       /* ---------- Kiesel: grey river stones, carved hollows, water in the grooves ---------- */
       ${S} { --hr-fire: #19b6c9; --kv: #1d8a86; --kf: url(#kiPaintX); --kfs: url(#kiPaintXS); --kfl: url(#kiPaintXL); --fk: .5; --fm0: ${marks(0, .5)}; --fm1: ${marks(1, .5)}; --fm2: ${marks(2, .5)}; --sand1: #cdb88a; --sand2: #e6d5a8; --sandtx: #5e4620; color: var(--hr-text); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
@@ -133,7 +134,7 @@ export const css = `
       ${on(S, [".win", ".helpbox", ".infopanel", ".hmenu", ".profdlg", ".infoitem", ".infohead", ".hubinfo", ".infobox"].map((x) => `${x} :is(b, span, small, summary, div, p, td, th, label)`))} { color: var(--sandtx); }
       ${on(S, [".infohead", ".infoitem", ".infopanel > summary", ".hubinfo summary"])} { border: none !important; background: none !important; box-shadow: none !important; }
       ${S} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .infoitem, .infohead) ha-icon { color: #17706d; }
-      ${S} .hmenu .hdev, ${S} .win .hdev { color: var(--sandtx); } ${S} :is(.hmenu, .win, .helpbox) .hrow { background: rgba(255,250,230,.38); }
+      ${S} .hmenu .hdev, ${S} .win .hdev { color: var(--sandtx); } ${S} :is(.hmenu, .win, .helpbox, .seqpanel) .hrow { background: rgba(255,250,230,.38); }
       ${S} .dnow { color: #0b5a63; font-weight: 600; }
       ${S} .profrow { padding: 14px 30px 12px 32px; }
       ${S} .hfoot .hlink:not(.hsel) { padding: 8px 18px; }

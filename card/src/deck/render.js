@@ -55,9 +55,6 @@ export const renderMixin = {
     this._tabsShown = !!tabs;
     const warn = this._noticeHtml(t) + this._hubDownHtml(t);
     const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
-    // Hold the card height while the markup is replaced, so the page does not shrink for a moment and the browser keeps the scroll position.
-    const held = this.offsetHeight;
-    if (held) this.style.minHeight = `${held}px`;
     drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._editTool(t)}
@@ -65,7 +62,6 @@ export const renderMixin = {
       </ha-card>`);
     this._bind();
     this._fitApply();
-    if (held) requestAnimationFrame(() => requestAnimationFrame(() => { this.style.minHeight = ""; }));
     if (this._focusProfName) {
       this._focusProfName = false;
       requestAnimationFrame(() => { const i = this.shadowRoot.querySelector("input[data-prof-name]"); i?.scrollIntoView({ block: "center" }); i?.focus(); });
@@ -183,8 +179,9 @@ export const renderMixin = {
       // One text line instead of the chips; the room name only when there are no room tabs.
       const slim = `<button class="slimbar" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><span class="sw ${pend || parts.length ? "" : "none"}">${esc(what)}</span></button>`;
       // In the device view every open device has its own off key, so the all-off key is not repeated here.
+      // The step list of an action opens below the action keys here, so the remote stays where it is.
       const hdr = `${top}<div class="slimrow">${slim}${mode === "devices" ? "" : offB}</div>`;
-      return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+      return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div>${this._seqPanel(h, t)}</section>`;
     }
     return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;
   },

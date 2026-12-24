@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.41.0";
+  var VERSION = "0.41.1";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -2290,7 +2290,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const name2 = busy ? h.starting : cur || helpAct || f?.name || "";
       const act = busy ? h.starting : cur || helpAct;
       const nDev = act ? this._setupOf(h, act).length : 0;
-      const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(t.cbarDevices, [nDev]) : "";
+      const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(nDev === 1 ? t.cbarDevice : t.cbarDevices, [nDev]) : "";
       const sev = this._cbSev(h, t);
       const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
       const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${anyOpen}"><ha-icon icon="${anyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;
@@ -7414,6 +7414,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       /* security card chips: the whole plate carries the look and the selection, the inner span only holds the text */
       /* (the card itself carries the class "sec", so the selector is ha-card[...].sec, not a descendant) */
       ${S5}.sec .fchip span { background: transparent !important; color: inherit !important; border-radius: inherit; box-shadow: none; }
+      ${S5}.sec .pbtn:has(> span) { padding: 8px 24px; } ${S5}.sec .seclog .pbtn { padding: 0 14px; } ${S5} .seqhead > .key { padding-left: 18px; padding-right: 20px; }
       ${S5} { --hint-bg: #e6d5a8; --hint-fg: #5e4620; --hint-bd: 0; --hint-r: 14px 12px 15px 11px; --hint-sh: 0 3px 8px rgba(0,60,70,.4), inset 0 1px 1px rgba(255,255,255,.5); }
       /* ---------- Kiesel: grey river stones, carved hollows, water in the grooves ---------- */
       ${S5} { --hr-fire: #19b6c9; --kv: #1d8a86; --kf: url(#kiPaintX); --kfs: url(#kiPaintXS); --kfl: url(#kiPaintXL); --fk: .5; --fm0: ${marks(0, 0.5)}; --fm1: ${marks(1, 0.5)}; --fm2: ${marks(2, 0.5)}; --sand1: #cdb88a; --sand2: #e6d5a8; --sandtx: #5e4620; color: var(--hr-text); font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
@@ -7484,7 +7485,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${on(S5, [".win", ".helpbox", ".infopanel", ".hmenu", ".profdlg", ".infoitem", ".infohead", ".hubinfo", ".infobox"].map((x) => `${x} :is(b, span, small, summary, div, p, td, th, label)`))} { color: var(--sandtx); }
       ${on(S5, [".infohead", ".infoitem", ".infopanel > summary", ".hubinfo summary"])} { border: none !important; background: none !important; box-shadow: none !important; }
       ${S5} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .infoitem, .infohead) ha-icon { color: #17706d; }
-      ${S5} .hmenu .hdev, ${S5} .win .hdev { color: var(--sandtx); } ${S5} :is(.hmenu, .win, .helpbox) .hrow { background: rgba(255,250,230,.38); }
+      ${S5} .hmenu .hdev, ${S5} .win .hdev { color: var(--sandtx); } ${S5} :is(.hmenu, .win, .helpbox, .seqpanel) .hrow { background: rgba(255,250,230,.38); }
       ${S5} .dnow { color: #0b5a63; font-weight: 600; }
       ${S5} .profrow { padding: 14px 30px 12px 32px; }
       ${S5} .hfoot .hlink:not(.hsel) { padding: 8px 18px; }
@@ -8161,6 +8162,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
 
   // src/shared/style-layers.js
   var SLOTS = ["base", "skin", "card"];
+  function fillFrame(frame, next) {
+    for (const { name: name2 } of [...frame.attributes]) if (!next.hasAttribute(name2)) frame.removeAttribute(name2);
+    for (const { name: name2, value } of [...next.attributes]) if (frame.getAttribute(name2) !== value) frame.setAttribute(name2, value);
+    const foreign = [...frame.children].filter((el) => el.localName === "card-mod");
+    frame.replaceChildren(...next.childNodes, ...foreign);
+  }
   function drawStyled(root, skin, html, extra = "") {
     let styles = root._hrStyles;
     if (!styles || styles.some((s) => s.parentNode !== root)) {
@@ -8173,13 +8180,20 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       root._hrStyles = styles;
     }
     const last = styles[styles.length - 1];
-    while (last.nextSibling) last.nextSibling.remove();
     [BASE_CSS, SKIN_CSS[skin] || "", extra].forEach((css9, i) => {
       if (styles[i]._css !== css9) {
         styles[i]._css = css9;
         styles[i].textContent = css9;
       }
     });
+    const frame = last.nextElementSibling;
+    if (frame?.localName === "ha-card") {
+      const box = document.createElement("template");
+      box.innerHTML = html;
+      fillFrame(frame, box.content.querySelector("ha-card"));
+      return;
+    }
+    while (last.nextSibling) last.nextSibling.remove();
     last.insertAdjacentHTML("afterend", html);
   }
 
@@ -8245,8 +8259,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._tabsShown = !!tabs;
       const warn = this._noticeHtml(t) + this._hubDownHtml(t);
       const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
-      const held = this.offsetHeight;
-      if (held) this.style.minHeight = `${held}px`;
       drawStyled(this.shadowRoot, skin, `
       <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
         ${this._editTool(t)}
@@ -8254,9 +8266,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       </ha-card>`);
       this._bind();
       this._fitApply();
-      if (held) requestAnimationFrame(() => requestAnimationFrame(() => {
-        this.style.minHeight = "";
-      }));
       if (this._focusProfName) {
         this._focusProfName = false;
         requestAnimationFrame(() => {
@@ -8396,7 +8405,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
         const slim = `<button class="slimbar" data-hdr="${esc(h.id)}" title="${esc(t.expandHeader)}"><span class="sw ${pend || parts.length ? "" : "none"}">${esc(what)}</span></button>`;
         const hdr = `${top}<div class="slimrow">${slim}${mode === "devices" ? "" : offB}</div>`;
-        return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div></section>`;
+        return `<section class="collapsed"><div class="hdr">${hdr}</div><div class="fitbox">${boxes}${below}${this._actionsBlock(h, cur, t)}</div>${this._seqPanel(h, t)}</section>`;
       }
       return `<section><div class="hdr">${top}${bar}</div>${boxes}${seg}${cap}${body}</section>`;
     },
@@ -10406,6 +10415,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     return today ? time(iso) : `${d.toLocaleDateString(void 0, { day: "2-digit", month: "2-digit" })} ${time(iso)}`;
   };
   var DRAW_FIELDS2 = ["_data", "_hubSel", "_logAll", "_appsMsg", "_error", "_open", "_textLang", "_config"];
+  var ENTER_MS = 2e4;
   var securityViewMixin = {
     _redraw() {
       this._key = "";
@@ -10422,7 +10432,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         DRAW_FIELDS2.map((f) => this[f]),
         hubs.map((h) => h.fire_entity ? [st[h.fire_entity]?.state, st[h.fire_entity]?.attributes?.app_id] : null)
       ]);
-      if (key === this._key) return;
+      if (key === this._key || this._holdDraw()) return;
       this._key = key;
       const sel0 = hubs.find((h) => h.id === this._hubSel);
       const skin = skinOf(this._config, d, sel0?.id);
@@ -10438,6 +10448,32 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       </ha-card>`, securityStyle);
       this._bind();
       keep();
+    },
+    // A redraw replaces the fields: it waits while a time or the search is being entered (the time wheel of a phone would close) and
+    // while the finger is on the button tapped next. The change itself is sent at once.
+    _entering() {
+      const el = this.shadowRoot?.activeElement;
+      return el?.localName === "input" && ["time", "search"].includes(el.type) && Date.now() - (this._enteredAt || 0) < ENTER_MS;
+    },
+    _holdDraw() {
+      if (!this._entering() && !this._pressed) return false;
+      this._drawLater();
+      return true;
+    },
+    _drawLater() {
+      clearTimeout(this._lateT);
+      this._lateT = setTimeout(() => this._redraw(), 300);
+      this._lateT.unref?.();
+    },
+    _watchEntering(root) {
+      const now = () => {
+        this._enteredAt = Date.now();
+      };
+      root.addEventListener("focusin", now);
+      root.addEventListener("input", now);
+      root.addEventListener("pointerdown", () => {
+        if (this._entering()) this._pressed = true;
+      }, true);
     },
     // Keeps the scroll position of the page over a re-render.
     _scrollKeep() {
@@ -10589,7 +10625,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var HarmonyDeckSecurityCard = class extends HTMLElement {
     setConfig(config) {
       this._config = { log_rows: 12, ...config };
-      if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+      if (!this.shadowRoot) this._watchEntering(this.attachShadow({ mode: "open" }));
       this._redraw();
     }
     set hass(hass) {
@@ -10620,10 +10656,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._onVisible = () => {
         if (!document.hidden && this._hass) this._load();
       };
+      this._onRelease = () => {
+        this._pressed = false;
+      };
+      ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onRelease, true));
       window.addEventListener("harmony-deck-settings", this._onSettings);
       document.addEventListener("visibilitychange", this._onVisible);
     }
     disconnectedCallback() {
+      ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onRelease, true));
       window.removeEventListener("harmony-deck-settings", this._onSettings);
       document.removeEventListener("visibilitychange", this._onVisible);
     }
@@ -10638,9 +10679,23 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     Object.defineProperties(HarmonyDeckSecurityCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 
+  // src/shared/ready.js
+  var MAIN = ["home-assistant", "hc-main"];
+  var LATEST_MS = 3e4;
+  function whenFrontendReady(registry = customElements, latest = LATEST_MS) {
+    return Promise.race([
+      ...MAIN.map((name2) => registry.whenDefined(name2)),
+      new Promise((done) => {
+        const timer = setTimeout(done, latest);
+        timer.unref?.();
+      })
+    ]);
+  }
+
   // src/index.js
   HarmonyDeckCard.getConfigElement = () => document.createElement("harmony-deck-card-editor");
-  if (!customElements.get("harmony-deck-card")) {
+  function register() {
+    if (customElements.get("harmony-deck-card")) return;
     customElements.define("harmony-deck-card-editor", HarmonyDeckCardEditor);
     customElements.define("harmony-deck-card", HarmonyDeckCard);
     window.customCards = window.customCards || [];
@@ -10649,4 +10704,5 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     window.customCards.push({ type: "harmony-deck-security", name: "Harmony Deck Security", description: "Lock for Harmony hubs and Fire TV: mode, release, allowed activities and apps, schedule, interventions", preview: false });
     console.info(`%c HARMONY-DECK %c ${VERSION} `, "background:#ff9800;color:#000", "");
   }
+  whenFrontendReady().then(register);
 })();

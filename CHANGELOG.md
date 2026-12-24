@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.41.1
+
+### Fixed
+- **"Configuration error" instead of the card:** this could happen now and then when the card file was loaded faster than Home Assistant itself, and stayed until the page was reloaded. Both cards now register when Home Assistant is ready.
+- **No more jumping:** with every redraw (opening the gear or help window, a changed state) everything below the tiles jumped up and back for a moment, and the note "Page too long?" went away and came back. The frame of the card now stays in place.
+- **Arrow on an action** also opens the step list while the head is folded; it opens below the remote, which keeps its place.
+- **Security card:** a time field is no longer replaced while it is being changed.
+- **Pebble:** texts keep their distance to the edge of their stones in the security card and the step list, and the devices in the step list are readable.
+- Compact bar: "1 device" instead of "1 devices"; the note about a missing Fire TV names the right settings page.
+
 ## 0.41.0
 
 ### Changed

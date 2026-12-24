@@ -255,6 +255,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (jet
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
 
+### 0.41.1
+Die Karten zeigen beim Laden nicht mehr gelegentlich „Konfigurationsfehler" und springen beim Neuzeichnen nicht mehr. Der Pfeil an einer Aktion öffnet die Schritte bei eingeklapptem Kopf unter der Fernbedienung. Zeitfelder der Sicherheitskarte behalten beim Ändern den Fokus.
+
 ### 0.41.0
 Einstellungen werden einzeln gespeichert, ein Handy oder Tablet mit alter Seite macht Änderungen von anderswo also nicht mehr rückgängig; offene Karten übernehmen Änderungen, und die Karte sagt, wenn das Speichern scheitert. Einstellungen folgen einer umbenannten Fernbedienung oder einem umbenannten Player. Die Sperre überwacht jeden verknüpften Fire TV eines Hubs und lehnt gespeicherte Aktionen ab, solange sie wirkt. Viele Korrekturen der Darstellung für schmale Karten, Pebble und Glas.
 

@@ -46,7 +46,7 @@ export const cbarMixin = {
     const name = busy ? h.starting : cur || helpAct || f?.name || "";
     const act = busy ? h.starting : cur || helpAct;
     const nDev = act ? this._setupOf(h, act).length : 0;
-    const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(t.cbarDevices, [nDev]) : "";
+    const sub = pend ? t.switchingOff : busy ? t.cbarStarting : fireOnly && f?.appInfo?.name ? f.appInfo.name : nDev ? fmtText(nDev === 1 ? t.cbarDevice : t.cbarDevices, [nDev]) : "";
     const sev = this._cbSev(h, t);
     const offB = `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`;
     const arrow = `<button class="ib cinfo ${sev ? `sev-${sev}` : ""} ${anyOpen ? "sel" : ""}" data-cbtoggle="all" data-hub="${esc(h.id)}" title="${esc(t.cbarInfo)}" aria-label="${esc(t.cbarInfo)}" aria-expanded="${anyOpen}"><ha-icon icon="${anyOpen ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>${sev ? '<i class="cdot"></i>' : ""}</button>`;

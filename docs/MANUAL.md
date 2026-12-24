@@ -257,6 +257,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
 
+### 0.41.1
+The cards no longer show "Configuration error" now and then when the page loads, and they no longer jump when they are drawn again. The arrow on an action opens its steps below the remote while the head is folded. Time fields of the security card keep the focus while you change them.
+
 ### 0.41.0
 Settings are saved one by one, so a phone or tablet with an old page no longer undoes changes made elsewhere; open cards follow changes, and the card says when saving failed. Settings follow a renamed remote or player. The lock watches every linked Fire TV of a hub and refuses stored actions while it is on. Many display fixes for narrow cards, Pebble and Glass.
 

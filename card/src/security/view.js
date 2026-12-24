@@ -22,6 +22,8 @@ const dayTime = (iso) => {
 // State fields whose change draws the card again; anything else asks for it with _redraw.
 export const DRAW_FIELDS = ["_data", "_hubSel", "_logAll", "_appsMsg", "_error", "_open", "_textLang", "_config"];
 
+const ENTER_MS = 20000;     // an input left open without typing no longer holds redraws after this
+
 export const securityViewMixin = {
   _redraw() { this._key = ""; this._render(); },
 
@@ -34,7 +36,7 @@ export const securityViewMixin = {
     const st = this._hass.states || {};
     const key = JSON.stringify([DRAW_FIELDS.map((f) => this[f]),
       hubs.map((h) => (h.fire_entity ? [st[h.fire_entity]?.state, st[h.fire_entity]?.attributes?.app_id] : null))]);
-    if (key === this._key) return;
+    if (key === this._key || this._holdDraw()) return;
     this._key = key;
     // Same choice as the main card: card YAML, then the skin of the room shown, then the shared skin.
     const sel0 = hubs.find((h) => h.id === this._hubSel);
@@ -54,6 +56,28 @@ export const securityViewMixin = {
       </ha-card>`, securityStyle);
     this._bind();
     keep();
+  },
+
+  // A redraw replaces the fields: it waits while a time or the search is being entered (the time wheel of a phone would close) and
+  // while the finger is on the button tapped next. The change itself is sent at once.
+  _entering() {
+    const el = this.shadowRoot?.activeElement;
+    return el?.localName === "input" && ["time", "search"].includes(el.type) && Date.now() - (this._enteredAt || 0) < ENTER_MS;
+  },
+
+  _holdDraw() {
+    if (!this._entering() && !this._pressed) return false;
+    this._drawLater();
+    return true;
+  },
+
+  _drawLater() { clearTimeout(this._lateT); this._lateT = setTimeout(() => this._redraw(), 300); this._lateT.unref?.(); },
+
+  _watchEntering(root) {
+    const now = () => { this._enteredAt = Date.now(); };
+    root.addEventListener("focusin", now);
+    root.addEventListener("input", now);
+    root.addEventListener("pointerdown", () => { if (this._entering()) this._pressed = true; }, true);
   },
 
   // Keeps the scroll position of the page over a re-render.

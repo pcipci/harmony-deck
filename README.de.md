@@ -169,9 +169,19 @@ Acht der 15 Looks gehen über Farben hinaus: **Terminal** (grüner Leuchtschirm 
 
 Vorschläge sind bewusst vorsichtig: Ein Player wird nur vorgeschlagen, wenn Geräteart, Modell oder ein Namenswort passen, nie wegen des Herstellers oder des Raums allein; reine Abspielziele (AirPlay, DLNA, Musikserver) werden nicht angeboten. Vorschläge lassen sich für alle Geräte oder pro Gerät abschalten.
 
+## Ausschalt-Timer
+
+Tippe auf die Power-Taste und wähle 15 bis 120 Minuten. Danach steht die Restzeit auf der Taste; ein weiterer Tipp verlängert um 30 Minuten oder beendet den Timer, Halten schaltet weiterhin sofort aus. Der Timer läuft in der Integration, also auch ohne offenes Dashboard und nach einem Neustart. Für Automationen gibt es die Dienste `harmony_deck.start_off_timer` und `harmony_deck.cancel_off_timer`.
+
+<p align="center">
+  <img src="docs/images/timer.png" width="70%" alt="Ausschalt-Timer: Zeit wählen, danach Restzeit auf der Power-Taste">
+</p>
+
 ## Die Sperre
 
 Pro Hub legt die Integration **Sperre** (Schalter), **Sperr-Modus** (aus, immer, Zeitplan), **Freigabedauer**, **Freigeben** (Taste), **Sperre wirksam** (Binärsensor, erlaubte Aktivitäten als Attribut), **Freigegeben bis**, **Schaltet aus um** (Ausschalt-Timer), **Letzter Eingriff**, **Eingriffe heute** und ein Ereignis **Eingriff** (mit dem Namen des Ausgeschalteten, für Benachrichtigungen) an. Alle lassen sich in Automationen nutzen.
+
+Die Sicherheitskarte zeigt immer einen Raum (Reiter auf breiten Karten, Raum-Menü auf schmalen), nennt das Ende des Zustands und gibt die Sperre für 30, 60 oder 120 Minuten frei; eine Freigabe lässt sich verlängern oder vorzeitig beenden.
 
 Solange die Sperre wirkt:
 

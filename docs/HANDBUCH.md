@@ -38,6 +38,9 @@ Unten in der Liste speichert **Übernehmen**, und **Verwerfen** nimmt alle Ände
 - Antippen einer Kachel startet die Aktivität. Die laufende ist hervorgehoben.
 - **Ausschalten:** Die Power-Kachel (oder der Power-Knopf in der eingeklappten Kopfzeile) kurz **halten**, bis der Ring voll ist. So passiert es nicht aus Versehen.
 - **Ausschalt-Timer (0.43):** Die Power-Taste nur **kurz antippen**: Ein Fenster bietet 15, 30, 45, 60, 90 und 120 Minuten an (die Tasten reagieren erst nach einer halben Sekunde, ein Tipp daneben schließt das Fenster). Danach steht die Restzeit auf der Taste; ein weiterer Tipp bietet **+30 min** und **Timer aus**. Im zugeklappten Kopf zeigt die Taste eine Sanduhr. Zwei Minuten vor dem Ende erscheint ein Hinweis mit **+30 min**. Der Timer läuft in der Integration, also auch ohne offenes Dashboard und nach einem Neustart. Er schaltet die laufende Aktivität und einen mit dem Raum verbundenen Fire TV aus. Wird vorher ausgeschaltet, endet auch der Timer. Für Automationen gibt es die Dienste `harmony_deck.start_off_timer` (`hub`, `minutes`, `extend`) und `harmony_deck.cancel_off_timer` (`hub`).
+
+  <img src="images/timer.png" width="480" alt="Ausschalt-Timer: Zeit wählen, danach Restzeit auf der Power-Taste">
+
 - **Halten zum Wechseln** (Einstellungen › Bedienung): Läuft eine Aktivität, wechselt eine andere erst nach langem Drücken.
 - Die Fernbedienung schickt Lautstärke, Steuerkreuz, Kanal und Wiedergabe jeweils an das Gerät, das der Hub dafür in der Aktivität vorsieht.
 - **Räume (0.16):** Die Reiter zeigen den Raum (Bereich in Home Assistant) des Hubs, sonst seinen Namen; ein in den Einstellungen vergebener Name gilt vorrangig.

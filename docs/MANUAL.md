@@ -40,6 +40,9 @@ At the bottom of the list, **Keep** saves and **Discard** drops every change sin
 - Tapping a tile starts the activity. The running one is highlighted.
 - **Switch off:** **hold** the power tile (or the power button of the collapsed header) until the ring is full, so it does not happen by accident.
 - **Off timer (0.43):** only **tap** the power key: a window offers 15, 30, 45, 60, 90 and 120 minutes (its keys react after half a second, a tap outside closes it). The key then shows the time that is left; another tap offers **+30 min** and stops the timer. In the folded head the key shows an hourglass. Two minutes before the end a note offers **+30 min**. The timer runs in the integration, so it goes on without an open dashboard and after a restart. It switches off the running activity and a Fire TV linked to the room. Switching off earlier ends the timer too. For automations there are the services `harmony_deck.start_off_timer` (`hub`, `minutes`, `extend`) and `harmony_deck.cancel_off_timer` (`hub`).
+
+  <img src="images/timer.png" width="480" alt="Off timer: choose the time, then the time left on the off key">
+
 - **Hold to switch** (Settings › Behaviour): while an activity runs, another one starts only after a long press.
 - The remote sends volume, D‑pad, channel and transport to the device the hub uses for this in the activity.
 - **Rooms (0.16):** the tabs show the room (Home Assistant area) of the hub when it has one, else its name; a name set in Settings still wins.

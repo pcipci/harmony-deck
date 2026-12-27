@@ -174,9 +174,19 @@ To find out why a hub drops off the network there is an optional **request log**
 
 Suggestions in the tab are deliberately careful: a player is only suggested when kind, model or a name word fit, never for the maker or the room alone, and pure playback targets (AirPlay, DLNA, music servers) are not offered. Suggestions can be switched off for all devices or per device.
 
+## Off timer
+
+Tap the off key and choose 15 to 120 minutes. The key then shows the time that is left; another tap adds 30 minutes or stops the timer, holding the key still switches off at once. The timer runs in the integration, so it also ends the evening when no dashboard is open and after a restart. For automations there are the services `harmony_deck.start_off_timer` and `harmony_deck.cancel_off_timer`.
+
+<p align="center">
+  <img src="docs/images/timer.png" width="70%" alt="Off timer: choose the time, then the time left on the off key">
+</p>
+
 ## The lock
 
 Per hub the integration creates **Lock** (switch), **Lock mode** (off, always, schedule), **Release duration**, **Release** (button), **Lock active** (binary sensor, allowed activities as attribute), **Released until**, **Switches off at** (off timer), **Last intervention**, **Interventions today** and an **Intervention** event (fires with the name of what was switched off, for notifications). You can use them in automations.
+
+The security card shows one room at a time (tabs on wide cards, a room menu on narrow ones), says until when the state holds, and releases the lock for 30, 60 or 120 minutes; a release can be extended or ended early.
 
 While the lock is active:
 

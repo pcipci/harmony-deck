@@ -109,6 +109,7 @@ export const css = `
       @keyframes glhold { from { opacity: 0; } to { opacity: 1; } }
       /* header: plates with large white, softly glowing symbols */
       ${S} .hubtabs button { border-radius: 2px; background: none; }
+      @container (min-width: 760px) { ${S} .setl .hubrow.cur { box-shadow: 0 0 18px color-mix(in srgb, var(--hr-accent) 70%, transparent), inset 0 0 22px color-mix(in srgb, var(--hr-accent) 55%, transparent) !important; } }
       ${S} .hubtabs .ico { width: 36px; height: 36px; }
       ${S} .hubtabs ha-icon, ${S} .ib ha-icon { --mdc-icon-size: 22px; color: #fff; filter: drop-shadow(0 0 4px rgba(255,255,255,.7)); }
       ${S} .ib { color: #fff; }

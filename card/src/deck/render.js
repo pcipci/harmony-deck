@@ -58,7 +58,7 @@ export const renderMixin = {
     const warn = (this._edit || !sel ? `<div class="notepin">${this._edit && this._closeAsk ? this._closeAskHtml(t) : this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
     const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
     drawStyled(this.shadowRoot, skin, `
-      <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? "ed" : ""}">
         ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`);
@@ -156,14 +156,14 @@ export const renderMixin = {
     }
     let body;
     if (this._edit || !hasDevices) {
-      body = mode === "devices" ? this._devicesView(h, cur, t) : this._activitiesView(h, cur, busy, t, index);
+      body = mode === "devices" ? this._devicesView(h, cur, t) : this._edit ? "" : this._activitiesView(h, cur, busy, t, index);
     } else {
       body = `<div class="pager" data-pager data-p="${p}"><div class="track" style="transform: translateX(${-p * 100}%)">
           <div class="pane" data-pane="0">${this._activitiesView(h, cur, busy, t, index, "grid")}</div>
           <div class="pane" data-pane="1">${this._devicesView(h, cur, t, "list")}</div></div></div>
         <div class="below">${this._edit ? "" : this._seqPanel(h, t)}${mode === "devices" ? this._devicesView(h, cur, t, "below") : this._activitiesView(h, cur, busy, t, index, "below")}${this._edit ? "" : this._actionsBlock(h, cur, t)}</div>`;
     }
-    // Settings: the room is chosen under "Räume und Geräte", so no room tabs above the pages.
+    // Settings: the room is chosen in their list, so no room tabs above the pages.
     if (this._edit) return `<section class="editview">${this._editMode === "settings" ? "" : `<div class="hdr">${tabs}</div>`}${this._editBody(h, t, body)}</section>`;
     const cap = hasDevices && !this._edit ? `<div class="stripcap">${mode === "devices" ? t.devicesTab : t.activities}</div>` : "";
     // Big remote open and auto-collapse on: show only one line (room, what runs, arrow, tools) plus the remote.

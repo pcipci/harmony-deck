@@ -25,15 +25,29 @@ type: custom:harmony-deck-card
 Every hub becomes a tab (room). At the top you see what is running, below the activities as tiles, below them the remote of the running activity.
 
 The **gear** (top right, next to the room tabs) opens a small window with the three ways to edit and **Info**. Since 0.16 it also carries the hints: when something needs attention (hub not reachable, a linked player runs another activity than Harmony, a target/actual difference) the gear takes the colour of the most serious hint (red = error, orange = difference, blue = notice), pulses until you have looked and shows the count; the window then lists the hints with their action (e.g. "Match Harmony") above the entries. It lies over the card, so nothing moves. **One window (0.16.2):** gear, help and profile open in the same frame and only one at a time; the same symbol closes it, another symbol switches. **Info** (since 0.16.1 its own area, no longer a Settings tab) shows technical data of each hub (IP, firmware, MAC, …), the network devices linked to Harmony devices (platform, address for administrators, state, capabilities), the key assignment of the running activity (direct or over Harmony), the status symbols and the raw data. Commands go straight to a reachable linked player where it can do them (Off, Mute, Play, Pause, Stop); On always goes over Harmony.
-- **Settings** (since 0.40 a list of pages instead of tabs): **Appearance** (look; the group "Space": size, smallest size, compact bar, swipe rows), **Behaviour** (groups "On opening" and "Help"), **Rooms and devices** (per room: name and display, activities, devices, network devices, key routing, inputs and power-on, sources and **Connection**), **Keys and actions** (favourites, hide keys, customise keys, actions) and **Profiles**. Apart from them there is **Security** (administrators; explains the security card) and the footer row **Info and diagnostics**. Every row has an icon and one short line, every page has the same head (back, title, close), and rarely used settings sit in the collapsed group **Advanced** (block labels, blur off, volume cap for actions, technical details of devices, user assignment). Each option is one row: tap anywhere on the row to switch it.
+- **Settings** (reordered in 0.44, never more than two levels deep): the **search** is on top. Type a word such as "volume", "HDMI", "token" or the name of a device; a hit jumps straight to the setting and frames it. Below comes the **room** you have open (tap its name to change the room) with four entries:
+  - **Activities**: one page per activity with icon, *Show as a tile*, *Media player*, *Keys go to* (which device gets volume, navigation, channel and playback), *Inputs and power on* and *Link and lock*.
+  - **Devices**: one page per device with icon and *Network device*; for the Fire TV the apps come first, then *Connection and test* and *Advanced*.
+  - **Name and display**: name of the room, visible or not, what is switched off along with it.
+  - **Advanced**: *Connection* (token and address for Harmony NG), *Sources and loaded data*, suggestions for network devices.
+
+  The group **Card** applies to all rooms: **Appearance** (look; the group "Space": size, smallest size, compact bar, swipe rows), **Behaviour** (groups "On opening" and "Help"), **Keys and actions** (favourites, hide keys, customise keys, actions), **Profiles**, **Security** (administrators only; leads to the security card) and **Info and diagnostics**. Each option is one row: tap anywhere on the row to switch it. From a card width of 760 pixels the list stands on the left and the page beside it.
 - **Favorites**: mark keys with a star, per device or per activity. The third button, **Hide keys**, hides keys you never use (see section 6).
 - **Actions**: own buttons and sequences of Harmony keys, pauses and Home Assistant entities, in an edit mode of their own.
 
 At the bottom of the list, **Keep** saves and **Discard** drops every change since you opened Settings (it only appears when something changed and asks once). **Back** leaves a page one level up without discarding anything, **close** (the cross) asks when something changed: keep, discard or continue editing; without a change it closes at once. Profiles and the connection (token) apply at once and are not taken back. Settings are stored in Home Assistant and apply on all devices. Windows (gear menu, help, profiles, room menu) close with a tap outside or Esc.
 
-**Key assignment and inputs (0.32 / 0.33, Settings > Rooms and devices > room):** the section "Inputs and power-on" does the same for switching devices on and choosing their inputs.
 
-**Key assignment (0.32, Settings > Rooms and devices > room):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice a role is guessed per hub from the key lists of the devices (volume: amplifier or soundbar before the TV; navigation: player, streamer or console before the TV; channel: a box with channel keys; playback: a player); "automatic" is shown with the value in brackets and a revert arrow. Inputs and power-on per activity are set by hand in "Inputs and power-on" and stored permanently. **Harmony NG hubs** (community firmware iranl/harmony-ng, compatibility mode with the core Harmony integration) are read by Harmony Deck itself, without an add-on: the inputs come from the start sequence of each activity and the key roles are picked per activity (see section 15). The optional add-on *Harmony Deck Extras* 0.3 (separate repository `pcipci/harmony-deck-extras`, domain `harmony_deck_extras`, installed through HACS as a custom repository, needs Deck 0.40) is only for original Logitech hubs: it reads the hub configuration (exact routing, inputs, power-on) and hands tokens it kept earlier over to Deck at its first start. Order of the layers: your own settings > registered sources (Extras, original hubs only) > built-in NG layer > public data. Without either, activities, devices, commands, favourites, actions and the lock work in full. The infrared state of devices cannot be read; the running activity is read from the hub and is correct even when the physical remote is used.
+<p align="center">
+  <img src="images/settings.png" width="200" alt="Settings: search, room and card">
+  <img src="images/settings-search.png" width="200" alt="Search for "hdmi"">
+  <img src="images/settings-activity.png" width="200" alt="Page of an activity">
+</p>
+<p align="center">
+  <img src="images/settings-wide.png" width="480" alt="Wide card: list on the left, page on the right">
+</p>
+
+**Key assignment (0.32, Settings > Activities > activity > Keys go to):** per activity you choose which device receives the volume, navigation, channel and playback keys, or "no device". Without a choice a role is guessed per hub from the key lists of the devices (volume: amplifier or soundbar before the TV; navigation: player, streamer or console before the TV; channel: a box with channel keys; playback: a player); "automatic" is shown with the value in brackets and a revert arrow. Inputs and power-on per activity are set by hand in "Inputs and power on" and stored permanently. **Harmony NG hubs** (community firmware iranl/harmony-ng, compatibility mode with the core Harmony integration) are read by Harmony Deck itself, without an add-on: the inputs come from the start sequence of each activity and the key roles are picked per activity (see section 15). The optional add-on *Harmony Deck Extras* 0.3 (separate repository `pcipci/harmony-deck-extras`, domain `harmony_deck_extras`, installed through HACS as a custom repository, needs Deck 0.40) is only for original Logitech hubs: it reads the hub configuration (exact routing, inputs, power-on) and hands tokens it kept earlier over to Deck at its first start. Order of the layers: your own settings > registered sources (Extras, original hubs only) > built-in NG layer > public data. Without either, activities, devices, commands, favourites, actions and the lock work in full. The infrared state of devices cannot be read; the running activity is read from the hub and is correct even when the physical remote is used.
 
 ## 3. Activities and remote
 
@@ -49,7 +63,7 @@ At the bottom of the list, **Keep** saves and **Discard** drops every change sin
 - **Status line (0.15.5):** one chip per thing that runs: the Harmony activity, the Fire TV (app, pause, standby) and each linked network device with its source ("LG TV · HDMI 1"; tap it to open the device). When everything is off there are no chips. Lock, profile, help, info and the collapse arrow sit at the right of the row with the room tabs.
 - **Collapse header** (on by default): when a remote is open, the chips shrink to one text line ("Bluray · Fire TV Netflix · LG TV HDMI 1", or "all off"). Tap it or the arrow to expand.
 
-- **Media bar (0.25):** in *Settings › Activities › Media player* choose one media player per activity (never automatic; players of the hub's room come first). The bar under the keys shows title and app, progress with *elapsed / total* (draggable if the player can seek), play / pause / stop and jumps of 10 and 30 seconds, and only what the player can do. A Fire TV jumps with fast-forward / rewind key presses and shows the bar only when it reports a title or position. *Show media bar* hides it per activity.
+- **Media bar (0.25):** in *Settings › Activities › activity › Media player* choose one media player per activity (never automatic; players of the hub's room come first). The bar under the keys shows title and app, progress with *elapsed / total* (draggable if the player can seek), play / pause / stop and jumps of 10 and 30 seconds, and only what the player can do. A Fire TV jumps with fast-forward / rewind key presses and shows the bar only when it reports a title or position. *Show media bar* hides it per activity.
 - **Fire TV keys in activities (0.25):** with a linked Fire TV a row under the cross offers Search and Settings (and Back / Home / Menu when the cross belongs to another device).
 
 - **0.26:** with a Fire TV as media player the bar replaces the playback row (one row with jumps). Holding a key never keeps repeating after release.
@@ -97,17 +111,17 @@ In the editor, every step is one row: tap it to open it, the arrows at its right
 
 The integration carries out the steps, so a sequence also finishes when the page is closed. For automations there are the services `harmony_deck.run_action` (hub, action name or id) and `harmony_deck.stop_action`, and per hub the sensor **Sequence** (idle, running, done, stopped, error, with step and progress as attributes). Anyone who is logged in can start a stored action, except while the lock of the hub is on (then every start is refused, also by an automation); testing an unsaved draft is for administrators.
 
-**Network control (0.7, renamed in 0.9):** under Settings › **Rooms and devices** › room › **Network devices** you link a Harmony device to a Home Assistant media player (for example your TV). The keys keep going through the hub; the player adds the state, a real volume level and the source. Per device you see what the player can do and what it reports now. A suggestion appears when kind, model or a name word fit (the room and the maker only add points: a player named after the room, such as "Living room", is never suggested for a single device); the list shows the matching players first. The suggestion line has two small buttons: ✓ use it, ✕ do not suggest again for this device. Otherwise you pick the player yourself. Linked devices can be used in the step **Network command** (switch on/off, volume, mute, source). With "Set volume directly instead of via IR" the step "Volume (IR)" sets the level on the device and no longer counts keys. The volume limit applies to both.
+**Network control (0.7, renamed in 0.9):** under Settings › **Devices** › device › **Network device** you link a Harmony device to a Home Assistant media player (for example your TV). The keys keep going through the hub; the player adds the state, a real volume level and the source. Per device you see what the player can do and what it reports now. A suggestion appears when kind, model or a name word fit (the room and the maker only add points: a player named after the room, such as "Living room", is never suggested for a single device); the list shows the matching players first. The suggestion line has two small buttons: ✓ use it, ✕ do not suggest again for this device. Otherwise you pick the player yourself. Linked devices can be used in the step **Network command** (switch on/off, volume, mute, source). With "Set volume directly instead of via IR" the step "Volume (IR)" sets the level on the device and no longer counts keys. The volume limit applies to both.
 
-**Target against actual state (0.8):** if a linked device does not do what the current activity needs (still on after "off", off although the activity switches it on, on another input), a box under the status says so with a button for the fix ("Switch on", "Switch off", "Switch to …"). It reports only after the state stayed the same for 4 seconds, and it switches only when you tap. Under Settings › Direct devices, "Inputs of the activities" lets you say which source of the player belongs to which Harmony input; without a choice Harmony Deck guesses by name and stays silent when unsure. While the lock is on, the fix can only switch off.
+**Target against actual state (0.8):** if a linked device does not do what the current activity needs (still on after "off", off although the activity switches it on, on another input), a box under the status says so with a button for the fix ("Switch on", "Switch off", "Switch to …"). It reports only after the state stayed the same for 4 seconds, and it switches only when you tap. On the page of the device (Settings › Devices), "Inputs of the activities" lets you say which source of the player belongs to which Harmony input; without a choice Harmony Deck guesses by name and stays silent when unsure. While the lock is on, the fix can only switch off.
 
-**The device page (0.12):** on the page Network devices every linked device has a cog (and a dot: green = the player answers). The cog opens the device's page. For all players except the Fire TV it shows what the player can do, one row per capability with the buttons for it: state, on/off, volume (slider, held to the limit of Settings › Behaviour), mute and the sources as buttons (HDMI 1, HDMI 2 …). The buttons switch the real device (administrators only) and so double as a test. Below are "Inputs of the activities" and "Set volume directly instead of via IR". The player's integration is named in the page header. For LG Netcast the source list in Home Assistant is the channel list; Harmony Deck shows and compares only the entries that look like inputs (HDMI, AV, Component, SCART …) and ignores the channels.
+**The device page (0.12):** Settings › **Devices** lists the devices of the room and says what each one is linked to. A tap opens the page of the device (the dot next to the media player: green = the player answers). For all players except the Fire TV it shows what the player can do, one row per capability with the buttons for it: state, on/off, volume (slider, held to the limit of Settings › Behaviour), mute and the sources as buttons (HDMI 1, HDMI 2 …). The buttons switch the real device (administrators only) and so double as a test. Below are "Inputs of the activities" and "Set volume directly instead of via IR". The player's integration is the heading above the capabilities. For LG Netcast the source list in Home Assistant is the channel list; Harmony Deck shows and compares only the entries that look like inputs (HDMI, AV, Component, SCART …) and ignores the channels.
 
 **Device page, since 0.12.1:** state, volume, mute and source follow the player live. A player that is off reports no source list to Home Assistant; the buttons then show the last list seen, greyed, with the note "last seen". The sensor "Capabilities" of the device shows e.g. "6 of 10"; the attributes list every capability with yes/no.
 
-**Where the Fire TV settings live (0.13):** on the link of the Fire TV (Settings › Rooms and devices › room › Network devices › cog). Existing settings were moved there once; the lock reads the allowed apps from the same place, per device.
+**Where the Fire TV settings live (0.13):** on the page of the Fire TV (Settings › Devices › Fire TV). Existing settings were moved there once; the lock reads the allowed apps from the same place, per device.
 
-**Volume slider (0.14):** if the volume device of the running activity is linked in Settings › Rooms and devices › room › Network devices with "Set volume directly instead of via IR" on and the player can take a level, the remote shows a slider instead of volume up/down (mute stays). The level is held to the volume limit by the integration, for every user, also while the lock is on. LG Netcast sets the level on release only. Without direct control the keys stay as before.
+**Volume slider (0.14):** if the volume device of the running activity is linked to a network device in Settings › Devices with "Set volume directly instead of via IR" on and the player can take a level, the remote shows a slider instead of volume up/down (mute stays). The level is held to the volume limit by the integration, for every user, also while the lock is on. LG Netcast sets the level on release only. Without direct control the keys stay as before.
 
 **Skins Thermal, Nixie, Nostromo (0.17):** Thermal = heat vision (heat colours, short names in segment letters, running activity with three red dots as a triangle); Nixie = number tubes, brass toggle switches with an always visible lamp; Nostromo = amber ship computer (cursor, typing effect, ASCII hold bar). "Remote" and "Device" became **Dark** (saved values are mapped). Options a skin does not use are hidden. **Skin per room (0.18):** Settings › Look › "Skin for this room"; the card fades when the skin changes between rooms.
 
@@ -121,7 +135,7 @@ The integration carries out the steps, so a sequence also finishes when the page
 
 **Capabilities and "Read again" (0.15.1):** the device page lists all capabilities ("7 of 10", remembered ones marked "last seen"). A player that is off reports little to Home Assistant; capabilities and inputs seen while it was on are remembered (also across restarts). **Read again** (administrators) forgets them and reads now: switch the device on first, open its page, press the button. The sensor "Capabilities" has one attribute per capability (yes/no) in its dialog.
 
-**Detected platform and sensors (0.10):** the page Network devices shows under each linked player what was detected ("Detected: LG Netcast") and what to know about it. In Home Assistant, the sensors **Network control** (all linked devices with platform, capabilities and state in the attributes) and **Differences** (one per hub, number of differences with the list in the attributes) show the same without the card; use them for automations and notifications.
+**Detected platform and sensors (0.10):** the page of a device shows under the linked player what was detected ("Detected: LG Netcast") and what to know about it. In Home Assistant, the sensors **Network control** (all linked devices with platform, capabilities and state in the attributes) and **Differences** (one per hub, number of differences with the list in the attributes) show the same without the card; use them for automations and notifications.
 
 **Volume and the soundbar (0.9):** the volume keys of the card always go where the hub sends them in the current activity (for example to the soundbar); linking the TV changes nothing there. A network command for the TV only affects the TV. If an activity sends the volume through another device, the step and the tab say so in a note under the volume setting.
 
@@ -133,7 +147,7 @@ Actions of 0.4 are converted to a single step by themselves. Actions are the sam
 
 ## 8. Fire TV
 
-Since 0.12 the Fire TV is a device of Settings › **Rooms and devices** › room › **Network devices** like any other: choose its `media_player` (Android TV integration) next to the Harmony device it belongs to, then tap the cog. The cog opens the **page of the Fire TV** (the former tab "Fire TV"); **Back** returns to the list. A Fire TV set up before 0.12 is linked automatically, once, and keeps all its settings.
+Since 0.12 the Fire TV is a device like any other: open Settings › **Devices** › the Harmony device it belongs to and choose its `media_player` (Android TV integration) under **Network device**. The settings of the Fire TV appear below; **Back** returns to the list. A Fire TV set up before 0.12 is linked automatically, once, and keeps all its settings.
 
 The quickest way to this page is the **gear** of the card while the Fire TV (or its activity) is open: its first entry is "Set up <device>" (0.43).
 
@@ -151,7 +165,7 @@ Tested with a Fire TV Cube (3rd generation). Other models may differ.
 
 ## 9. Links
 
-Settings › **Rooms and devices** › room › **Activities** › Link: connect an activity with another entity (for example the Fire TV with the Fire TV activity). The card then shows a hint when both disagree ("Fire TV is running, Harmony is on Blu‑ray") with a button to match them. While the activity runs, other activities or key groups can be locked.
+Settings › **Activities** › activity › **Link and lock**: connect an activity with another entity (for example the Fire TV with the Fire TV activity). The card then shows a hint when both disagree ("Fire TV is running, Harmony is on Blu‑ray") with a button to match them. While the activity runs, other activities or key groups can be locked.
 
 ## 10. Look and profiles
 
@@ -159,6 +173,13 @@ Settings › **Rooms and devices** › room › **Activities** › Link: connect
 - Settings › **Behaviour**: vibration, hold to switch, keyboard control; group "On opening" (jump to the running activity, remember the view, collapse the header), group "Help" (device names, devices switched on by hand).
 - **Symbols** for devices and activities in the tabs "Devices" and "Activities".
 - **Profiles** (profile button in the status line): different settings for different people or tablets. Profiles can be assigned to users or fixed with the card option `profile`.
+
+### Keep the screen from rotating
+
+A web page is not allowed to lock the rotation on an iPhone, and the card is a web page. So there is no switch for it in the card; it is done on the device:
+
+- **Android:** in the Home Assistant app under Settings › Companion app set the **screen orientation** to portrait. It only affects this app.
+- **iPhone / iPad:** in the **Shortcuts** app create two automations for the Home Assistant app: "Is Opened" turns the **orientation lock** on, "Is Closed" turns it off, both with "Run Immediately". The names can differ between iOS versions. If you always want portrait, switch the lock on in Control Centre.
 
 ## 11. Lock (security card)
 
@@ -195,7 +216,7 @@ Per hub: Lock, Lock mode, Release duration, Release, Lock active (with the allow
 | Fire TV "not reachable" | Fire TV on and on the network, ADB debugging on, reload the Android TV integration, then "Test connection" |
 | Activity starts but no picture or sound | Open the life ring, switch devices on or choose the input |
 | App stays dimmed in the lock list | "Read installed apps"; check the package name in the Debug section |
-| Inputs and power-on stay empty on a Harmony NG hub | Open Settings › Rooms and devices › room › Connection and follow the status (section 15) |
+| Inputs and power-on stay empty on a Harmony NG hub | Open Settings › Advanced › Connection and follow the status (section 15) |
 | Diagnostics for a bug report | Settings › Devices & services › Harmony Deck › ⋮ › Download diagnostics |
 
 ## 14. Symbols
@@ -213,7 +234,7 @@ Per hub: Lock, Lock mode, Release duration, Release, Lock active (with the allow
 
 ## 15. Connection (Harmony NG hubs)
 
-Settings › **Rooms and devices** › room › **Connection** (with several rooms pick the room first). The page shows the **type** (Harmony NG, Logitech hub, unknown), the **data source** (public data, or public data plus NG), a **status chip**, the **access token**, the **address** and **Check again**. Only administrators can change anything here.
+Settings › **Advanced** › **Connection** (with several rooms pick the room at the top first). The page shows the **type** (Harmony NG, Logitech hub, unknown), the **data source** (public data, or public data plus NG), a **status chip**, the **access token**, the **address** and **Check again**. Only administrators can change anything here.
 
 **Does my hub need a token?** Only if login is enabled on the Harmony NG hub. Harmony Deck asks the hub once without a token: answer 200 means no login (the page says "Not needed"), 401 means a token is needed. The token is your own: you create it on the NG hub. It is stored in Home Assistant, never shown again after saving (the page only says "set" or "not set") and never written to the log.
 
@@ -267,6 +288,9 @@ LG Netcast: volume timings and TV picture are now entities on the TV's device in
 
 ### 0.43.0
 A short tap on the power key opens the off timer, holding it switches off at once as before. The security card shows one room at a time, says when the state ends, extends a release and asks before it clears the list. The first entry of the gear menu leads to the settings of the open device.
+
+### 0.44.0
+The settings are reordered: search on top, then the open room with one page per activity and per device, then the card. On wide cards the list and the page stand side by side. "Rooms and devices", "Key assignment", "Inputs and power-on" and "Network devices" are no longer pages of their own; their content is on the page of the activity or the device. Stored values stay as they are.
 
 ### 0.42.1
 When the Fire TV runs an unknown app, the key next to its name (administrators) opens a list: pick the app or type a name. Paramount+ is also recognised as `com.cbs.ca`. The cross of the settings asks when something changed. "Add your own app" changes an app that exists already.

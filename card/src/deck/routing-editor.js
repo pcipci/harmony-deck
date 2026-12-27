@@ -1,4 +1,4 @@
-// Settings tab "Hub", section "Key routing": which device gets the volume, navigation, channel and playback keys of each activity.
+// Settings > page of an activity, "Keys go to": which device gets the volume, navigation, channel and playback keys of each activity.
 // Stored as settings.routing = {hub: {activity: {role: device}}}; the integration merges it over its own sources
 // (info.hubs[hub].activities = effective routing, activitiesAuto = routing without the user's choice, routingSource = "core" | "public").
 // Value convention (shared with the integration): no entry = automatic, ROUTE_NONE ("-") = this role on purpose without a device.
@@ -20,21 +20,19 @@ export function routingWith(routing, hub, act, role, value) {
 }
 
 export const routingEditorMixin = {
-  // Activities of the hub: those the hub lists (attribute activity_list) and those the integration has a routing for.
-  _rtActs(h, auto) {
-    return [...new Set([...h.list, ...Object.keys(auto)])].filter((n) => n && n !== "PowerOff");
+  // Activities of the hub: those the hub lists (attribute activity_list) and those the integration knows a routing or a setup for.
+  _setActs(h) {
+    const hub = this._info?.hubs?.[h.id] || {};
+    return [...new Set([...h.list, ...Object.keys(hub.activitiesAuto || hub.activities || {}), ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
   },
 
-  _routingEdit(h, t) {
+  _routingEdit(h, t, act) {
     const hub = this._info?.hubs?.[h.id] || {};
     const auto = hub.activitiesAuto || hub.activities || {};
     const own = this._settings().routing?.[h.id] || {};
     const devs = Object.keys(this._devicesRaw(h.id));
-    const acts = this._rtActs(h, auto);
     const admin = this._hass?.user?.is_admin !== false;
-    const open = this._rtOpen || {};
-    const hint = `<div class="ehint">${hub.routingSource === "public" ? t.routingHintPublic : t.routingHintCore}</div>`;
-    const row = (act, role) => {
+    const row = (role) => {
       const autoDev = auto[act]?.[role] || "";
       const cur = own[act]?.[role] || "";
       const autoName = autoDev || t.routingNone;
@@ -48,11 +46,7 @@ export const routingEditorMixin = {
       const rev = cur && admin ? `<button type="button" class="mini ic krev" data-rtrev="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.routingRevert)}" aria-label="${esc(t.routingRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
       return `<label class="erow"><span>${t.routingRoles[role]}${was}</span><select data-rtrole="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" ${admin ? "" : "disabled"}>${opts}</select>${rev}</label>`;
     };
-    const body = acts.length ? acts.map((act) => {
-      const n = ROUTE_ROLES.filter((r) => own[act]?.[r]).length;
-      return `<details class="fdev" data-rtact="${esc(`${h.id}/${act}`)}" ${open[`${h.id}/${act}`] ? "open" : ""}><summary>${esc(act)}${n ? ` · ${esc(fmtText(t.routingOwn, [n]))}` : ""}</summary>${this._grp("", ROUTE_ROLES.map((r) => row(act, r)).join(""))}</details>`;
-    }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
-    return `<details class="esec" data-t="misc" data-rtsec="${esc(h.id)}" open><summary class="etitle">${t.routingTitle}</summary>${hint}${body}</details>`;
+    return `<div class="esec rtsec"><div class="etitle">${t.actKeysTitle}</div>${this._grp("", ROUTE_ROLES.map(row).join(""))}</div>`;
   },
 
   // Saves the whole routing object, then reloads the hub knowledge so the keys follow the new choice at once.
@@ -62,9 +56,6 @@ export const routingEditorMixin = {
   },
 
   _bindRouting(root) {
-    const keep = (key, on) => { this._rtOpen = { ...(this._rtOpen || {}), [key]: on }; };
-    root.querySelectorAll("details[data-rtsec]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.rtsec, d.open)));
-    root.querySelectorAll("details[data-rtact]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.rtact, d.open)));
     root.querySelectorAll("select[data-rtrole]").forEach((s) => s.addEventListener("change", () => this._rtSave(s.dataset.hub, s.dataset.act, s.dataset.rtrole, s.value)));
     root.querySelectorAll("[data-rtrev]").forEach((b) => b.addEventListener("click", (e) => { e.preventDefault(); this._rtSave(b.dataset.hub, b.dataset.act, b.dataset.rtrev, ""); }));
   },

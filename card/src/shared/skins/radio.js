@@ -28,7 +28,7 @@ export const css = `
       ${S} .tile { position: relative; border: 3px solid #b9b19a; color: #e2c58a; text-shadow: 0 1px 0 rgba(0,0,0,.8);
         background: radial-gradient(ellipse at 50% 16%, rgba(255,255,255,.38) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 58%, #7a4414 0, #43230a 55%, #1d0f05 100%);
         box-shadow: inset 0 0 14px rgba(0,0,0,.8), inset 0 -6px 10px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.6); }
-      ${S} .tile:not(.locked):not(.edit-tile)::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; opacity: .55;
+      ${S} .tile:not(.locked)::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; opacity: .55;
         background: repeating-linear-gradient(0deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px), repeating-linear-gradient(90deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px); }
       ${S} .tile ha-icon { color: inherit; }
       /* starting: the lamp key goes down slowly and its light comes and goes */
@@ -142,7 +142,7 @@ export const css = `
       ${S} .rocker .rk.mute.round.muted, ${S} .key.muted { box-shadow: inset 0 3px 6px rgba(0,0,0,.65), 0 0 0 3px #2a170a, 0 0 0 5px #ffb84a, 0 0 16px 4px rgba(255,150,30,.65) !important; }
       /* dial: only the activity */
       ${S} .skin-dial b { display: none; }
-      ${S} .tile:not(.on):not(.locked):not(.edit-tile):not(.dev.sel)::after { opacity: 1; background: repeating-linear-gradient(0deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px); }
+      ${S} .tile:not(.on):not(.locked):not(.dev.sel)::after { opacity: 1; background: repeating-linear-gradient(0deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px); }
       /* keys without a memory: while pressed they glow around the edge, gone on release */
       ${S} .key.lit, ${S} .key:active, ${S} .mini.lit, ${S} .tile.lit { box-shadow: 0 1px 0 #6b4a1a, 0 0 0 3px rgba(255,184,74,.45), 0 0 18px 6px rgba(255,150,30,.75) !important; }
       /* power knob switching: the lamp pulses until the device confirms */

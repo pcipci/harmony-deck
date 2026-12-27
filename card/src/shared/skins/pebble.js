@@ -140,7 +140,7 @@ export const css = `
       ${S} .edittool { border: none !important; background: none !important; box-shadow: none !important; }
       ${S} .edmode, ${S} .edmode :is(span, b, div, ha-icon) { color: #fff !important; text-shadow: 0 1px 2px rgba(0,60,70,.55); }
       ${S} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .etitle { color: var(--sandtx); }
-      ${S} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .esub, ${S} :is(.esec, .egroup, .panel, .block, .infopanel) :is(.ehint, .ddname, .dname) { color: #7a6030; }
+      ${S} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .esub, ${S} :is(.esec, .egroup, .panel, .block, .infopanel) :is(.ehint, .dname) { color: #7a6030; }
       ${S} .tip, ${S} .tip ha-icon { color: #7a6030; }
       ${S}.pp-a :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub), ${S}.pp-c :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub), ${S}.pp-off :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub) { color: #5e4620; filter: var(--kfs); text-shadow: none; }
       ${S}.pp-b :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub) { background: linear-gradient(90deg, #a8321f, #b5651b 20%, #8a7410 40%, #1f7a55 60%, #1f5fa3 80%, #6b3fa3); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
@@ -160,6 +160,9 @@ export const css = `
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 4px 7px rgba(0,0,0,.5) !important; }
       /* settings > hub overview: wide pebbles, each one a little different, no hollow around them */
       ${S} .hubrow { --pr: 44px 70px 38px 62px / 30px 34px 28px 36px; padding: 10px 26px 10px 22px; min-height: 58px; }
+      ${S} .ssearch input { border: 0; background: linear-gradient(180deg, #bfa368, #cfb57c) !important; box-shadow: inset 0 3px 6px rgba(70,42,5,.45), inset 0 -1px 1px rgba(255,250,225,.6); color: #4a3616 !important; border-radius: 22px; } ${S} .ssearch input::placeholder { color: #684e22; opacity: 1; } ${S} .ssearch input:focus { outline-color: #684e22; } ${S} .ssearch ha-icon { color: #684e22 !important; }
+      @container (min-width: 330px) and (max-width: 759px) { ${S} .stwo .hubrow { padding: 8px 14px 8px 14px; gap: 6px; } }
+      @container (min-width: 760px) { ${S} .setl .hubrow.cur { filter: brightness(.84) drop-shadow(0 0 7px rgba(0,150,140,.8)); border: 0 !important; } ${S} .setl .hubrow.cur :is(b, ha-icon) { color: #0b4a45 !important; } }
       ${S} .hubrow:nth-child(4n+2) { --pr: 66px 40px 72px 36px / 32px 28px 36px 30px; }
       ${S} .hubrow:nth-child(4n+3) { --pr: 38px 64px 52px 74px / 36px 30px 32px 34px; }
       ${S} .hubrow:nth-child(4n+4) { --pr: 72px 48px 40px 60px / 28px 34px 30px 36px; }

@@ -1,4 +1,4 @@
-// Settings > Activities > "Media player" (0.25): one media player per activity, chosen by the user.
+// Settings > page of an activity, "Media player" (0.25): one media player per activity, chosen by the user.
 // Nothing is preselected; the players of the hub's room (area) are offered first, then the others.
 import { esc } from "../shared/util.js";
 
@@ -23,22 +23,17 @@ export function playerGroups(hass, hubEntity) {
 }
 
 export const mediaBarEditorMixin = {
-  _mpEditHtml(h, t) {
-    const acts = h.list.filter((n) => n !== "PowerOff");
-    if (!acts.length) return "";
+  _mpEditHtml(h, t, n) {
     const g = playerGroups(this._hass, h.id);
     const all = this._settings().activityPlayers?.[h.id] || {};
     const opt = (cur) => (i) => `<option value="${esc(i.id)}" ${i.id === cur ? "selected" : ""}>${esc(i.name)}${i.areaName && !g.room.includes(i) ? ` (${esc(i.areaName)})` : ""}</option>`;
-    const rows = acts.map((n) => {
-      const cur = all[n]?.entity || "";
-      const missing = cur && !g.room.concat(g.other).some((i) => i.id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : "";
-      const sel = `<label class="erow"><span>${esc(n)}</span><select data-mpact="${esc(n)}" data-hub="${esc(h.id)}"><option value="">${t.mediaNone}</option>${missing}
-        ${g.room.length ? `<optgroup label="${esc(t.mediaInRoom.replace("{room}", g.area))}">${g.room.map(opt(cur)).join("")}</optgroup>` : ""}
-        ${g.other.length ? `<optgroup label="${esc(g.room.length ? t.mediaOtherRooms : t.mediaAllPlayers)}">${g.other.map(opt(cur)).join("")}</optgroup>` : ""}</select></label>`;
-      const sw = cur ? this._swRow(t.mediaShowBar, `data-mpbar="${esc(n)}" data-hub="${esc(h.id)}"`, all[n]?.bar !== false) : "";
-      return sel + sw;
-    }).join("");
-    return `<div class="esec mpedit" data-t="acts"><div class="etitle">${t.mediaPlayers}</div>${this._grp("", `<div class="ehint">${t.mediaPlayersHint}</div>${rows}`)}</div>`;
+    const cur = all[n]?.entity || "";
+    const missing = cur && !g.room.concat(g.other).some((i) => i.id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : "";
+    const sel = `<label class="erow"><span>${t.mediaPlayer}</span><select data-mpact="${esc(n)}" data-hub="${esc(h.id)}"><option value="">${t.mediaNone}</option>${missing}
+      ${g.room.length ? `<optgroup label="${esc(t.mediaInRoom.replace("{room}", g.area))}">${g.room.map(opt(cur)).join("")}</optgroup>` : ""}
+      ${g.other.length ? `<optgroup label="${esc(g.room.length ? t.mediaOtherRooms : t.mediaAllPlayers)}">${g.other.map(opt(cur)).join("")}</optgroup>` : ""}</select></label>`;
+    const sw = cur ? this._swRow(t.mediaShowBar, `data-mpbar="${esc(n)}" data-hub="${esc(h.id)}"`, all[n]?.bar !== false) : "";
+    return sel + sw;
   },
 
   _mpSave(hub, act, patch) {

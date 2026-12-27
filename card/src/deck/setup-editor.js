@@ -1,4 +1,4 @@
-// Settings tab "Hub", section "Inputs and power on": which devices each activity switches on and to which input.
+// Settings > page of an activity, "Inputs and power on": which devices the activity switches on and to which input.
 // Stored as settings.setupEdit = {hub: {activity: [{device, input}]}} (input = the device's input command, e.g. "InputHdmi1", or "").
 // An entry replaces the automatic list of that activity completely, [] = switches nothing on, no entry = automatic.
 // The integration merges it over its sources: info.hubs[hub].setup = effective list, setupAuto = list without the user's entries.
@@ -60,38 +60,32 @@ export const setupEditorMixin = {
     return list.length ? list.map((it) => (it.input ? `${it.device} ${inputLabel(it.input)}` : it.device)).join(", ") : t.setupNothing;
   },
 
-  _setupEdit(h, t) {
-    const hub = this._info?.hubs?.[h.id] || {};
+  _setupEdit(h, t, act) {
     const own = this._settings().setupEdit?.[h.id] || {};
     const devMap = this._devicesRaw(h.id);
-    const acts = [...new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
     const admin = this._hass?.user?.is_admin !== false;
-    const open = this._seOpen || {};
     const dis = admin ? "" : "disabled";
-    const body = acts.length ? acts.map((act) => {
-      const auto = this._seAuto(h, act);
-      const mine = Array.isArray(own[act]) ? own[act] : null;
-      const cur = new Map((mine || auto).map((it) => [it.device, it.input || ""]));
-      const key = `${h.id}/${act}`;
-      const mine_ = this._actOwnDevs(h.id, act, [...cur.keys(), ...auto.map((it) => it.device)]).filter((d) => devMap[d] || cur.has(d));
-      const rest = Object.keys(devMap).filter((d) => !mine_.includes(d));
-      const more = !!(this._seMore || {})[key] && rest.length;
-      const devs = more ? [...mine_, ...rest] : mine_;
-      const attrs = (dev) => `data-hub="${esc(h.id)}" data-act="${esc(act)}" data-dev="${esc(dev)}" ${dis}`;
-      const rows = devs.map((dev) => {
-        const on = cur.has(dev);
-        const inp = cur.get(dev) || "";
-        const list = [...new Set([...inputCommands(devMap[dev]), ...(inp ? [inp] : [])])];
-        const opts = [["", t.setupNoInput], ...list.map((c) => [c, inputLabel(c)])]
-          .map(([v, label]) => `<option value="${esc(v)}" ${v === inp ? "selected" : ""}>${esc(label)}</option>`).join("");
-        return `<div class="erow sfrow"><span>${esc(dev)}</span><span class="sw" title="${esc(t.setupOn)}"><input type="checkbox" data-seon ${attrs(dev)} aria-label="${esc(`${dev}: ${t.setupOn}`)}" ${on ? "checked" : ""}><i></i></span><select data-sein ${attrs(dev)} title="${esc(t.setupInput)}" aria-label="${esc(`${dev}: ${t.setupInput}`)}">${opts}</select></div>`;
-      }).join("");
-      const rev = mine && admin ? `<button type="button" class="mini ic krev" data-serev data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.setupRevert)}" aria-label="${esc(t.setupRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
-      const was = `<div class="erow sfauto"><span class="ehint">(${esc(fmtText(t.setupAuto, [this._seText(auto, t)]))})</span>${rev}</div>`;
-      const add = rest.length ? `<button type="button" class="hubmore" data-semore="${esc(key)}" aria-expanded="${more ? "true" : "false"}">${more ? "&minus;" : "+"} ${esc(t.setupAddDevice)}</button>` : "";
-      return `<details class="fdev" data-seact="${esc(key)}" ${open[key] ? "open" : ""}><summary>${esc(act)}${mine ? ` · ${esc(t.setupOwn)}` : ""}</summary>${was}${this._grp("", rows)}${add}</details>`;
-    }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
-    return `<details class="esec" data-t="misc" data-sesec="${esc(h.id)}" open><summary class="etitle">${t.setupTitle}</summary><div class="ehint">${t.setupHint}</div>${body}</details>`;
+    const auto = this._seAuto(h, act);
+    const mine = Array.isArray(own[act]) ? own[act] : null;
+    const cur = new Map((mine || auto).map((it) => [it.device, it.input || ""]));
+    const key = `${h.id}/${act}`;
+    const mine_ = this._actOwnDevs(h.id, act, [...cur.keys(), ...auto.map((it) => it.device)]).filter((d) => devMap[d] || cur.has(d));
+    const rest = Object.keys(devMap).filter((d) => !mine_.includes(d));
+    const more = !!(this._seMore || {})[key] && rest.length;
+    const devs = more ? [...mine_, ...rest] : mine_;
+    const attrs = (dev) => `data-hub="${esc(h.id)}" data-act="${esc(act)}" data-dev="${esc(dev)}" ${dis}`;
+    const rows = devs.map((dev) => {
+      const on = cur.has(dev);
+      const inp = cur.get(dev) || "";
+      const list = [...new Set([...inputCommands(devMap[dev]), ...(inp ? [inp] : [])])];
+      const opts = [["", t.setupNoInput], ...list.map((c) => [c, inputLabel(c)])]
+        .map(([v, label]) => `<option value="${esc(v)}" ${v === inp ? "selected" : ""}>${esc(label)}</option>`).join("");
+      return `<div class="erow sfrow"><span>${esc(dev)}</span><span class="sw" title="${esc(t.setupOn)}"><input type="checkbox" data-seon ${attrs(dev)} aria-label="${esc(`${dev}: ${t.setupOn}`)}" ${on ? "checked" : ""}><i></i></span><select data-sein ${attrs(dev)} title="${esc(t.setupInput)}" aria-label="${esc(`${dev}: ${t.setupInput}`)}">${opts}</select></div>`;
+    }).join("");
+    const rev = mine && admin ? `<button type="button" class="mini ic krev" data-serev data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.setupRevert)}" aria-label="${esc(t.setupRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
+    const was = `<div class="erow sfauto"><span class="ehint">(${esc(fmtText(t.setupAuto, [this._seText(auto, t)]))})</span>${rev}</div>`;
+    const add = rest.length ? `<button type="button" class="hubmore" data-semore="${esc(key)}" aria-expanded="${more ? "true" : "false"}">${more ? "&minus;" : "+"} ${esc(t.setupAddDevice)}</button>` : "";
+    return `<div class="esec sesec"><div class="etitle">${t.setupTitle}</div>${was}${this._grp("", rows)}${add}</div>`;
   },
 
   // The list to change: the user's own one, or on the first change the automatic one as the starting point.
@@ -118,9 +112,6 @@ export const setupEditorMixin = {
   },
 
   _bindSetup(root) {
-    const keep = (key, on) => { this._seOpen = { ...(this._seOpen || {}), [key]: on }; };
-    root.querySelectorAll("details[data-sesec]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.sesec, d.open)));
-    root.querySelectorAll("details[data-seact]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.seact, d.open)));
     const sel = (el) => el.closest(".sfrow")?.querySelector("select[data-sein]");
     root.querySelectorAll("input[data-seon]").forEach((i) => i.addEventListener("change", () => this._seChange(i.dataset.hub, i.dataset.act, i.dataset.dev, i.checked, sel(i)?.value || "")));
     // Choosing an input also switches the device on; "No input" keeps the switch as it is.

@@ -1,4 +1,4 @@
-// Settings tab Fire TV: connection, apps, packages, keys.
+// Settings > page of a Fire TV: apps, packages, connection, keys.
 import { FIRE_KEYS, ADB_KEYS } from "../shared/fire.js";
 import { esc } from "../shared/util.js";
 import { fmtText } from "../shared/i18n.js";
@@ -12,22 +12,23 @@ export const fireEditorMixin = {
     await this._fireSave(hub, all[hub] || null);
   },
 
-  _adbStatus(cur, t, own) {
+  _fireDown(ent) { const s = this._hass?.states?.[ent]; return !!ent && (!s || ["unavailable", "unknown"].includes(s.state)); },
+
+  _adbStatus(cur, t) {
     const st = this._hass.states;
     const ent = cur.entity;
-    const found = own ? (cur.entity ? [cur.entity] : []) : this._fireCandidates();
     const label = (id) => {
       const s = st[id];
       const ok = s && !["unavailable", "unknown"].includes(s.state);
       return `<span class="adbdot ${ok ? "ok" : "bad"}"></span>${esc(s?.attributes?.friendly_name || id)} <small>${ok ? t.adbOk : t.adbDown}</small>`;
     };
-    const list = found.length ? found.map((id) => `<div class="adbrow">${label(id)}</div>`).join("") : `<div class="ehint">${t.adbNone}</div>`;
+    const list = ent ? `<div class="adbrow">${label(ent)}</div>` : "";
     const res = this._adbRes?.[ent];
     const btn = ent ? `<button class="key adbtest" data-adbtest="${esc(ent)}"><ha-icon icon="mdi:lan-connect"></ha-icon><span>${t.adbTest}</span></button>${res ? `<span class="adbres">${esc(res)}</span>` : ""}` : "";
     // Selected Fire TV not reachable: say what to do instead of only a red dot.
-    const down = ent && (!st[ent] || ["unavailable", "unknown"].includes(st[ent].state));
+    const down = this._fireDown(ent);
     const help = down ? `<div class="ehint adbhelp"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon><span>${esc(t.adbHelp)}</span></div>` : "";
-    return `<div class="dname">${t.adbFound}</div>${list}${help}${btn}`;
+    return `${list}${help}${btn}`;
   },
 
   // App management: read installed packages from the Fire TV, assign packages, add own apps.
@@ -82,21 +83,17 @@ export const fireEditorMixin = {
     }
   },
 
-  _directEdit(h, t, own) {
+  // Apps first (what is changed most), then the connection with its test, then "Advanced". caps: the list of capabilities (direct-editor.js).
+  _directEdit(h, t, caps = "") {
     const cur = this._fireCfg(h.id) || {};
     const allApps = this._appsOf(h.id);
-    const devs = Object.keys(this._devicesOf(h.id));
     const g = t.groups || {};
-    const dopts = [`<option value="">${t.directAuto}</option>`, ...devs.map((d) => `<option value="${esc(d)}" ${cur.device === d ? "selected" : ""}>${esc(d)}</option>`)].join("");
-    return `<div class="esec directedit" data-t="fire" data-hub="${esc(h.id)}"><div class="etitle">${t.direct}</div>
-      <div class="hint" style="padding:6px 0;text-align:left;font-size:12px">${t.directReq}</div>
-      <div class="adbstat">${this._adbStatus(cur, t, own)}</div>
-      ${this._grp(g.conn, `${own ? `<input type="hidden" data-direct="entity" value="${esc(cur.entity || "")}"><input type="hidden" data-direct="device" value="${esc(cur.device || "")}">` : `<label class="erow"><span>${t.directEntity}</span>${this._entSelect('data-direct', this._fireCandidates(), cur.entity || "", t)}</label>
-        <label class="erow"><span>${t.directDevice}</span><select data-direct="device">${dopts}</select></label>`}`)}
-      ${this._grp(g.fireAct, this._swRow(t.directAct, 'data-direct="inact"', cur.inActivities))}
+    return `<div class="esec directedit" data-hub="${esc(h.id)}"><div class="etitle">${t.fireApps}</div>
+      <input type="hidden" data-direct="entity" value="${esc(cur.entity || "")}"><input type="hidden" data-direct="device" value="${esc(cur.device || "")}">
       <div class="dname">${t.directShow}</div><div class="ehint pkgleg"><b>${t.pkgLegendLabel}</b> <ha-icon class="abadge s-unv" icon="mdi:help-circle-outline"></ha-icon>${t.unvChip} <ha-icon class="abadge s-ok" icon="mdi:check-circle-outline"></ha-icon>${t.instChip} <ha-icon class="abadge s-bad" icon="mdi:alert-circle-outline"></ha-icon>${t.missChip}</div><div class="cells">${allApps.map((a) => `<label class="erow approw"><input type="checkbox" data-hide-app="${esc(a.name)}" ${(cur.hiddenApps || []).includes(a.name) ? "" : "checked"}><span class="appname" title="${esc(a.pkg || "")}">${esc(a.name)}${this._appBadge(a, t)}</span>${!a.custom && cur.pkgs?.[a.name] ? `<button class="mini" data-pkgunmap="${esc(a.name)}" data-hub="${esc(h.id)}" title="${esc(fmtText(t.pkgUnmap, [cur.pkgs[a.name]]))}"><ha-icon icon="mdi:link-variant-off"></ha-icon></button>` : ""}${a.custom ? `<button class="mini" data-pkgdel="${esc(a.name)}" data-hub="${esc(h.id)}" title="${esc(t.pkgRemove)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</label>`).join("")}</div>
       ${this._appsEdit(h.id, cur, allApps, t)}
-      <div class="dname">${t.lockApps}</div><div class="ehint">${t.lockAppsMoved}</div>
+      ${this._grp("", this._swRow(t.directAct, 'data-direct="inact"', cur.inActivities))}
+      ${this._advFold("fireconn", t, `<div class="adbstat">${this._adbStatus(cur, t)}</div><div class="ehint">${t.directReq}</div>${caps}`, { title: t.fireConn, open: this._fireDown(cur.entity) })}
       ${this._advFold("fire", t, `${this._grp(g.conn, `<label class="erow"><span>${t.directModel}</span><select data-direct="model">${Object.entries(t.models).map(([k, v]) => `<option value="${k}" ${(cur.model || "all") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
         <label class="erow"><span>${t.directPrefer}</span><select data-direct="prefer"><option value="">${t.preferH}</option><option value="adb" ${cur.prefer === "adb" || cur.prefer === undefined ? "selected" : ""}>${t.preferA}</option></select></label>
         <div class="hint" style="padding:0 0 6px;text-align:left;font-size:12px">${t.preferHint}</div>
@@ -105,7 +102,7 @@ export const fireEditorMixin = {
       <div class="dname">${t.directShowKeys}</div><div class="cells">${FIRE_KEYS.filter(([, , c]) => !Object.values(ADB_KEYS).includes(c)).map(([l]) => `<label class="erow approw"><input type="checkbox" data-hide-key="${esc(l)}" ${(cur.hiddenKeys || []).includes(l) ? "" : "checked"}><span>${esc(t.fireKeys?.[l] || l)}</span></label>`).join("")}</div>`)}</div>`;
   },
 
-  // Events of the settings tab Fire TV.
+  // Events of the Fire TV page.
   _bindFireEditor(root) {
     root.querySelectorAll("[data-direct], [data-hide-app], [data-hide-key]").forEach((el) => el.addEventListener("change", () => this._saveDirect(el.closest(".directedit"))));
     root.querySelectorAll("[data-pkgread]").forEach((b) => b.addEventListener("click", () => this._readPackages(b.dataset.pkgread)));

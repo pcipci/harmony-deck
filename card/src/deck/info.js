@@ -85,8 +85,8 @@ export const infoMixin = {
   },
   _winToggle(hub, kind) { this._winSet(hub, this._winKind(hub) === kind ? null : kind); },
   // The shared backdrop (shared/win.js) asks these: is a window open, close it, unsaved input keeps it open (it shakes).
-  _winAny() { return this._edit ? !!this._closeAsk : !!((this._hubMenuOpen && (this._visHubs || []).length > 1) || this._winKind(this._hubSel)); },
-  _winClose() { if (this._edit) { this._closeAsk = false; this._rerender(); return; } this._winSet(this._hubSel, null); this._rerender(); },
+  _winAny() { return this._edit ? !!(this._closeAsk || this._hubMenuOpen) : !!((this._hubMenuOpen && (this._visHubs || []).length > 1) || this._winKind(this._hubSel)); },
+  _winClose() { if (this._edit) { this._closeAsk = false; this._hubMenuOpen = false; this._rerender(); return; } this._winSet(this._hubSel, null); this._rerender(); },
   _winDirty() { return !this._edit && !!this._appPick?.name?.trim(); },
   _winShake() {
     const w = this.shadowRoot?.querySelector(".win");
@@ -141,13 +141,11 @@ export const infoMixin = {
     return dev ? `<button class="mentry mopen" data-devset="${esc(dev)}" data-hub="${esc(h.id)}"><ha-icon icon="${esc(this._deviceIcon(dev, h.id))}"></ha-icon><span>${esc(fmtText(t.menuDevice, [dev]))}</span></button>` : "";
   },
 
-  // The page of one network device; its back arrow leads to the network devices of the room.
+  // The page of one network device; its back arrow leads to the devices of the room.
   async _devSettings(hub, device) {
     await this._onEdit("settings");
     if (this._editMode !== "settings") return;      // the settings are not loaded yet, a note says so
-    this._setGo({ _spage: "rooms", _sroom: hub, _hubSel: hub, _rsub: "dd" });
-    this._ddPage = { hub, device };
-    this._rerender();
+    this._setOpen("devs", device, { hub });
   },
 
   _legendHtml(t) {

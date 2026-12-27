@@ -10,17 +10,13 @@ export const activitiesMixin = {
 
   _activitiesView(h, cur, busy, t, index, part = "") {
     const hidden = this._hidden(h.id);
-    const shown = h.list.filter((n) => n !== "PowerOff" && (this._edit || !hidden.has(n)));
+    const shown = h.list.filter((n) => n !== "PowerOff" && !hidden.has(n));
     const locks = this._locks(h);
     const secOff = this._secLocked(h.id);
     const offAct = this._fireOfflineAct(h);
     const tiles = shown.map((n) => {
-      const on = !busy && cur === n, going = busy && h.starting === n, hid = hidden.has(n);
-      if (this._edit) {
-        return `<label class="tile edit-tile ${hid ? "hid" : ""}"><input type="checkbox" data-vis data-hub="${esc(h.id)}" data-act="${esc(n)}" ${hid ? "" : "checked"}>
-          <ha-icon icon="${esc(this._actIcon(h.id, n))}"></ha-icon><span>${esc(n)}</span></label>`;
-      }
-      if (!this._edit && secOff.has(n)) {
+      const on = !busy && cur === n, going = busy && h.starting === n;
+      if (secOff.has(n)) {
         const st2 = this._tileStyle();
         return `<button class="tile locked seclocked ts-${st2}" title="${esc(`${n} – ${t.secLockTile}`)}" data-seclocked data-hinttext="${esc(t.secLockTile)}">${st2 === "text" ? "" : `<ha-icon icon="${esc(this._actIcon(h.id, n))}"></ha-icon>`}${st2 === "icon" ? "" : `<span>${esc(n)}</span>`}<ha-icon class="lockic" icon="mdi:lock"></ha-icon></button>`;
       }
@@ -34,15 +30,15 @@ export const activitiesMixin = {
       return `<button class="tile ${on ? "on" : ""} ${going ? "going" : ""} ${lk ? "locked" : ""} ${hs ? "holdsw" : ""} ts-${st}" ${ac ? `style="--gac: ${ac}"` : ""} title="${esc(lk ? `${n} – ${t.locked} · ${t.longPress}` : hs ? `${n} – ${t.switchHold}` : n)}" ${lk ? "data-locked" : ""} ${hs ? `data-holdsw data-hinttext="${esc(t.switchHold)}"` : ""} data-hub="${esc(h.id)}" data-act="${esc(n)}">
         ${st === "text" ? "" : `<ha-icon icon="${esc(this._actIcon(h.id, n))}"></ha-icon>`}${st === "icon" ? "" : `<span>${esc(n)}</span>`}${lk ? `<ha-icon class="lockic" icon="mdi:lock"></ha-icon>` : ""}</button>`;
     }).join("");
-    const aTiles = this._edit ? [] : this._actionTiles(h, cur, t);
+    const aTiles = this._actionTiles(h, cur, t);
     const cols = Number(this._config.columns) || 3;
     const rest = (shown.length + aTiles.length) % cols;
     const offGoing = h.starting === "PowerOff" || Date.now() - (this._offPend?.[h.id] || 0) < 8000;
-    const offBtn = this._edit ? "" : `<button class="tile off holdoff ${offGoing ? "going" : ""} ${this._offAt(h.id) ? `trn ${rest === cols - 1 ? "one" : ""}` : ""}" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._offTip(h.id, t, this._config.off_label || t.off))}" ${this._winKeep(h.id)} data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}${this._offTileHtml(h.id, t)}</button>`;
-    const body = this._edit ? this._editHtml(t, h) : cur ? this._panelHtml(h, this._roles(h.id, cur), t, { ...this._mediaExtra(h, t), fire: this._fireActKeys(h, this._roles(h.id, cur), cur, t), small: this._activityFavs(h, this._roles(h.id, cur), t, cur), big: this._directHtml(h, this._roles(h.id, cur).nav, t, true, cur) }) : this._fireOnlyHtml(h, t);
+    const offBtn = `<button class="tile off holdoff ${offGoing ? "going" : ""} ${this._offAt(h.id) ? `trn ${rest === cols - 1 ? "one" : ""}` : ""}" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._offTip(h.id, t, this._config.off_label || t.off))}" ${this._winKeep(h.id)} data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}${this._offTileHtml(h.id, t)}</button>`;
+    const body = cur ? this._panelHtml(h, this._roles(h.id, cur), t, { ...this._mediaExtra(h, t), fire: this._fireActKeys(h, this._roles(h.id, cur), cur, t), small: this._activityFavs(h, this._roles(h.id, cur), t, cur), big: this._directHtml(h, this._roles(h.id, cur).nav, t, true, cur) }) : this._fireOnlyHtml(h, t);
     if (part === "grid") return `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>`;
     if (part === "below") return body;
-    return this._edit ? `${body}<div class="grid" data-t="acts">${tiles}</div>` : `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>${body}`;
+    return `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>${body}`;
   },
 
   // The Fire TV activity while its direct (ADB) link is not reachable and the option "lock when not reachable" is on, else null.

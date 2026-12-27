@@ -32,10 +32,10 @@ export const sourcesInfoMixin = {
     return `<details class="infopanel hubinfo srcinfo">${head}${rows.map(([k, v]) => `<div class="irow"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}${lines ? `<div class="esub">${esc(t.srcSetup)}</div>${lines}` : ""}</details>`;
   },
 
-  // Page "Sources and loaded data" of the settings tab "Hub".
-  _sourcesInfoHtml(t) {
+  // Section "Sources and loaded data" of the room shown (settings > Erweitert).
+  _sourcesInfoHtml(h, t) {
     const names = this._info?.diagnostics?.sources || [];
     const reg = `<div class="ehint">${esc(t.srcRegistered)}: ${esc(names.length ? names.join(", ") : t.srcNone)}</div>`;
-    return `<div class="esec" data-t="misc">${reg}${this._hubs().map((h) => this._sourcesHubHtml(h, t)).join("")}</div>`;
+    return `<div class="esec"><div class="etitle">${esc(t.srcTitle)}</div>${reg}${this._sourcesHubHtml(h, t)}</div>`;
   },
 };

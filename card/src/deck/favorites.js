@@ -10,7 +10,7 @@ export const favoritesMixin = {
     return [...set].filter((d) => this._devicesOf(hubId)[d]);
   },
 
-  _favEdit(h, t, standalone = false) {
+  _favEdit(h, t) {
     const acts = h.list.filter((n) => n !== "PowerOff");
     if (!acts.length) return "";
     const sel = this._afSel?.[h.id] && acts.includes(this._afSel[h.id]) ? this._afSel[h.id] : acts[0];
@@ -28,7 +28,7 @@ export const favoritesMixin = {
       const chips = sorted.map((c, i) => (i && grp(c) !== grp(sorted[i - 1]) ? '<i class="fbr"></i>' : "") + chip(c)).join("");
       return `<details class="fdev" data-fdev="${esc(d)}" ${this._afOpen?.[`${h.id}/${sel}/${d}`] ? "open" : ""}><summary>${esc(d)}</summary><div class="chipbox">${chips}</div></details>`;
     }).join("");
-    return `<div class="esec" ${standalone ? "" : 'data-t="acts"'}><div class="etitle" data-actfavs>${t.actFavs}</div>
+    return `<div class="esec"><div class="etitle" data-actfavs>${t.actFavs}</div>
       <div class="hint" style="padding:6px 0;text-align:left;font-size:12px">${t.actFavsHint}</div>
       <label class="erow"><span>${t.activity}</span><select data-afsel data-hub="${esc(h.id)}">${acts.map((n) => `<option ${n === sel ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${devs || `<div class="ehint">${t.favHint}</div>`}</div>`;
   },

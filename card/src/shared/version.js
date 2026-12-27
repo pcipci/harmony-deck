@@ -1,3 +1,3 @@
 // Version of the card (must match manifest.json; tests/test_package.py checks it).
 
-export const VERSION = "0.43.0";
+export const VERSION = "0.44.0";

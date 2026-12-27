@@ -1,34 +1,47 @@
-// Settings (0.40): list model, way back, change detection, and every setting of the old inventory still on a page.
+// Settings (0.44): list model, search, way back, change detection, and every setting of the old inventory still on a page.
 // The pages are rendered with the real card code (no browser: HTMLElement is a stub, the texts come from the translation files).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SETTINGS_ENTRIES, SETTINGS_MAP, ROOM_ROWS, settingsList, settingsTab, navUp, settingsChanged } from "../src/deck/settings-nav.js";
+import { ROOM_ENTRIES, CARD_ENTRIES, SETTINGS_MAP, entryOf, markSelector, navUp, searchHit, searchSettings, settingsChanged, settingsList } from "../src/deck/settings-nav.js";
+import { SETTINGS } from "../src/shared/settings-table.js";
 
-// --- list model
+// --- list model: the room first, then the card
 const l = settingsList({ admin: true, profiles: { active: "Parents", names: ["Parents", "Kids", "Gast"] } });
-assert.deepEqual(l.main.map((e) => e.id), ["look", "behave", "rooms", "keys", "profiles"]);
-assert.deepEqual(l.security.map((e) => e.id), ["security"]);
-assert.deepEqual(l.footer.map((e) => e.id), ["info"]);
-assert.deepEqual(l.main[4].infoArgs, ["Parents", 2]);
-assert.equal(l.main[4].info, "setProfilesMore");
-assert.equal(settingsList({ admin: false }).security.length, 0, "security only for admins");
-assert.equal(settingsList({ profiles: { active: "Standard", names: ["Standard"] } }).main[4].info, "setProfilesOne");
-assert.equal(SETTINGS_ENTRIES.length, 5);
+assert.deepEqual(l.room.map((e) => e.id), ["acts", "devs", "room", "adv"]);
+assert.deepEqual(l.card.map((e) => e.id), ["look", "behave", "keys", "profiles", "security", "info"]);
+const prof = (o) => settingsList(o).card.find((e) => e.id === "profiles");
+assert.deepEqual(prof({ profiles: { active: "Parents", names: ["Parents", "Kids", "Gast"] } }).infoArgs, ["Parents", 2]);
+assert.equal(prof({ profiles: { active: "Parents", names: ["Parents", "Kids"] } }).info, "setProfilesMore");
+assert.equal(prof({ profiles: { active: "Standard", names: ["Standard"] } }).info, "setProfilesOne");
+assert.ok(!settingsList({ admin: false }).card.some((e) => e.id === "security"), "security only for admins");
 
-// --- page -> section tag
-assert.equal(settingsTab({}), "nav");
-assert.equal(settingsTab({ page: "look" }), "look");
-assert.equal(settingsTab({ page: "rooms" }), "nav");
-assert.equal(settingsTab({ page: "rooms", sub: "acts" }), "acts");
-assert.equal(settingsTab({ page: "rooms", sub: "conn" }), "misc");
-assert.equal(settingsTab({ page: "info" }), "nav");
+// --- back goes one level up; there are two levels at most
+assert.deepEqual(navUp({ page: "acts", item: "TV" }), { page: "acts", item: null });
+assert.deepEqual(navUp({ page: "acts", item: null }), { page: null, item: null });
+assert.deepEqual(navUp({ page: "look" }), { page: null, item: null });
 
-// --- back goes one level up, never further
-assert.deepEqual(navUp({ page: "rooms", room: "r1", sub: "conn" }, 3), { page: "rooms", room: "r1", sub: null });
-assert.deepEqual(navUp({ page: "rooms", room: "r1", sub: null }, 3), { page: "rooms", room: null, sub: null });
-assert.deepEqual(navUp({ page: "rooms", room: null, sub: null }, 1), { page: null, room: null, sub: null });
-assert.deepEqual(navUp({ page: "rooms", room: null, sub: "keys" }, 1), { page: "rooms", room: null, sub: null });
-assert.deepEqual(navUp({ page: "look" }, 2), { page: null, room: null, sub: null });
+// --- search: every word counts, case and accents do not, the title wins over path and words
+const idx = [
+  { title: "Film", path: "Aktivitäten", words: "" },
+  { title: "Mediaplayer", path: "Aktivitäten › Film", words: "leiste titel" },
+  { title: "Eingänge und Einschalten", path: "Aktivitäten › Film", words: "hdmi" },
+  { title: "Mediaplayer", path: "Aktivitäten › Musik", words: "leiste titel" },
+];
+const find = (q) => searchSettings(idx, q).map((e) => idx.indexOf(e));
+assert.deepEqual(find("film"), [0, 1, 2]);
+assert.deepEqual(find("FILM media"), [1]);
+assert.deepEqual(find("eingange"), [2]);
+assert.deepEqual(find("hdmi"), [2]);
+assert.deepEqual(find("leiste musik"), [3]);
+assert.equal(searchSettings([{ title: "Media player", path: "Film" }], "mediaplayer").length, 1);
+assert.deepEqual(find("  "), []);
+assert.deepEqual(find("(nichts"), []);
+assert.deepEqual(searchHit("Eingänge und Einschalten", "eingange"), [0, 8]);
+assert.equal(searchHit("Größe", "grosse"), null, "another length: no wrong place marked");
+assert.deepEqual(searchHit("Mediaplayer", "Play film"), [5, 4]);
+assert.equal(markSelector('data-iconopen="dev|'), '[data-iconopen^="dev|"]');
+assert.equal(markSelector('data-setting="glow"'), '[data-setting="glow"]');
+assert.equal(markSelector("ngconn"), ".ngconn");
 
 // --- changed since opening (key order does not count)
 assert.equal(settingsChanged(null, { a: 1 }), false);
@@ -81,27 +94,37 @@ function card(skin, rooms) {
   c._hubSel = ids[0];
   return c;
 }
-function page(c, p, sub) {
-  c._editMode = "settings"; c._spage = p; c._rsub = sub || null; c._sroom = sub ? c._hubSel : null;
+// The page part of the settings (without the list beside it).
+function page(c, p, item) {
+  c._editMode = "settings"; c._spage = p; c._sitem = item || null;
   const t = c._t();
-  const h = c._hubs().find((x) => x.id === c._hubSel);
-  return c._editBody(h, t, c._activitiesView(h, null, false, t, 0));
+  const html = c._editBody(c._hubs().find((x) => x.id === c._hubSel), t, "");
+  return html.slice(html.indexOf('<div class="setr'));
 }
+function listOf(c) {
+  c._editMode = "settings"; c._spage = null; c._sitem = null;
+  const html = c._editBody(c._hubs().find((x) => x.id === c._hubSel), c._t(), "");
+  return html.slice(0, html.indexOf('<div class="setr'));
+}
+function fire(c) {
+  c._dd.hubs["remote.wz"]["Fire TV"] = { entity: "media_player.fire", page: "firetv", caps: ["state"] };
+  c._info.settings.directDevices["remote.wz"]["Fire TV"] = { entity: "media_player.fire", fire: {} };
+  c._hass.states["media_player.fire"] = { state: "on", attributes: { friendly_name: "Fire" } };
+}
+const itemOf = (m) => (m.item === "act" ? "Fernsehen" : m.item === "dev" ? (m.firePage ? "Fire TV" : "LG TV") : null);
 const missing = [];
 for (const [key, m] of Object.entries(SETTINGS_MAP)) {
   if (m.yaml) continue;
   const c = card(m.skin || "homebase", m.rooms || 1);
-  if (m.firePage) {
-    c._dd.hubs["remote.wz"]["Fire TV"] = { entity: "media_player.fire", page: "firetv", caps: [] };
-    c._info.settings.directDevices["remote.wz"]["Fire TV"] = { entity: "media_player.fire" };
-    c._ddPage = { hub: "remote.wz", device: "Fire TV" };
-  }
-  const html = page(c, m.page, m.sub);
+  if (m.firePage) fire(c);
+  if (m.caps) c._dd.hubs["remote.wz"]["LG TV"].caps = m.caps;
+  assert.ok(entryOf(m.page), `${key}: unknown page ${m.page}`);
+  const html = page(c, m.page, itemOf(m));
   const at = html.indexOf(m.mark);
-  if (at < 0) { missing.push(`${key} -> ${m.page}${m.sub ? `/${m.sub}` : ""} (${m.mark})`); continue; }
+  if (at < 0) { missing.push(`${key} -> ${m.page}${m.item ? `/${m.item}` : ""} (${m.mark})`); continue; }
   if (m.adv) {
     const fold = html.indexOf('<details class="esec fold adv"');
-    if (fold < 0 || fold > at) missing.push(`${key}: not inside the Advanced fold (${m.mark})`);
+    if (fold < 0 || fold > at) missing.push(`${key}: not inside a fold (${m.mark})`);
     else assert.ok(!/^<details class="esec fold adv"[^>]*\sopen/.test(html.slice(fold)), "the fold is closed by default");
   }
 }
@@ -120,10 +143,68 @@ for (const l of ["de", "en", "ru"]) assert.ok(texts[l].advanced && texts[l].noBl
   assert.equal(c._noBlur(), true);
 }
 
-// Pages hold nothing of other pages (one page = one section), the main list holds no setting at all.
-const list = page(card("homebase", 2), null);
-assert.ok(!/data-setting=|<select/.test(list), "main list has no settings rows");
+// The list holds the room and the rows of the card, no setting; a page holds nothing of other pages.
+{
+  const c = card("homebase", 2), html = listOf(c);
+  assert.ok(!/data-setting=|<select/.test(html), "the list has no settings rows");
+  for (const e of [...ROOM_ENTRIES, ...CARD_ENTRIES]) assert.ok(html.includes(`data-spage="${e.id}"`), e.id);
+  assert.ok(html.includes("data-hubmenu") && !html.includes("data-hubpick"), "room button, menu closed");
+  c._hubMenuOpen = true;
+  assert.ok(listOf(c).includes('data-hubpick="remote.sz"'));
+  assert.ok(!listOf(card("homebase", 1)).includes("data-hubmenu"), "one room: nothing to choose");
+}
 assert.ok(!page(card("homebase", 1), "behave").includes("data-fit"), "Platz is on Darstellung only");
+
+// One page per activity and device; an unreachable Fire TV shows its connection at once; an item that is gone shows the list.
+{
+  const c = card("homebase", 1); fire(c);
+  assert.ok(page(c, "acts").includes('data-sitem="Fernsehen"') && page(c, "devs").includes(`<small>${texts.de.devLinked.replace("{0}", "Fire")}</small>`));
+  const act = page(c, "acts", "Fernsehen");
+  for (const m of ["data-vis", "data-mpact", "data-rtrole", "sesec", "linkbox"]) assert.ok(act.includes(m), m);
+  assert.ok(!/data-adv="fireconn" open/.test(page(c, "devs", "Fire TV")));
+  c._hass.states["media_player.fire"].state = "unavailable";
+  assert.ok(/data-adv="fireconn" open/.test(page(c, "devs", "Fire TV")));
+  assert.ok(page(c, "acts", "gibt es nicht").includes('data-sitem="Fernsehen"'));
+}
+
+// The link: one per room, on the page of its activity; the page of another activity only points there.
+{
+  const c = card("homebase", 1);
+  c._hass.states["remote.wz"].attributes.activity_list = ["PowerOff", "Fernsehen", "Musik"];
+  c._info.settings.links = { "remote.wz": [{ activity: "Musik", entity: "media_player.lg" }] };
+  assert.ok(page(c, "acts", "Musik").includes('data-link="entity"'));
+  const other = page(c, "acts", "Fernsehen");
+  assert.ok(!other.includes('data-link="entity"') && other.includes('data-sitem="Musik"'));
+}
+
+// Show as a tile: one switch per activity, the others keep their state.
+{
+  const c = card("homebase", 1);
+  c._info.settings.hidden = { "remote.wz": ["Musik"] };
+  const sent = []; c._saveSettings = async (x) => { sent.push(x); };
+  await c._visSave("remote.wz", "Fernsehen", false);
+  assert.deepEqual(sent[0], { hidden: { "remote.wz": ["Musik", "Fernsehen"] } });
+  await c._visSave("remote.wz", "Musik", true);
+  assert.deepEqual(sent[1], { hidden: { "remote.wz": [] } });
+}
+
+// Search on the real pages: every named setting is found by its name, a hit names a page that shows it, nothing is offered that the page does not show.
+for (const lang of ["de", "en", "ru"]) for (const skin of ["homebase", "pebble", "glass"]) {
+  const c = card(skin, 2); c._text = texts[lang]; fire(c);
+  c._dd.hubs["remote.wz"]["LG TV"].caps = ["volume_set"];
+  const t = c._t(), h = c._hubs().find((x) => x.id === c._hubSel), index = c._setIndex(h, t);
+  assert.ok(index.every((e) => e.title && e.path && e.icon && e.go.page), `${lang}: complete entries`);
+  for (const [key, m] of Object.entries(SETTINGS_MAP)) {
+    const label = texts[lang][m.title || SETTINGS[key]?.label];
+    if (!label || (m.skin && m.skin !== skin)) continue;
+    const hits = searchSettings(index, label).filter((e) => e.go.page === m.page && (!e.go.mark || e.go.mark === m.mark));
+    const shown = page(c, m.page, itemOf(m)).includes(m.mark);
+    assert.equal(hits.length > 0, shown, `${lang}/${skin}: ${key} (${label})`);
+  }
+  for (const e of index.filter((x) => x.go.mark)) assert.ok(page(c, e.go.page, e.go.item).includes(e.go.mark), `${e.title}: ${e.go.mark}`);
+  assert.ok(index.some((e) => e.go.hub === "remote.sz"), "other rooms by name");
+}
+for (const l of ["de", "en", "ru"]) assert.deepEqual(Object.keys(texts[l].searchWords).filter((k) => !SETTINGS_MAP[k]), [], `search words without a setting in ${l}`);
 
 // Platz rows show the profile values; the hint "one profile per device" is under the group and on the profile page.
 {
@@ -197,6 +278,6 @@ assert.ok(!page(card("homebase", 1), "behave").includes("data-fit"), "Platz is o
 }
 
 // Every text the pages name through a table exists in all three languages.
-const keys = [...SETTINGS_ENTRIES.flatMap((e) => [e.title, e.info]), "setSecurity", "setSecurityInfo", "setInfo", "setInfoInfo", "setProfilesOne", "setProfilesMore", ...ROOM_ROWS.flatMap((r) => [r[1], r[2]])].filter(Boolean);
+const keys = [...[...ROOM_ENTRIES, ...CARD_ENTRIES].flatMap((e) => [e.title, e.info]), "setProfilesOne", "setProfilesMore", ...Object.values(SETTINGS_MAP).map((m) => m.title)].filter(Boolean);
 for (const [lang, tx] of Object.entries(texts)) assert.deepEqual(keys.filter((k) => typeof tx[k] !== "string"), [], `texts missing in ${lang}`);
 console.log("settings-nav ok");

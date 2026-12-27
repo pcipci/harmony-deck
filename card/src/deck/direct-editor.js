@@ -1,9 +1,8 @@
-// Settings tab "Direct devices": link a Harmony device to a Home Assistant media player (see directdev.py).
+// Settings > page of a device: link a Harmony device to a Home Assistant media player (see directdev.py).
 // The integration says which players are possible, what each one can do and what it reports now; the card
 // only shows that and stores the link ({hub: {device: {entity, volumeDirect}}}).
 import { PLATFORMS } from "../shared/platforms.js";
 import { esc } from "../shared/util.js";
-import { pageHead } from "../shared/head.js";
 import { fmtText } from "../shared/i18n.js";
 import { settingValue } from "../shared/settings-table.js";
 
@@ -75,55 +74,48 @@ export const directEditorMixin = {
     return [room, kind].filter(Boolean).join(" · ") || plat || id.split(".")[1];
   },
 
-  // The tab: one line per Harmony device (player, state dot, button to its page) and, if there is one, a suggestion.
-  _directDevHtml(h, t) {
-    const devs = Object.keys(this._devicesOf(h.id));
-    if (!this._dd) { this._ddLoad(); return `<div class="esec" data-t="dd"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddLoading}</div></div>`; }
-    if (this._ddPage?.hub === h.id) return this._ddPageHtml(h, t);
-    const info = this._dd.hubs?.[h.id] || {};
-    const links = this._ddLinks()[h.id] || {};
-    const name = (id) => this._hass.states?.[id]?.attributes?.friendly_name || id;
-    const cands = this._dd.candidates || [];
-    const rows = devs.map((d) => {
-      const cur = links[d]?.entity || "";
-      const item = info[d] || {};
-      const ids = cands.map((c) => c.entity);
-      if (cur && !ids.includes(cur)) ids.push(cur);
-      // Players that fit this device (room, kind, maker, name) come first, the rest below.
-      const fits = (item.fits || []).filter((id) => ids.includes(id));
-      // Several players with the same name (two Fire TV cubes, two LG TVs): the room and the kind tell them apart.
-      const same = (id) => ids.filter((x) => name(x) === name(id)).length > 1;
-      const option = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name(id))}${same(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
-      const rest = ids.filter((id) => !fits.includes(id));
-      const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option).join("")}</optgroup>` : rest.map(option).join("")}`;
-      let suggest = "";
-      if (!cur && item.suggest) {
-        suggest = `<div class="ddsug"><span class="ddsugtx" title="${esc(item.suggest)}">${fmtText(t.ddSuggest, [esc(name(item.suggest))])}</span><button type="button" class="mini ic" data-ddtake="${esc(item.suggest)}" data-dev="${esc(d)}" title="${esc(t.ddTake)}" aria-label="${esc(t.ddTake)}"><ha-icon icon="mdi:check"></ha-icon></button><button type="button" class="mini ic" data-ddnever data-dev="${esc(d)}" title="${esc(t.ddNever)}" aria-label="${esc(t.ddNever)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
-      } else if (!cur && item.noSuggest && !this._dd.suggestOff) {
-        suggest = `<div class="ddsug"><span class="ddsugtx">${esc(t.ddNeverSet)}</span><button type="button" class="mini ic" data-ddagain data-dev="${esc(d)}" title="${esc(t.ddAgain)}" aria-label="${esc(t.ddAgain)}"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon></button></div>`;
-      }
-      let dot = `<span class="ddslot"></span>`, page = `<span class="ddslot cog"></span>`;
-      if (cur) {
-        const live = this._hass.states?.[cur];
-        const ok = item.known !== false && live && !["unavailable", "unknown"].includes(live.state);
-        dot = `<span class="adbdot ${ok ? "ok" : "bad"}" title="${esc(ok ? t.adbOk : t.adbDown)}"></span>`;
-        page = `<button type="button" class="mini ic" data-ddpage data-dev="${esc(d)}" title="${esc(t.ddSettings)}" aria-label="${esc(t.ddSettings)}"><ha-icon icon="mdi:cog-outline"></ha-icon></button>`;
-      }
-      return `<div class="egrp ddrow" data-hub="${esc(h.id)}"><div class="ddline"><span class="ddname"><ha-icon icon="${esc(this._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></span>${dot}<select data-ddent data-dev="${esc(d)}" title="${esc(cur ? name(cur) : "")}">${opts}</select>${page}</div>${suggest}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
-    });
-    const sugSw = this._swRow(t.ddSuggestShow, "data-ddsugon", !this._ddSuggest().off);
-    return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddHint}</div>${cands.length ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${rows.join("")}${this._advFold("dd", t, sugSw)}</div>`;
+  _ddName(id) { return this._hass.states?.[id]?.attributes?.friendly_name || id; },
+
+  // Is the linked player there right now?
+  _ddLive(h, d) {
+    const cur = this._ddLinks()[h.id]?.[d]?.entity;
+    const live = cur && this._hass.states?.[cur];
+    return !!live && this._dd?.hubs?.[h.id]?.[d]?.known !== false && !["unavailable", "unknown"].includes(live.state);
   },
 
-  // The page of one linked device: Fire TV = its own settings (apps, keys, connection), everything else = what the player can do.
-  _ddPageHtml(h, t) {
-    const d = this._ddPage.device;
+  // The player of one device: choice, state dot and, if there is one, a suggestion.
+  _ddLineHtml(h, t, d) {
+    const item = this._dd.hubs?.[h.id]?.[d] || {};
+    const cur = this._ddLinks()[h.id]?.[d]?.entity || "";
+    const name = (id) => this._ddName(id);
+    const cands = this._dd.candidates || [];
+    const ids = cands.map((c) => c.entity);
+    if (cur && !ids.includes(cur)) ids.push(cur);
+    // Players that fit this device (room, kind, maker, name) come first, the rest below.
+    const fits = (item.fits || []).filter((id) => ids.includes(id));
+    // Several players with the same name (two Fire TV cubes, two LG TVs): the room and the kind tell them apart.
+    const same = (id) => ids.filter((x) => name(x) === name(id)).length > 1;
+    const option = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name(id))}${same(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
+    const rest = ids.filter((id) => !fits.includes(id));
+    const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option).join("")}</optgroup>` : rest.map(option).join("")}`;
+    let suggest = "";
+    if (!cur && item.suggest) {
+      suggest = `<div class="ddsug"><span class="ddsugtx" title="${esc(item.suggest)}">${fmtText(t.ddSuggest, [esc(name(item.suggest))])}</span><button type="button" class="mini ic" data-ddtake="${esc(item.suggest)}" data-dev="${esc(d)}" title="${esc(t.ddTake)}" aria-label="${esc(t.ddTake)}"><ha-icon icon="mdi:check"></ha-icon></button><button type="button" class="mini ic" data-ddnever data-dev="${esc(d)}" title="${esc(t.ddNever)}" aria-label="${esc(t.ddNever)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+    } else if (!cur && item.noSuggest && !this._dd.suggestOff) {
+      suggest = `<div class="ddsug"><span class="ddsugtx">${esc(t.ddNeverSet)}</span><button type="button" class="mini ic" data-ddagain data-dev="${esc(d)}" title="${esc(t.ddAgain)}" aria-label="${esc(t.ddAgain)}"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon></button></div>`;
+    }
+    const ok = this._ddLive(h, d);
+    const dot = cur ? `<span class="adbdot ${ok ? "ok" : "bad"}" title="${esc(ok ? t.adbOk : t.adbDown)}"></span>` : "";
+    return `<div class="ddrow"><div class="iconrow"><span class="iname">${t.devNet}</span><div class="ddline">${dot}<select data-ddent data-dev="${esc(d)}" aria-label="${esc(t.devNet)}" title="${esc(cur ? name(cur) : "")}">${opts}</select></div></div>${suggest}${cands.length || cur ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
+  },
+
+  // What a linked device adds to its page: Fire TV = its own settings (apps, keys, connection), everything else = what the player can do.
+  _ddPageHtml(h, t, d) {
     const item = this._dd.hubs?.[h.id]?.[d] || {};
     const link = this._ddLinks()[h.id]?.[d];
-    const head = pageHead(`${esc(d)}${item.platform ? ` <small>${esc(PLATFORMS[item.platform] || item.platform)}</small>` : ""}`, { back: { attr: "data-ddback", label: t.ddBack }, close: { attr: 'data-edit="off"', label: t.winClose } });
-    if (!link) return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}">${head}<div class="ehint">${t.ddNone}</div></div>`;
+    if (!link) return "";
     if (item.page === "firetv") {
-      return `<div class="ddpage" data-hub="${esc(h.id)}" data-t="dd">${head}${this._ddCapList(item, item.caps || [], t)}${this._directEdit(h, t, true).replace('data-t="fire"', 'data-t="dd"')}${this._ddOffCheckHtml(link, d, t)}</div>`;
+      return `<div class="ddpage" data-hub="${esc(h.id)}">${this._directEdit(h, t, this._ddCapList(item, item.caps || [], t))}<div class="esec">${this._ddOffCheckHtml(link, d, t)}</div></div>`;
     }
     const caps = item.caps || [];
     const has = (c) => caps.includes(c);
@@ -144,7 +136,7 @@ export const directEditorMixin = {
     // All capabilities at a glance (also for comparing two devices); "last seen" = remembered, not reported right now.
     const capList = this._ddCapList(item, caps, t);
     const rescan = `<div class="egrp ddrescan"><button type="button" class="mini txt" data-ddrescan data-dev="${esc(d)}" title="${esc(t.ddRescanHint)}"><ha-icon icon="mdi:refresh"></ha-icon><span>${t.ddRescan}</span></button><span class="ehint" data-ddrescanmsg>${this._ddRescanMsg?.[d] || ""}</span></div>`;
-    return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}">${head}${capList}${rescan}
+    return `<div class="esec" data-hub="${esc(h.id)}"><div class="etitle">${esc(PLATFORMS[item.platform] || item.platform || t.devNet)}</div>${capList}${rescan}
       ${(item.quirks || []).map((q) => `<div class="ehint ddquirk">${esc(t.ddQuirks[q] || q)}</div>`).join("")}
       <div class="egrp">${rowsHtml}${caption}</div><div class="ddmsg ehint" data-ddmsg></div>
       ${this._ddInputsHtml(item, link, () => item.sources, d, t)}${this._ddOffCheckHtml(link, d, t)}
@@ -197,7 +189,6 @@ export const directEditorMixin = {
   },
 
   _bindDirectDev(root) {
-    root.querySelectorAll("[data-ddpage]").forEach((b) => b.addEventListener("click", () => { this._ddPage = { hub: b.closest("[data-hub]").dataset.hub, device: b.dataset.dev }; this._rerender(); }));
     root.querySelectorAll("[data-ddrescan]").forEach((b) => b.addEventListener("click", async () => {
       const t = this._t();
       const dev = b.dataset.dev;
@@ -211,7 +202,6 @@ export const directEditorMixin = {
       await this._ddLoad(true);
       this._rerender();
     }));
-    root.querySelectorAll("[data-ddback]").forEach((b) => b.addEventListener("click", () => { this._ddPage = null; this._ddLoad(true); this._rerender(); }));
     root.querySelectorAll("[data-ddctl]").forEach((el) => {
       const hub = () => el.closest("[data-hub]").dataset.hub, box = () => el.closest("[data-hub]");
       if (el.type === "range") {

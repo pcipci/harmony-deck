@@ -66,7 +66,7 @@ Die Universal Remote Card unterstützt viel mehr Plattformen und ist sehr frei g
 Harmony Deck nutzt vier Arten von Daten:
 
 1. **Öffentliche Daten:** die Attribute der Remote-Entität des Hubs (`activity_list`, `current_activity`) und die Dateien `harmony_<id>.conf` (Geräte und Befehle).
-2. **Deine eigenen Einstellungen:** Tastenzuordnung je Aktivität, Eingänge und Einschalten, bearbeitet in Einstellungen > Räume und Geräte. Sie werden dauerhaft gespeichert und haben immer Vorrang.
+2. **Deine eigenen Einstellungen:** Tastenzuordnung je Aktivität, Eingänge und Einschalten, bearbeitet in Einstellungen > Aktivitäten auf der Seite der Aktivität. Sie werden dauerhaft gespeichert und haben immer Vorrang.
 3. **Angemeldete Quellen** (optional, nur originale Logitech-Hubs), angemeldet über `harmony_deck.sources`. Das getrennte Zusatzpaket **Harmony Deck Extras** 0.3 ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), Domain `harmony_deck_extras`, Installation über HACS als benutzerdefiniertes Repository, braucht Harmony Deck 0.40) liest die Hub-Konfiguration originaler Logitech-Hubs. Alte Tokens, die es gespeichert hatte, gibt es beim ersten Start an Harmony Deck weiter.
 4. **Eingebaute NG-Schicht:** Harmony-NG-Hubs (Community-Firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), Kompatibilitätsmodus mit der Core-Harmony-Integration) liest Harmony Deck selbst, **ohne Zusatzpaket**: Die Eingänge kommen aus der Startsequenz jeder Aktivität, die Tastenrollen werden je Aktivität gewählt. Harmony Deck findet den Hub über die Adressen deiner `harmony`- und `harmony_ng`-Einträge und seine `/health`-Seite (Port 8089); ein Netzwerk-Scan findet nicht statt. Ein Token ist nur nötig, wenn der NG-Hub eine Anmeldung verlangt (Antwort 200 ohne Token = nicht nötig, 401 = nötig). Es ist dein eigenes Token, es liegt in Home Assistant, wird nie wieder angezeigt und nie protokolliert.
 
@@ -78,7 +78,7 @@ Reihenfolge der Schichten: deine eigenen Einstellungen > angemeldete Quellen (Ex
 | **NG-Hub (Kompatibilitätsmodus)**, ohne Zusatzpaket | automatisch | je Aktivität gewählt | automatisch, aus der Startsequenz der Aktivitäten |
 | **Originaler Hub ohne Extras** | automatisch | pro Hub geschätzt, änderbar | von Hand im Editor |
 
-Harmony NG ganz ohne Home-Assistant-Integration (kein `harmony`- oder `harmony_ng`-Eintrag) wird noch nicht unterstützt. Kann die NG-Schicht einen Hub nicht lesen (noch kein Token, falsche Adresse, nicht erreichbar), verhält er sich wie ein originaler Hub ohne Extras. Die Seite **Einstellungen > Räume und Geräte > Raum > Verbindung** zeigt Typ, Datenquelle und Status (verbunden, Token fehlt, Token abgelehnt, falsche Adresse weil die Daten nicht passen, gleiche Adresse wie ein anderer Hub, nicht erreichbar) und lässt dich das Token setzen, ändern oder löschen, die Adresse ändern und neu prüfen. Einzelheiten: [Handbuch](docs/HANDBUCH.md#15-verbindung-harmony-ng-hubs).
+Harmony NG ganz ohne Home-Assistant-Integration (kein `harmony`- oder `harmony_ng`-Eintrag) wird noch nicht unterstützt. Kann die NG-Schicht einen Hub nicht lesen (noch kein Token, falsche Adresse, nicht erreichbar), verhält er sich wie ein originaler Hub ohne Extras. Die Seite **Einstellungen > Erweitert > Verbindung** zeigt Typ, Datenquelle und Status (verbunden, Token fehlt, Token abgelehnt, falsche Adresse weil die Daten nicht passen, gleiche Adresse wie ein anderer Hub, nicht erreichbar) und lässt dich das Token setzen, ändern oder löschen, die Adresse ändern und neu prüfen. Einzelheiten: [Handbuch](docs/HANDBUCH.md#15-verbindung-harmony-ng-hubs).
 
 Ohne Zusatzpaket und ohne NG-Daten funktionieren Aktivitäten, Geräte, jeder Befehl, Favoriten, Aktionen und die Sperre. Die Tastenrollen werden pro Hub aus den Tastenlisten der Geräte geschätzt (Lautstärke: Verstärker oder Soundbar vor dem Fernseher; Navigation: Player, Streamer oder Konsole vor dem Fernseher; Kanal: eine Box mit Kanaltasten; Wiedergabe: ein Player) und im Editor angezeigt, wo du sie ändern kannst. Eingänge und Einschalten je Aktivität musst du dann dort von Hand setzen; sie werden dauerhaft gespeichert.
 
@@ -115,8 +115,8 @@ Die Karten liefert die Integration selbst aus. Nichts muss nach `www` kopiert od
    type: custom:harmony-deck-card
    ```
    Alle Hubs erscheinen als Reiter. Eine Aktivität antippen startet sie.
-2. In der Karte **ⓘ** antippen, dann **Einstellungen**, **Favoriten** oder **Aktionen**. Die Einstellungen sind eine Liste von Seiten (Darstellung, Bedienung, Räume und Geräte, Tasten und Aktionen, Profile); jede Seite beginnt mit einer kurzen Erklärung. Unten speichert **Übernehmen** und **Verwerfen** nimmt die Änderungen seit dem Öffnen zurück.
-3. Fire TV (optional): Einstellungen → **Räume und Geräte** → Raum → **Netzwerkgeräte** → den `media_player` der Android-TV-Integration neben dem Fire TV wählen, das Zahnrad antippen, dann **Verbindung testen**.
+2. In der Karte **ⓘ** antippen, dann **Einstellungen**, **Favoriten** oder **Aktionen**. Oben in den Einstellungen steht eine Suche, darunter der offene Raum (eine Seite je Aktivität und je Gerät), dann die Karte (Darstellung, Bedienung, Tasten und Aktionen, Profile). Unten speichert **Übernehmen** und **Verwerfen** nimmt die Änderungen seit dem Öffnen zurück.
+3. Fire TV (optional): Einstellungen → **Geräte** → Fire TV → bei **Netzwerkgerät** den `media_player` der Android-TV-Integration wählen, dann **Verbindung und Test** → **Verbindung testen**.
 4. Sperre (optional): die Sicherheitskarte auf eine Seite nur für Erwachsene legen:
    ```yaml
    type: custom:harmony-deck-security
@@ -126,7 +126,18 @@ Die Karten liefert die Integration selbst aus. Nichts muss nach `www` kopiert od
 Die ausführliche Anleitung steht im [Handbuch](docs/HANDBUCH.md) (englisch: [Manual](docs/MANUAL.md)).
 
 <p align="center">
-  <img src="docs/images/settings.png" width="32%" alt="Einstellungen">
+  <img src="docs/images/settings.png" width="32%" alt="Einstellungen mit Suche">
+  <img src="docs/images/settings-activity.png" width="32%" alt="Seite einer Aktivität">
+  <img src="docs/images/firetv-settings.png" width="32%" alt="Seite des Fire TV">
+</p>
+
+<p align="center">
+  <img src="docs/images/settings-wide.png" width="70%" alt="Breite Karte: Liste und Seite nebeneinander">
+</p>
+
+**Der Bildschirm soll sich nicht drehen?** Eine Webseite kann die Drehung auf dem iPhone nicht sperren, deshalb stellst du das am Gerät ein: [so geht es](docs/HANDBUCH.md#bildschirm-soll-sich-nicht-drehen).
+
+<p align="center">
   <img src="docs/images/firetv.png" width="32%" alt="Fire TV">
   <img src="docs/images/skins.png" width="32%" alt="Looks">
 </p>
@@ -161,7 +172,7 @@ Acht der 15 Looks gehen über Farben hinaus: **Terminal** (grüner Leuchtschirm 
 **Netzwerksteuerung** verbindet ein Harmony-Gerät mit seinem Mediaplayer in Home Assistant. Die Tasten gehen weiter per Infrarot; der Player ergänzt, was Infrarot nicht kann: ist er wirklich an, welcher Eingang, welche Lautstärke genau. Steht ein Gerät nach dem Aktivitätsstart falsch, bietet ein Hinweis unter dem Status die Korrektur an. Jedes verbundene Gerät bekommt ein eigenes Gerät in Home Assistant („LG TV (Netzwerk)“) mit Plattform, Fähigkeiten und Zustand; ein verbundener Fire TV ist dasselbe Gerät und trägt den Sensor „ADB erreichbar“. Ein Zahnrad neben jedem Gerät öffnet seine Seite: was der Player kann als Zeilen mit Knöpfen (Ein/Aus, Lautstärke, Stumm, Quellen) oder beim Fire TV seine Apps, Texteingabe und Tasten.
 
 <p align="center">
-  <img src="docs/images/network.png" width="24%" alt="Netzwerksteuerung">
+  <img src="docs/images/network.png" width="24%" alt="Geräte und womit sie verbunden sind">
   <img src="docs/images/mismatch.png" width="24%" alt="Soll und Ist">
   <img src="docs/images/netstep.png" width="24%" alt="Schritt Netzwerk-Befehl">
   <img src="docs/images/devicepage.png" width="24%" alt="Geräteseite">

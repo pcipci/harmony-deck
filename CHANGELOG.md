@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.44.0
+
+### Added
+- **Search in the settings:** type a word ("volume", "HDMI", "token", the name of a device) and tap a hit; the card opens the page, scrolls to the option and frames it. It finds other words for the same thing too ("rename", "loud", "slow") in English, German and Russian.
+- **One page per activity:** icon, tile, media player, which device gets the keys, inputs and power on, link and lock. Before, this was spread over four pages.
+- **One page per device:** icon and network device together; for the Fire TV the apps come first, connection test and rare options are folded (the test opens by itself when the Fire TV cannot be reached).
+- **Wide cards** (from 760 pixels) show the list on the left and the page on the right.
+- Manual: how to keep the screen from rotating on Android and iPhone.
+
+### Changed
+- **Settings reordered:** search, then the room you have open (Activities, Devices, Name and display, Advanced), then the card (Appearance, Behaviour, Keys and actions, Profiles, Security, Info and diagnostics). Two levels at most. The page "Rooms and devices" is gone; the room is changed at its name. Stored settings stay as they are.
+- The connection to a Harmony NG hub (token, address) is now under Settings > Advanced.
+
+### Fixed
+- Entries of the settings use at most two lines in every look, also on narrow phones (in Pebble "Keys and actions" took three in German).
+- The settings keep their height while you type in the search.
+
 ## 0.43.0
 
 ### Added

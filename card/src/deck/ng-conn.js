@@ -1,4 +1,4 @@
-// Settings > Räume und Geräte > room > "Verbindung": the NG connection of one hub (type, data source, status, access token, address).
+// Settings > room > "Erweitert", the NG connection of one hub (type, data source, status, access token, address).
 // Backend: harmony_deck/ng_get (everyone), ng_set and ng_check (administrators). The token is NEVER returned by the backend and
 // is never kept here: it exists only in the password field while it is open and is cleared after saving.
 import { esc } from "../shared/util.js";
@@ -47,7 +47,7 @@ const row = (label, value, cls = "") => `<div class="nrow ${cls}"><span class="n
 
 // o: {admin, edit ("token" | "delete" | "host" | ""), err (text), busy, loading, nameOf(title)}
 export function ngHtml(view, t, o = {}) {
-  if (!view) return `<div class="esec ngconn" data-t="misc"><div class="ehint">${esc(o.loading ? t.ngLoading : t.ngNoData)}</div></div>`;
+  if (!view) return `<div class="esec ngconn"><div class="ehint">${esc(o.loading ? t.ngLoading : t.ngNoData)}</div></div>`;
   const rules = ngRules(view, o.admin);
   const chip = ngChip(view.status);
   const edit = o.edit || "";
@@ -86,7 +86,7 @@ export function ngHtml(view, t, o = {}) {
   ].join("");
   const check = rules.check ? `<div class="nact">${mark(btn("check", "mdi:refresh", o.busy ? t.ngBusy : t.ngRecheck))}</div>` : "";
   const err = o.err ? `<div class="ehint err" role="alert">${esc(o.err)}</div>` : "";
-  return `<div class="esec ngconn" data-t="misc"><div class="nrows infopanel">${rows}</div>${err}${check}<div class="ehint ngexplain">${esc(t.ngExplain)}</div></div>`;
+  return `<div class="esec ngconn"><div class="etitle">${esc(t.ngTitle)}</div><div class="nrows infopanel">${rows}</div>${err}${check}<div class="ehint ngexplain">${esc(t.ngExplain)}</div></div>`;
 }
 
 export const ngConnMixin = {
@@ -145,8 +145,8 @@ export const ngConnMixin = {
 
   _bindNg(root, h) {
     if (!this._edit || !h) return;
-    if (this._ng === undefined && !this._ngLoading && this._etabNow() === "misc") this._ngLoad();
-    if (this._rsub !== "conn") return;
+    if (this._ng === undefined && !this._ngLoading && this._spage === "adv") this._ngLoad();
+    if (this._spage !== "adv") return;
     const val = (sel) => root.querySelector(sel)?.value ?? "";
     const go = (act) => {
       const set = (edit) => { this._ngEdit = edit; this._ngErr = ""; this._rerender(); };

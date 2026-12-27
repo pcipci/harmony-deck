@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.43.0";
+  var VERSION = "0.44.0";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -1832,17 +1832,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     _activitiesView(h, cur, busy, t, index, part = "") {
       const hidden = this._hidden(h.id);
-      const shown = h.list.filter((n) => n !== "PowerOff" && (this._edit || !hidden.has(n)));
+      const shown = h.list.filter((n) => n !== "PowerOff" && !hidden.has(n));
       const locks = this._locks(h);
       const secOff = this._secLocked(h.id);
       const offAct = this._fireOfflineAct(h);
       const tiles = shown.map((n) => {
-        const on2 = !busy && cur === n, going = busy && h.starting === n, hid = hidden.has(n);
-        if (this._edit) {
-          return `<label class="tile edit-tile ${hid ? "hid" : ""}"><input type="checkbox" data-vis data-hub="${esc(h.id)}" data-act="${esc(n)}" ${hid ? "" : "checked"}>
-          <ha-icon icon="${esc(this._actIcon(h.id, n))}"></ha-icon><span>${esc(n)}</span></label>`;
-        }
-        if (!this._edit && secOff.has(n)) {
+        const on2 = !busy && cur === n, going = busy && h.starting === n;
+        if (secOff.has(n)) {
           const st2 = this._tileStyle();
           return `<button class="tile locked seclocked ts-${st2}" title="${esc(`${n} – ${t.secLockTile}`)}" data-seclocked data-hinttext="${esc(t.secLockTile)}">${st2 === "text" ? "" : `<ha-icon icon="${esc(this._actIcon(h.id, n))}"></ha-icon>`}${st2 === "icon" ? "" : `<span>${esc(n)}</span>`}<ha-icon class="lockic" icon="mdi:lock"></ha-icon></button>`;
         }
@@ -1856,15 +1852,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         return `<button class="tile ${on2 ? "on" : ""} ${going ? "going" : ""} ${lk ? "locked" : ""} ${hs ? "holdsw" : ""} ts-${st}" ${ac ? `style="--gac: ${ac}"` : ""} title="${esc(lk ? `${n} – ${t.locked} · ${t.longPress}` : hs ? `${n} – ${t.switchHold}` : n)}" ${lk ? "data-locked" : ""} ${hs ? `data-holdsw data-hinttext="${esc(t.switchHold)}"` : ""} data-hub="${esc(h.id)}" data-act="${esc(n)}">
         ${st === "text" ? "" : `<ha-icon icon="${esc(this._actIcon(h.id, n))}"></ha-icon>`}${st === "icon" ? "" : `<span>${esc(n)}</span>`}${lk ? `<ha-icon class="lockic" icon="mdi:lock"></ha-icon>` : ""}</button>`;
       }).join("");
-      const aTiles = this._edit ? [] : this._actionTiles(h, cur, t);
+      const aTiles = this._actionTiles(h, cur, t);
       const cols = Number(this._config.columns) || 3;
       const rest = (shown.length + aTiles.length) % cols;
       const offGoing = h.starting === "PowerOff" || Date.now() - (this._offPend?.[h.id] || 0) < 8e3;
-      const offBtn = this._edit ? "" : `<button class="tile off holdoff ${offGoing ? "going" : ""} ${this._offAt(h.id) ? `trn ${rest === cols - 1 ? "one" : ""}` : ""}" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._offTip(h.id, t, this._config.off_label || t.off))}" ${this._winKeep(h.id)} data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}${this._offTileHtml(h.id, t)}</button>`;
-      const body = this._edit ? this._editHtml(t, h) : cur ? this._panelHtml(h, this._roles(h.id, cur), t, { ...this._mediaExtra(h, t), fire: this._fireActKeys(h, this._roles(h.id, cur), cur, t), small: this._activityFavs(h, this._roles(h.id, cur), t, cur), big: this._directHtml(h, this._roles(h.id, cur).nav, t, true, cur) }) : this._fireOnlyHtml(h, t);
+      const offBtn = `<button class="tile off holdoff ${offGoing ? "going" : ""} ${this._offAt(h.id) ? `trn ${rest === cols - 1 ? "one" : ""}` : ""}" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._offTip(h.id, t, this._config.off_label || t.off))}" ${this._winKeep(h.id)} data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}${this._offTileHtml(h.id, t)}</button>`;
+      const body = cur ? this._panelHtml(h, this._roles(h.id, cur), t, { ...this._mediaExtra(h, t), fire: this._fireActKeys(h, this._roles(h.id, cur), cur, t), small: this._activityFavs(h, this._roles(h.id, cur), t, cur), big: this._directHtml(h, this._roles(h.id, cur).nav, t, true, cur) }) : this._fireOnlyHtml(h, t);
       if (part === "grid") return `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>`;
       if (part === "below") return body;
-      return this._edit ? `${body}<div class="grid" data-t="acts">${tiles}</div>` : `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>${body}`;
+      return `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>${body}`;
     },
     // The Fire TV activity while its direct (ADB) link is not reachable and the option "lock when not reachable" is on, else null.
     _fireOfflineAct(h) {
@@ -3113,55 +3109,45 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const kind = { webostv: "webOS", lg_netcast: "Netcast", androidtv: "ADB", harmony_deck: "" }[plat] ?? "";
       return [room, kind].filter(Boolean).join(" · ") || plat || id.split(".")[1];
     },
-    // The tab: one line per Harmony device (player, state dot, button to its page) and, if there is one, a suggestion.
-    _directDevHtml(h, t) {
-      const devs = Object.keys(this._devicesOf(h.id));
-      if (!this._dd) {
-        this._ddLoad();
-        return `<div class="esec" data-t="dd"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddLoading}</div></div>`;
-      }
-      if (this._ddPage?.hub === h.id) return this._ddPageHtml(h, t);
-      const info = this._dd.hubs?.[h.id] || {};
-      const links = this._ddLinks()[h.id] || {};
-      const name2 = (id) => this._hass.states?.[id]?.attributes?.friendly_name || id;
-      const cands = this._dd.candidates || [];
-      const rows = devs.map((d) => {
-        const cur = links[d]?.entity || "";
-        const item = info[d] || {};
-        const ids = cands.map((c) => c.entity);
-        if (cur && !ids.includes(cur)) ids.push(cur);
-        const fits = (item.fits || []).filter((id) => ids.includes(id));
-        const same2 = (id) => ids.filter((x) => name2(x) === name2(id)).length > 1;
-        const option2 = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name2(id))}${same2(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
-        const rest = ids.filter((id) => !fits.includes(id));
-        const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option2).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option2).join("")}</optgroup>` : rest.map(option2).join("")}`;
-        let suggest = "";
-        if (!cur && item.suggest) {
-          suggest = `<div class="ddsug"><span class="ddsugtx" title="${esc(item.suggest)}">${fmtText(t.ddSuggest, [esc(name2(item.suggest))])}</span><button type="button" class="mini ic" data-ddtake="${esc(item.suggest)}" data-dev="${esc(d)}" title="${esc(t.ddTake)}" aria-label="${esc(t.ddTake)}"><ha-icon icon="mdi:check"></ha-icon></button><button type="button" class="mini ic" data-ddnever data-dev="${esc(d)}" title="${esc(t.ddNever)}" aria-label="${esc(t.ddNever)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
-        } else if (!cur && item.noSuggest && !this._dd.suggestOff) {
-          suggest = `<div class="ddsug"><span class="ddsugtx">${esc(t.ddNeverSet)}</span><button type="button" class="mini ic" data-ddagain data-dev="${esc(d)}" title="${esc(t.ddAgain)}" aria-label="${esc(t.ddAgain)}"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon></button></div>`;
-        }
-        let dot = `<span class="ddslot"></span>`, page = `<span class="ddslot cog"></span>`;
-        if (cur) {
-          const live = this._hass.states?.[cur];
-          const ok = item.known !== false && live && !["unavailable", "unknown"].includes(live.state);
-          dot = `<span class="adbdot ${ok ? "ok" : "bad"}" title="${esc(ok ? t.adbOk : t.adbDown)}"></span>`;
-          page = `<button type="button" class="mini ic" data-ddpage data-dev="${esc(d)}" title="${esc(t.ddSettings)}" aria-label="${esc(t.ddSettings)}"><ha-icon icon="mdi:cog-outline"></ha-icon></button>`;
-        }
-        return `<div class="egrp ddrow" data-hub="${esc(h.id)}"><div class="ddline"><span class="ddname"><ha-icon icon="${esc(this._deviceIcon(d, h.id))}"></ha-icon><span>${esc(d)}</span></span>${dot}<select data-ddent data-dev="${esc(d)}" title="${esc(cur ? name2(cur) : "")}">${opts}</select>${page}</div>${suggest}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
-      });
-      const sugSw = this._swRow(t.ddSuggestShow, "data-ddsugon", !this._ddSuggest().off);
-      return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}"><div class="etitle">${t.tabs.dd}</div><div class="ehint">${t.ddHint}</div>${cands.length ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${rows.join("")}${this._advFold("dd", t, sugSw)}</div>`;
+    _ddName(id) {
+      return this._hass.states?.[id]?.attributes?.friendly_name || id;
     },
-    // The page of one linked device: Fire TV = its own settings (apps, keys, connection), everything else = what the player can do.
-    _ddPageHtml(h, t) {
-      const d = this._ddPage.device;
+    // Is the linked player there right now?
+    _ddLive(h, d) {
+      const cur = this._ddLinks()[h.id]?.[d]?.entity;
+      const live = cur && this._hass.states?.[cur];
+      return !!live && this._dd?.hubs?.[h.id]?.[d]?.known !== false && !["unavailable", "unknown"].includes(live.state);
+    },
+    // The player of one device: choice, state dot and, if there is one, a suggestion.
+    _ddLineHtml(h, t, d) {
+      const item = this._dd.hubs?.[h.id]?.[d] || {};
+      const cur = this._ddLinks()[h.id]?.[d]?.entity || "";
+      const name2 = (id) => this._ddName(id);
+      const cands = this._dd.candidates || [];
+      const ids = cands.map((c) => c.entity);
+      if (cur && !ids.includes(cur)) ids.push(cur);
+      const fits = (item.fits || []).filter((id) => ids.includes(id));
+      const same2 = (id) => ids.filter((x) => name2(x) === name2(id)).length > 1;
+      const option2 = (id) => `<option value="${esc(id)}" ${id === cur ? "selected" : ""}>${esc(name2(id))}${same2(id) ? ` · ${esc(this._ddWhere(id))}` : ""} · ${esc(id)}</option>`;
+      const rest = ids.filter((id) => !fits.includes(id));
+      const opts = `<option value="">${t.ddNone}</option>${fits.length ? `<optgroup label="${esc(t.ddFits)}">${fits.map(option2).join("")}</optgroup><optgroup label="${esc(t.ddOthers)}">${rest.map(option2).join("")}</optgroup>` : rest.map(option2).join("")}`;
+      let suggest = "";
+      if (!cur && item.suggest) {
+        suggest = `<div class="ddsug"><span class="ddsugtx" title="${esc(item.suggest)}">${fmtText(t.ddSuggest, [esc(name2(item.suggest))])}</span><button type="button" class="mini ic" data-ddtake="${esc(item.suggest)}" data-dev="${esc(d)}" title="${esc(t.ddTake)}" aria-label="${esc(t.ddTake)}"><ha-icon icon="mdi:check"></ha-icon></button><button type="button" class="mini ic" data-ddnever data-dev="${esc(d)}" title="${esc(t.ddNever)}" aria-label="${esc(t.ddNever)}"><ha-icon icon="mdi:close"></ha-icon></button></div>`;
+      } else if (!cur && item.noSuggest && !this._dd.suggestOff) {
+        suggest = `<div class="ddsug"><span class="ddsugtx">${esc(t.ddNeverSet)}</span><button type="button" class="mini ic" data-ddagain data-dev="${esc(d)}" title="${esc(t.ddAgain)}" aria-label="${esc(t.ddAgain)}"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon></button></div>`;
+      }
+      const ok = this._ddLive(h, d);
+      const dot = cur ? `<span class="adbdot ${ok ? "ok" : "bad"}" title="${esc(ok ? t.adbOk : t.adbDown)}"></span>` : "";
+      return `<div class="ddrow"><div class="iconrow"><span class="iname">${t.devNet}</span><div class="ddline">${dot}<select data-ddent data-dev="${esc(d)}" aria-label="${esc(t.devNet)}" title="${esc(cur ? name2(cur) : "")}">${opts}</select></div></div>${suggest}${cands.length || cur ? "" : `<div class="ehint">${t.ddNoPlayers}</div>`}${cur && item.known === false ? `<div class="ehint">${t.ddGone}</div>` : ""}</div>`;
+    },
+    // What a linked device adds to its page: Fire TV = its own settings (apps, keys, connection), everything else = what the player can do.
+    _ddPageHtml(h, t, d) {
       const item = this._dd.hubs?.[h.id]?.[d] || {};
       const link = this._ddLinks()[h.id]?.[d];
-      const head = pageHead(`${esc(d)}${item.platform ? ` <small>${esc(PLATFORMS[item.platform] || item.platform)}</small>` : ""}`, { back: { attr: "data-ddback", label: t.ddBack }, close: { attr: 'data-edit="off"', label: t.winClose } });
-      if (!link) return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}">${head}<div class="ehint">${t.ddNone}</div></div>`;
+      if (!link) return "";
       if (item.page === "firetv") {
-        return `<div class="ddpage" data-hub="${esc(h.id)}" data-t="dd">${head}${this._ddCapList(item, item.caps || [], t)}${this._directEdit(h, t, true).replace('data-t="fire"', 'data-t="dd"')}${this._ddOffCheckHtml(link, d, t)}</div>`;
+        return `<div class="ddpage" data-hub="${esc(h.id)}">${this._directEdit(h, t, this._ddCapList(item, item.caps || [], t))}<div class="esec">${this._ddOffCheckHtml(link, d, t)}</div></div>`;
       }
       const caps = item.caps || [];
       const has = (c) => caps.includes(c);
@@ -3181,7 +3167,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const caption = caps.length ? "" : `<div class="ehint">${t.ddCanNot}</div>`;
       const capList = this._ddCapList(item, caps, t);
       const rescan = `<div class="egrp ddrescan"><button type="button" class="mini txt" data-ddrescan data-dev="${esc(d)}" title="${esc(t.ddRescanHint)}"><ha-icon icon="mdi:refresh"></ha-icon><span>${t.ddRescan}</span></button><span class="ehint" data-ddrescanmsg>${this._ddRescanMsg?.[d] || ""}</span></div>`;
-      return `<div class="esec" data-t="dd" data-hub="${esc(h.id)}">${head}${capList}${rescan}
+      return `<div class="esec" data-hub="${esc(h.id)}"><div class="etitle">${esc(PLATFORMS[item.platform] || item.platform || t.devNet)}</div>${capList}${rescan}
       ${(item.quirks || []).map((q) => `<div class="ehint ddquirk">${esc(t.ddQuirks[q] || q)}</div>`).join("")}
       <div class="egrp">${rowsHtml}${caption}</div><div class="ddmsg ehint" data-ddmsg></div>
       ${this._ddInputsHtml(item, link, () => item.sources, d, t)}${this._ddOffCheckHtml(link, d, t)}
@@ -3228,10 +3214,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return `<div class="egrp"><label class="erow"><span>${t.ddOffCheck}</span><select data-ddoff data-dev="${esc(device)}">${opts}</select></label><div class="ehint">${t.ddOffCheckHint}</div></div>`;
     },
     _bindDirectDev(root) {
-      root.querySelectorAll("[data-ddpage]").forEach((b) => b.addEventListener("click", () => {
-        this._ddPage = { hub: b.closest("[data-hub]").dataset.hub, device: b.dataset.dev };
-        this._rerender();
-      }));
       root.querySelectorAll("[data-ddrescan]").forEach((b) => b.addEventListener("click", async () => {
         const t = this._t();
         const dev = b.dataset.dev;
@@ -3249,11 +3231,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
           say(fmtText(t.ddRescanFail, [e?.message || String(e)]));
         }
         await this._ddLoad(true);
-        this._rerender();
-      }));
-      root.querySelectorAll("[data-ddback]").forEach((b) => b.addEventListener("click", () => {
-        this._ddPage = null;
-        this._ddLoad(true);
         this._rerender();
       }));
       root.querySelectorAll("[data-ddctl]").forEach((el) => {
@@ -3296,7 +3273,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       (this._info?.hubs?.[hubId]?.setup?.[act] || []).forEach((i) => i.device && set.add(i.device));
       return [...set].filter((d) => this._devicesOf(hubId)[d]);
     },
-    _favEdit(h, t, standalone = false) {
+    _favEdit(h, t) {
       const acts = h.list.filter((n) => n !== "PowerOff");
       if (!acts.length) return "";
       const sel = this._afSel?.[h.id] && acts.includes(this._afSel[h.id]) ? this._afSel[h.id] : acts[0];
@@ -3312,7 +3289,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const chips = sorted.map((c, i) => (i && grp(c) !== grp(sorted[i - 1]) ? '<i class="fbr"></i>' : "") + chip(c)).join("");
         return `<details class="fdev" data-fdev="${esc(d)}" ${this._afOpen?.[`${h.id}/${sel}/${d}`] ? "open" : ""}><summary>${esc(d)}</summary><div class="chipbox">${chips}</div></details>`;
       }).join("");
-      return `<div class="esec" ${standalone ? "" : 'data-t="acts"'}><div class="etitle" data-actfavs>${t.actFavs}</div>
+      return `<div class="esec"><div class="etitle" data-actfavs>${t.actFavs}</div>
       <div class="hint" style="padding:6px 0;text-align:left;font-size:12px">${t.actFavsHint}</div>
       <label class="erow"><span>${t.activity}</span><select data-afsel data-hub="${esc(h.id)}">${acts.map((n) => `<option ${n === sel ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>${devs || `<div class="ehint">${t.favHint}</div>`}</div>`;
     },
@@ -3538,21 +3515,24 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       else delete all[hub];
       await this._fireSave(hub, all[hub] || null);
     },
-    _adbStatus(cur, t, own) {
+    _fireDown(ent) {
+      const s = this._hass?.states?.[ent];
+      return !!ent && (!s || ["unavailable", "unknown"].includes(s.state));
+    },
+    _adbStatus(cur, t) {
       const st = this._hass.states;
       const ent = cur.entity;
-      const found = own ? cur.entity ? [cur.entity] : [] : this._fireCandidates();
       const label = (id) => {
         const s = st[id];
         const ok = s && !["unavailable", "unknown"].includes(s.state);
         return `<span class="adbdot ${ok ? "ok" : "bad"}"></span>${esc(s?.attributes?.friendly_name || id)} <small>${ok ? t.adbOk : t.adbDown}</small>`;
       };
-      const list = found.length ? found.map((id) => `<div class="adbrow">${label(id)}</div>`).join("") : `<div class="ehint">${t.adbNone}</div>`;
+      const list = ent ? `<div class="adbrow">${label(ent)}</div>` : "";
       const res = this._adbRes?.[ent];
       const btn2 = ent ? `<button class="key adbtest" data-adbtest="${esc(ent)}"><ha-icon icon="mdi:lan-connect"></ha-icon><span>${t.adbTest}</span></button>${res ? `<span class="adbres">${esc(res)}</span>` : ""}` : "";
-      const down = ent && (!st[ent] || ["unavailable", "unknown"].includes(st[ent].state));
+      const down = this._fireDown(ent);
       const help = down ? `<div class="ehint adbhelp"><ha-icon icon="mdi:lightbulb-on-outline"></ha-icon><span>${esc(t.adbHelp)}</span></div>` : "";
-      return `<div class="dname">${t.adbFound}</div>${list}${help}${btn2}`;
+      return `${list}${help}${btn2}`;
     },
     // App management: read installed packages from the Fire TV, assign packages, add own apps.
     _appsEdit(hubId, cur, apps, t) {
@@ -3604,21 +3584,17 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._pkgList = { ...this._pkgList || {}, [ent]: [...list].sort() };
       }
     },
-    _directEdit(h, t, own) {
+    // Apps first (what is changed most), then the connection with its test, then "Advanced". caps: the list of capabilities (direct-editor.js).
+    _directEdit(h, t, caps = "") {
       const cur = this._fireCfg(h.id) || {};
       const allApps = this._appsOf(h.id);
-      const devs = Object.keys(this._devicesOf(h.id));
       const g = t.groups || {};
-      const dopts = [`<option value="">${t.directAuto}</option>`, ...devs.map((d) => `<option value="${esc(d)}" ${cur.device === d ? "selected" : ""}>${esc(d)}</option>`)].join("");
-      return `<div class="esec directedit" data-t="fire" data-hub="${esc(h.id)}"><div class="etitle">${t.direct}</div>
-      <div class="hint" style="padding:6px 0;text-align:left;font-size:12px">${t.directReq}</div>
-      <div class="adbstat">${this._adbStatus(cur, t, own)}</div>
-      ${this._grp(g.conn, `${own ? `<input type="hidden" data-direct="entity" value="${esc(cur.entity || "")}"><input type="hidden" data-direct="device" value="${esc(cur.device || "")}">` : `<label class="erow"><span>${t.directEntity}</span>${this._entSelect("data-direct", this._fireCandidates(), cur.entity || "", t)}</label>
-        <label class="erow"><span>${t.directDevice}</span><select data-direct="device">${dopts}</select></label>`}`)}
-      ${this._grp(g.fireAct, this._swRow(t.directAct, 'data-direct="inact"', cur.inActivities))}
+      return `<div class="esec directedit" data-hub="${esc(h.id)}"><div class="etitle">${t.fireApps}</div>
+      <input type="hidden" data-direct="entity" value="${esc(cur.entity || "")}"><input type="hidden" data-direct="device" value="${esc(cur.device || "")}">
       <div class="dname">${t.directShow}</div><div class="ehint pkgleg"><b>${t.pkgLegendLabel}</b> <ha-icon class="abadge s-unv" icon="mdi:help-circle-outline"></ha-icon>${t.unvChip} <ha-icon class="abadge s-ok" icon="mdi:check-circle-outline"></ha-icon>${t.instChip} <ha-icon class="abadge s-bad" icon="mdi:alert-circle-outline"></ha-icon>${t.missChip}</div><div class="cells">${allApps.map((a) => `<label class="erow approw"><input type="checkbox" data-hide-app="${esc(a.name)}" ${(cur.hiddenApps || []).includes(a.name) ? "" : "checked"}><span class="appname" title="${esc(a.pkg || "")}">${esc(a.name)}${this._appBadge(a, t)}</span>${!a.custom && cur.pkgs?.[a.name] ? `<button class="mini" data-pkgunmap="${esc(a.name)}" data-hub="${esc(h.id)}" title="${esc(fmtText(t.pkgUnmap, [cur.pkgs[a.name]]))}"><ha-icon icon="mdi:link-variant-off"></ha-icon></button>` : ""}${a.custom ? `<button class="mini" data-pkgdel="${esc(a.name)}" data-hub="${esc(h.id)}" title="${esc(t.pkgRemove)}"><ha-icon icon="mdi:close"></ha-icon></button>` : ""}</label>`).join("")}</div>
       ${this._appsEdit(h.id, cur, allApps, t)}
-      <div class="dname">${t.lockApps}</div><div class="ehint">${t.lockAppsMoved}</div>
+      ${this._grp("", this._swRow(t.directAct, 'data-direct="inact"', cur.inActivities))}
+      ${this._advFold("fireconn", t, `<div class="adbstat">${this._adbStatus(cur, t)}</div><div class="ehint">${t.directReq}</div>${caps}`, { title: t.fireConn, open: this._fireDown(cur.entity) })}
       ${this._advFold("fire", t, `${this._grp(g.conn, `<label class="erow"><span>${t.directModel}</span><select data-direct="model">${Object.entries(t.models).map(([k, v]) => `<option value="${k}" ${(cur.model || "all") === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
         <label class="erow"><span>${t.directPrefer}</span><select data-direct="prefer"><option value="">${t.preferH}</option><option value="adb" ${cur.prefer === "adb" || cur.prefer === void 0 ? "selected" : ""}>${t.preferA}</option></select></label>
         <div class="hint" style="padding:0 0 6px;text-align:left;font-size:12px">${t.preferHint}</div>
@@ -3626,7 +3602,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ${this._swRow(t.offlineLock, 'data-direct="offlock"', cur.lockOffline)}
       <div class="dname">${t.directShowKeys}</div><div class="cells">${FIRE_KEYS.filter(([, , c]) => !Object.values(ADB_KEYS).includes(c)).map(([l]) => `<label class="erow approw"><input type="checkbox" data-hide-key="${esc(l)}" ${(cur.hiddenKeys || []).includes(l) ? "" : "checked"}><span>${esc(t.fireKeys?.[l] || l)}</span></label>`).join("")}</div>`)}</div>`;
     },
-    // Events of the settings tab Fire TV.
+    // Events of the Fire TV page.
     _bindFireEditor(root) {
       root.querySelectorAll("[data-direct], [data-hide-app], [data-hide-key]").forEach((el) => el.addEventListener("change", () => this._saveDirect(el.closest(".directedit"))));
       root.querySelectorAll("[data-pkgread]").forEach((b) => b.addEventListener("click", () => this._readPackages(b.dataset.pkgread)));
@@ -4008,20 +3984,18 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     return all;
   }
   var routingEditorMixin = {
-    // Activities of the hub: those the hub lists (attribute activity_list) and those the integration has a routing for.
-    _rtActs(h, auto) {
-      return [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(auto)])].filter((n) => n && n !== "PowerOff");
+    // Activities of the hub: those the hub lists (attribute activity_list) and those the integration knows a routing or a setup for.
+    _setActs(h) {
+      const hub = this._info?.hubs?.[h.id] || {};
+      return [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(hub.activitiesAuto || hub.activities || {}), ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
     },
-    _routingEdit(h, t) {
+    _routingEdit(h, t, act) {
       const hub = this._info?.hubs?.[h.id] || {};
       const auto = hub.activitiesAuto || hub.activities || {};
       const own = this._settings().routing?.[h.id] || {};
       const devs = Object.keys(this._devicesRaw(h.id));
-      const acts = this._rtActs(h, auto);
       const admin = this._hass?.user?.is_admin !== false;
-      const open = this._rtOpen || {};
-      const hint = `<div class="ehint">${hub.routingSource === "public" ? t.routingHintPublic : t.routingHintCore}</div>`;
-      const row2 = (act, role) => {
+      const row2 = (role) => {
         const autoDev = auto[act]?.[role] || "";
         const cur = own[act]?.[role] || "";
         const autoName = autoDev || t.routingNone;
@@ -4034,11 +4008,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const rev = cur && admin ? `<button type="button" class="mini ic krev" data-rtrev="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.routingRevert)}" aria-label="${esc(t.routingRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
         return `<label class="erow"><span>${t.routingRoles[role]}${was}</span><select data-rtrole="${esc(role)}" data-hub="${esc(h.id)}" data-act="${esc(act)}" ${admin ? "" : "disabled"}>${opts}</select>${rev}</label>`;
       };
-      const body = acts.length ? acts.map((act) => {
-        const n = ROUTE_ROLES.filter((r) => own[act]?.[r]).length;
-        return `<details class="fdev" data-rtact="${esc(`${h.id}/${act}`)}" ${open[`${h.id}/${act}`] ? "open" : ""}><summary>${esc(act)}${n ? ` · ${esc(fmtText(t.routingOwn, [n]))}` : ""}</summary>${this._grp("", ROUTE_ROLES.map((r) => row2(act, r)).join(""))}</details>`;
-      }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
-      return `<details class="esec" data-t="misc" data-rtsec="${esc(h.id)}" open><summary class="etitle">${t.routingTitle}</summary>${hint}${body}</details>`;
+      return `<div class="esec rtsec"><div class="etitle">${t.actKeysTitle}</div>${this._grp("", ROUTE_ROLES.map(row2).join(""))}</div>`;
     },
     // Saves the whole routing object, then reloads the hub knowledge so the keys follow the new choice at once.
     async _rtSave(hub, act, role, value) {
@@ -4046,11 +4016,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       await this._loadInfo();
     },
     _bindRouting(root) {
-      const keep = (key, on2) => {
-        this._rtOpen = { ...this._rtOpen || {}, [key]: on2 };
-      };
-      root.querySelectorAll("details[data-rtsec]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.rtsec, d.open)));
-      root.querySelectorAll("details[data-rtact]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.rtact, d.open)));
       root.querySelectorAll("select[data-rtrole]").forEach((s) => s.addEventListener("change", () => this._rtSave(s.dataset.hub, s.dataset.act, s.dataset.rtrole, s.value)));
       root.querySelectorAll("[data-rtrev]").forEach((b) => b.addEventListener("click", (e) => {
         e.preventDefault();
@@ -4104,37 +4069,31 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _seText(list, t) {
       return list.length ? list.map((it) => it.input ? `${it.device} ${inputLabel(it.input)}` : it.device).join(", ") : t.setupNothing;
     },
-    _setupEdit(h, t) {
-      const hub = this._info?.hubs?.[h.id] || {};
+    _setupEdit(h, t, act) {
       const own = this._settings().setupEdit?.[h.id] || {};
       const devMap = this._devicesRaw(h.id);
-      const acts = [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
       const admin = this._hass?.user?.is_admin !== false;
-      const open = this._seOpen || {};
       const dis = admin ? "" : "disabled";
-      const body = acts.length ? acts.map((act) => {
-        const auto = this._seAuto(h, act);
-        const mine = Array.isArray(own[act]) ? own[act] : null;
-        const cur = new Map((mine || auto).map((it) => [it.device, it.input || ""]));
-        const key = `${h.id}/${act}`;
-        const mine_ = this._actOwnDevs(h.id, act, [...cur.keys(), ...auto.map((it) => it.device)]).filter((d) => devMap[d] || cur.has(d));
-        const rest = Object.keys(devMap).filter((d) => !mine_.includes(d));
-        const more = !!(this._seMore || {})[key] && rest.length;
-        const devs = more ? [...mine_, ...rest] : mine_;
-        const attrs = (dev) => `data-hub="${esc(h.id)}" data-act="${esc(act)}" data-dev="${esc(dev)}" ${dis}`;
-        const rows = devs.map((dev) => {
-          const on2 = cur.has(dev);
-          const inp = cur.get(dev) || "";
-          const list = [.../* @__PURE__ */ new Set([...inputCommands(devMap[dev]), ...inp ? [inp] : []])];
-          const opts = [["", t.setupNoInput], ...list.map((c) => [c, inputLabel(c)])].map(([v, label]) => `<option value="${esc(v)}" ${v === inp ? "selected" : ""}>${esc(label)}</option>`).join("");
-          return `<div class="erow sfrow"><span>${esc(dev)}</span><span class="sw" title="${esc(t.setupOn)}"><input type="checkbox" data-seon ${attrs(dev)} aria-label="${esc(`${dev}: ${t.setupOn}`)}" ${on2 ? "checked" : ""}><i></i></span><select data-sein ${attrs(dev)} title="${esc(t.setupInput)}" aria-label="${esc(`${dev}: ${t.setupInput}`)}">${opts}</select></div>`;
-        }).join("");
-        const rev = mine && admin ? `<button type="button" class="mini ic krev" data-serev data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.setupRevert)}" aria-label="${esc(t.setupRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
-        const was = `<div class="erow sfauto"><span class="ehint">(${esc(fmtText(t.setupAuto, [this._seText(auto, t)]))})</span>${rev}</div>`;
-        const add = rest.length ? `<button type="button" class="hubmore" data-semore="${esc(key)}" aria-expanded="${more ? "true" : "false"}">${more ? "&minus;" : "+"} ${esc(t.setupAddDevice)}</button>` : "";
-        return `<details class="fdev" data-seact="${esc(key)}" ${open[key] ? "open" : ""}><summary>${esc(act)}${mine ? ` · ${esc(t.setupOwn)}` : ""}</summary>${was}${this._grp("", rows)}${add}</details>`;
-      }).join("") : `<div class="ehint">${t.routingNoActs}</div>`;
-      return `<details class="esec" data-t="misc" data-sesec="${esc(h.id)}" open><summary class="etitle">${t.setupTitle}</summary><div class="ehint">${t.setupHint}</div>${body}</details>`;
+      const auto = this._seAuto(h, act);
+      const mine = Array.isArray(own[act]) ? own[act] : null;
+      const cur = new Map((mine || auto).map((it) => [it.device, it.input || ""]));
+      const key = `${h.id}/${act}`;
+      const mine_ = this._actOwnDevs(h.id, act, [...cur.keys(), ...auto.map((it) => it.device)]).filter((d) => devMap[d] || cur.has(d));
+      const rest = Object.keys(devMap).filter((d) => !mine_.includes(d));
+      const more = !!(this._seMore || {})[key] && rest.length;
+      const devs = more ? [...mine_, ...rest] : mine_;
+      const attrs = (dev) => `data-hub="${esc(h.id)}" data-act="${esc(act)}" data-dev="${esc(dev)}" ${dis}`;
+      const rows = devs.map((dev) => {
+        const on2 = cur.has(dev);
+        const inp = cur.get(dev) || "";
+        const list = [.../* @__PURE__ */ new Set([...inputCommands(devMap[dev]), ...inp ? [inp] : []])];
+        const opts = [["", t.setupNoInput], ...list.map((c) => [c, inputLabel(c)])].map(([v, label]) => `<option value="${esc(v)}" ${v === inp ? "selected" : ""}>${esc(label)}</option>`).join("");
+        return `<div class="erow sfrow"><span>${esc(dev)}</span><span class="sw" title="${esc(t.setupOn)}"><input type="checkbox" data-seon ${attrs(dev)} aria-label="${esc(`${dev}: ${t.setupOn}`)}" ${on2 ? "checked" : ""}><i></i></span><select data-sein ${attrs(dev)} title="${esc(t.setupInput)}" aria-label="${esc(`${dev}: ${t.setupInput}`)}">${opts}</select></div>`;
+      }).join("");
+      const rev = mine && admin ? `<button type="button" class="mini ic krev" data-serev data-hub="${esc(h.id)}" data-act="${esc(act)}" title="${esc(t.setupRevert)}" aria-label="${esc(t.setupRevert)}"><ha-icon icon="mdi:undo-variant"></ha-icon></button>` : "";
+      const was = `<div class="erow sfauto"><span class="ehint">(${esc(fmtText(t.setupAuto, [this._seText(auto, t)]))})</span>${rev}</div>`;
+      const add = rest.length ? `<button type="button" class="hubmore" data-semore="${esc(key)}" aria-expanded="${more ? "true" : "false"}">${more ? "&minus;" : "+"} ${esc(t.setupAddDevice)}</button>` : "";
+      return `<div class="esec sesec"><div class="etitle">${t.setupTitle}</div>${was}${this._grp("", rows)}${add}</div>`;
     },
     // The list to change: the user's own one, or on the first change the automatic one as the starting point.
     _seBase(h, hub, act) {
@@ -4158,11 +4117,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       this._seSave(hub, act, list);
     },
     _bindSetup(root) {
-      const keep = (key, on2) => {
-        this._seOpen = { ...this._seOpen || {}, [key]: on2 };
-      };
-      root.querySelectorAll("details[data-sesec]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.sesec, d.open)));
-      root.querySelectorAll("details[data-seact]").forEach((d) => d.addEventListener("toggle", () => keep(d.dataset.seact, d.open)));
       const sel = (el) => el.closest(".sfrow")?.querySelector("select[data-sein]");
       root.querySelectorAll("input[data-seon]").forEach((i) => i.addEventListener("change", () => this._seChange(i.dataset.hub, i.dataset.act, i.dataset.dev, i.checked, sel(i)?.value || "")));
       root.querySelectorAll("select[data-sein]").forEach((s) => s.addEventListener("change", () => {
@@ -4452,6 +4406,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const root = this.shadowRoot;
       const go = (fade) => {
         this._hubSel = id;
+        if (this._edit) {
+          this._sitem = null;
+          this._ngEdit = null;
+          this._ngErr = "";
+        }
         try {
           localStorage.setItem("harmony_deck_last_hub", this._hubSel);
         } catch (e) {
@@ -4609,11 +4568,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // The shared backdrop (shared/win.js) asks these: is a window open, close it, unsaved input keeps it open (it shakes).
     _winAny() {
-      return this._edit ? !!this._closeAsk : !!(this._hubMenuOpen && (this._visHubs || []).length > 1 || this._winKind(this._hubSel));
+      return this._edit ? !!(this._closeAsk || this._hubMenuOpen) : !!(this._hubMenuOpen && (this._visHubs || []).length > 1 || this._winKind(this._hubSel));
     },
     _winClose() {
       if (this._edit) {
         this._closeAsk = false;
+        this._hubMenuOpen = false;
         this._rerender();
         return;
       }
@@ -4684,13 +4644,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const dev = this._openDev(h);
       return dev ? `<button class="mentry mopen" data-devset="${esc(dev)}" data-hub="${esc(h.id)}"><ha-icon icon="${esc(this._deviceIcon(dev, h.id))}"></ha-icon><span>${esc(fmtText(t.menuDevice, [dev]))}</span></button>` : "";
     },
-    // The page of one network device; its back arrow leads to the network devices of the room.
+    // The page of one network device; its back arrow leads to the devices of the room.
     async _devSettings(hub, device) {
       await this._onEdit("settings");
       if (this._editMode !== "settings") return;
-      this._setGo({ _spage: "rooms", _sroom: hub, _hubSel: hub, _rsub: "dd" });
-      this._ddPage = { hub, device };
-      this._rerender();
+      this._setOpen("devs", device, { hub });
     },
     _legendHtml(t) {
       const items = Array.isArray(t.legend) ? t.legend : [];
@@ -5452,22 +5410,17 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     return { area: area ? hass?.areas?.[area]?.name || area : "", room, other };
   }
   var mediaBarEditorMixin = {
-    _mpEditHtml(h, t) {
-      const acts = h.list.filter((n) => n !== "PowerOff");
-      if (!acts.length) return "";
+    _mpEditHtml(h, t, n) {
       const g = playerGroups(this._hass, h.id);
       const all = this._settings().activityPlayers?.[h.id] || {};
-      const opt = (cur) => (i) => `<option value="${esc(i.id)}" ${i.id === cur ? "selected" : ""}>${esc(i.name)}${i.areaName && !g.room.includes(i) ? ` (${esc(i.areaName)})` : ""}</option>`;
-      const rows = acts.map((n) => {
-        const cur = all[n]?.entity || "";
-        const missing = cur && !g.room.concat(g.other).some((i) => i.id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : "";
-        const sel = `<label class="erow"><span>${esc(n)}</span><select data-mpact="${esc(n)}" data-hub="${esc(h.id)}"><option value="">${t.mediaNone}</option>${missing}
-        ${g.room.length ? `<optgroup label="${esc(t.mediaInRoom.replace("{room}", g.area))}">${g.room.map(opt(cur)).join("")}</optgroup>` : ""}
-        ${g.other.length ? `<optgroup label="${esc(g.room.length ? t.mediaOtherRooms : t.mediaAllPlayers)}">${g.other.map(opt(cur)).join("")}</optgroup>` : ""}</select></label>`;
-        const sw = cur ? this._swRow(t.mediaShowBar, `data-mpbar="${esc(n)}" data-hub="${esc(h.id)}"`, all[n]?.bar !== false) : "";
-        return sel + sw;
-      }).join("");
-      return `<div class="esec mpedit" data-t="acts"><div class="etitle">${t.mediaPlayers}</div>${this._grp("", `<div class="ehint">${t.mediaPlayersHint}</div>${rows}`)}</div>`;
+      const opt = (cur2) => (i) => `<option value="${esc(i.id)}" ${i.id === cur2 ? "selected" : ""}>${esc(i.name)}${i.areaName && !g.room.includes(i) ? ` (${esc(i.areaName)})` : ""}</option>`;
+      const cur = all[n]?.entity || "";
+      const missing = cur && !g.room.concat(g.other).some((i) => i.id === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : "";
+      const sel = `<label class="erow"><span>${t.mediaPlayer}</span><select data-mpact="${esc(n)}" data-hub="${esc(h.id)}"><option value="">${t.mediaNone}</option>${missing}
+      ${g.room.length ? `<optgroup label="${esc(t.mediaInRoom.replace("{room}", g.area))}">${g.room.map(opt(cur)).join("")}</optgroup>` : ""}
+      ${g.other.length ? `<optgroup label="${esc(g.room.length ? t.mediaOtherRooms : t.mediaAllPlayers)}">${g.other.map(opt(cur)).join("")}</optgroup>` : ""}</select></label>`;
+      const sw = cur ? this._swRow(t.mediaShowBar, `data-mpbar="${esc(n)}" data-hub="${esc(h.id)}"`, all[n]?.bar !== false) : "";
+      return sel + sw;
     },
     _mpSave(hub, act, patch) {
       const all = { ...this._settings().activityPlayers || {} };
@@ -6644,8 +6597,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @media (prefers-reduced-motion: reduce) { .tile.going { animation: none !important; } }
       .tile.off { flex-direction: row; gap: 10px; }
       .tile.off ha-icon { color: var(--hr-danger); --mdc-icon-size: 34px; } .tile.off.fired ha-icon { color: #fff; }
-      .edit-tile { position: relative; } .edit-tile.hid { opacity: 0.4; }
-      .edit-tile input { position: absolute; top: 8px; left: 8px; accent-color: var(--hr-accent); }
+      
       .editbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--hr-muted); font-size: 0.9em; }
       .editbar select { font: inherit; padding: 4px 8px; border-radius: 8px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); }
       .panel { display: grid; --c1: 64px; --c3: 64px; grid-template-columns: var(--c1) minmax(0, 1fr) var(--c3); align-items: center; gap: 10px; padding: 14px 8px; border-radius: 24px; background: var(--hr-panel-bg); }
@@ -6787,7 +6739,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .nettab .ndev { display: flex; align-items: center; gap: 6px; } .nettab .ndev ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--hr-muted); } .nettab .ndev small { color: var(--hr-muted); } .nstate.on { color: var(--hr-accent); font-weight: 600; }
       .kbchip { display: inline-flex; align-items: center; gap: 3px; margin: 0 6px 4px 0; padding: 2px 8px; border-radius: 999px; background: var(--hr-tile-bg); } .kbchip ha-icon { --mdc-icon-size: 14px; color: var(--hr-accent); } .kbnone { color: var(--hr-muted); }
       @container (max-width: 560px) { .nettab thead { display: none; } .nettab, .nettab tbody, .nettab tr, .nettab td { display: block; } .nettab tr { padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, var(--hr-muted) 30%, transparent); } .nettab td { border: 0; padding: 2px 4px; } .nettab td[data-l]::before { content: attr(data-l) ": "; color: var(--hr-muted); } .nettab td.ndev::before { content: none; } }
-      .et-look [data-t]:not([data-t="look"]), .et-behave [data-t]:not([data-t="behave"]), .et-acts [data-t]:not([data-t="acts"]), .et-devs [data-t]:not([data-t="devs"]), .et-fire [data-t]:not([data-t="fire"]), .et-dd [data-t]:not([data-t="dd"]), .et-misc [data-t]:not([data-t="misc"]), .et-info [data-t]:not([data-t="info"]) { display: none; }
       .hubrows { display: flex; flex-direction: column; gap: 8px; } .hubrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font: inherit; border: 1px solid color-mix(in srgb, var(--hr-text) 12%, transparent); border-radius: 12px; padding: 10px 14px; min-height: 52px; background: color-mix(in srgb, var(--hr-text) 7%, var(--hr-tile-bg)); color: var(--hr-text); cursor: pointer; } .hubrow > span { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .hubrow b { font-weight: 600; } .hubrow small { color: var(--hr-muted); font-size: 0.8em; overflow-wrap: anywhere; } .hubrow i { font-style: normal; font-size: 1.4em; color: var(--hr-muted); }
       /* page "Verbindung": value rows (label left, value right; stacked on narrow containers) and the status chip */
       .nrows { display: flex; flex-direction: column; padding: 4px 14px; border-radius: 16px; background: var(--hr-tile-bg); font-size: 0.9em; color: var(--hr-text); }
@@ -6803,11 +6754,21 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .stchip.st-ok { --st-bg: #bdf0cf; --st-fg: #0b3a1c; --st-bd: #4fae72; } .stchip.st-warn { --st-bg: #ffe2a6; --st-fg: #4a3000; --st-bd: #d9a22c; } .stchip.st-err { --st-bg: #ffc9c4; --st-fg: #5e0e08; --st-bd: #d9564b; }
 
       @container (max-width: 519px) { .nrow { flex-direction: column; align-items: stretch; gap: 3px; } .nrow > .nl { flex: none; font-size: 0.85em; padding-top: 0; } .nrow > .nv { align-items: flex-start; text-align: left; } .nrow .nact { justify-content: flex-start; } }
-      .hubrow > ha-icon { flex: none; --mdc-icon-size: 22px; color: inherit; opacity: .9; } .setrow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
-      .edset > .phead { margin-bottom: -4px; } .setsec { padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--hr-text) 22%, transparent); }
+      .hubrow > ha-icon { flex: none; width: 22px; height: 22px; --mdc-icon-size: 22px; color: inherit; opacity: .9; } .setrow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+      /* settings (0.44): the list and the page; narrow = one of them, from 760 px side by side */
+      .setg { display: flex; gap: 16px; align-items: flex-start; } .setg > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 14px; } .setg > .setl { display: none; } .setg.nopage > .setl { display: flex; } .setg.nopage > .setr { display: none; }
+      .setg .phead { min-height: 44px; margin: 0; } .setg .hubrow small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .setg > .setr > .esec { margin: 0; } .setr > .ddpage { display: flex; flex-direction: column; gap: 14px; }
+      .ssearch { position: relative; display: flex; align-items: center; } .ssearch > ha-icon { position: absolute; left: 12px; --mdc-icon-size: 20px; color: var(--hr-muted); pointer-events: none; z-index: 1; } .ssearch > button { position: absolute; right: 2px; background: none !important; border: 0 !important; box-shadow: none !important; } .ssearch > button[hidden] { display: none; }
+      .ssearch input { width: 100%; box-sizing: border-box; font: inherit; font-size: max(16px, 1em); min-height: 44px; padding: 8px 42px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--hr-text) 22%, transparent); background: var(--hr-card-bg, var(--card-background-color)); color: var(--hr-text); appearance: none; -webkit-appearance: none; text-overflow: ellipsis; }
+      .ssearch input::-webkit-search-cancel-button { display: none; } .ssearch input:focus { outline: 2px solid var(--hr-accent); outline-offset: 1px; }
+      .sres { display: flex; flex-direction: column; gap: 8px; } .sres mark { background: none; color: inherit; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+      .sroom { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; position: relative; } .sroom .etitle { flex: none; max-width: 100%; } .sroom .hubtabs.stonebox { display: flex; flex: 0 1 auto; min-width: 0; margin: 0; } .sroom .hubmenu { left: auto; right: 0; top: 48px; }
+      .stwo .hubrow > span > b { hyphens: auto; } @container (min-width: 330px) and (max-width: 759px) { .stwo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .stwo .hubrow { padding: 8px 6px 8px 12px; gap: 8px; } .stwo .hubrow > i, .stwo .hubrow small { display: none; } }
+      .shit { border-radius: 6px; outline: 2px solid transparent; outline-offset: 5px; animation: shit 2.4s ease-out 1; } @keyframes shit { 0%, 60% { outline-color: var(--hr-accent); } 100% { outline-color: transparent; } }
+      @container (min-width: 760px) { .setg > .setl, .setg.nopage > .setl { display: flex; flex: 0 0 300px; } .setg.nopage > .setr { display: flex; } .setl > .phead .phclose { visibility: hidden; } .setg:not(.sub) > .setr .phback { visibility: hidden; } .setl .hubrow.cur { border-color: var(--hr-accent); box-shadow: inset 0 0 0 1px var(--hr-accent); } }
       .setbtns { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; } .setbtns .editrow > button { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .et-nav [data-t] { display: none; } .edset > .esec[data-t="look"] > .etitle, .edset > .esec[data-t="behave"] > .etitle { display: none; } .erow > span small { color: var(--hr-muted); font-weight: 400; }
-      .hubsub details.esec > summary.etitle { display: none; } .hubmore { display: block; width: 100%; box-sizing: border-box; min-height: 40px; margin: 6px 0; padding: 8px 12px; font: inherit; border-radius: 12px; border: 1px dashed var(--divider-color, #666); background: none; color: var(--hr-muted); cursor: pointer; }
+      .erow > span small { color: var(--hr-muted); font-weight: 400; }
+      .hubmore { display: block; width: 100%; box-sizing: border-box; min-height: 40px; margin: 6px 0; padding: 8px 12px; font: inherit; border-radius: 12px; border: 1px dashed var(--divider-color, #666); background: none; color: var(--hr-muted); cursor: pointer; }
       ha-card:not(.ed).hl-auto .block.dkeys > .dname, ha-card:not(.ed).hl-auto .block.favs > .dname, ha-card:not(.ed).hl-auto .block.actions > .dname { display: none; }
       ha-card:not(.ed).hl-never .block > .dname { display: none; }
       .krow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -6818,7 +6779,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .actrow > .actopen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: none; background: none; color: inherit; font: inherit; text-align: left; padding: 4px 0; cursor: pointer; } .actrow .chev { color: var(--hr-muted); }
       .actrow.ask { flex-wrap: wrap; justify-content: flex-end; } .actrow.ask > span { flex: 1 1 100%; } .actrow.ask small { white-space: normal; } .actrow.ask { padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--hr-danger, #e55) 14%, transparent); } .key.warn { background: var(--hr-danger, #e55); color: #fff; }
       
-      .ddline { display: flex; align-items: center; gap: 8px; } .ddname { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 44%; min-width: 0; font-size: 0.8em; font-weight: 600; color: var(--hr-muted); } .ddname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ddslot { flex: none; width: 9px; } .ddslot.cog { width: 40px; } .ddline select { flex: 1 1 0; min-width: 0; min-height: 40px; }
+      .ddline { display: flex; align-items: center; gap: 8px; } .ddline select { flex: 1 1 0; min-width: 0; min-height: 40px; border-radius: 10px; font: inherit; padding: 8px 10px; background: var(--hr-select-bg, var(--hr-tile-bg)); color: var(--hr-text); border: 1px solid var(--divider-color, #444); } .iconrow > .ddline { flex: 0 0 min(55%, 240px); min-width: 0; box-sizing: border-box; }
       .ddsug { display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--hr-muted); font-size: 0.85em; } .ddsugtx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .mini.ic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 999px; background: var(--hr-tile-bg); color: var(--hr-text); --mdc-icon-size: 20px; }
       
@@ -6890,7 +6851,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .editbox { display: flex; flex-direction: column; gap: 14px; padding: 14px; border-radius: 18px; background: var(--hr-tile-bg); }
       .esec { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--hr-card-bg, var(--card-background-color)); }
       .etitle { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.08em; color: var(--hr-accent); font-weight: 600; }
-      .etitle.outside { margin: 4px 4px -4px; color: var(--hr-muted); }
       .egroup { display: flex; flex-direction: column; gap: 6px; }
       .erow > span { min-width: 0; overflow-wrap: anywhere; }
       .sbtn > span:last-child { min-width: 0; overflow-wrap: anywhere; }
@@ -7164,7 +7124,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .etitle { font-size: max(12px, 0.72em); } .raw pre { font-size: max(12px, 0.72em); }
       .mini.txt { font-size: max(12px, 0.85em); min-height: 40px; padding: 4px 14px; }
       /* network devices, narrow: name on its own line, player and gear below it */
-      @container (max-width: 519px) { .ddline { flex-wrap: wrap; } .ddline .ddname { flex: 1 1 calc(100% - 30px); font-size: 0.88em; } .ddline select { flex: 1 1 60%; } .ddname ha-icon { flex: none; } .ddname span { white-space: normal; overflow-wrap: anywhere; hyphens: auto; } .ddrow + .ddrow { margin-top: 6px; } }
+      @container (max-width: 519px) { .iconrow > .ddline { flex: 1 1 100%; } }
       .ddrow .esub { display: flex; align-items: center; gap: 6px; } .ddquirk { margin-top: 4px; } .ddcaps { margin-top: 6px; }
       .etabs button, .iconbtn, .copyraw, .devhead .actlink { min-height: 40px; }
       .tile.dev small, .key.svc small, .hubtabs small { font-size: max(11px, 0.68em); }
@@ -7469,6 +7429,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       @keyframes glhold { from { opacity: 0; } to { opacity: 1; } }
       /* header: plates with large white, softly glowing symbols */
       ${S2} .hubtabs button { border-radius: 2px; background: none; }
+      @container (min-width: 760px) { ${S2} .setl .hubrow.cur { box-shadow: 0 0 18px color-mix(in srgb, var(--hr-accent) 70%, transparent), inset 0 0 22px color-mix(in srgb, var(--hr-accent) 55%, transparent) !important; } }
       ${S2} .hubtabs .ico { width: 36px; height: 36px; }
       ${S2} .hubtabs ha-icon, ${S2} .ib ha-icon { --mdc-icon-size: 22px; color: #fff; filter: drop-shadow(0 0 4px rgba(255,255,255,.7)); }
       ${S2} .ib { color: #fff; }
@@ -7858,7 +7819,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S5} .edittool { border: none !important; background: none !important; box-shadow: none !important; }
       ${S5} .edmode, ${S5} .edmode :is(span, b, div, ha-icon) { color: #fff !important; text-shadow: 0 1px 2px rgba(0,60,70,.55); }
       ${S5} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .etitle { color: var(--sandtx); }
-      ${S5} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .esub, ${S5} :is(.esec, .egroup, .panel, .block, .infopanel) :is(.ehint, .ddname, .dname) { color: #7a6030; }
+      ${S5} :is(.win, .helpbox, .infopanel, .hmenu, .profdlg, .esec, .egroup, .panel) .esub, ${S5} :is(.esec, .egroup, .panel, .block, .infopanel) :is(.ehint, .dname) { color: #7a6030; }
       ${S5} .tip, ${S5} .tip ha-icon { color: #7a6030; }
       ${S5}.pp-a :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub), ${S5}.pp-c :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub), ${S5}.pp-off :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub) { color: #5e4620; filter: var(--kfs); text-shadow: none; }
       ${S5}.pp-b :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub) { background: linear-gradient(90deg, #a8321f, #b5651b 20%, #8a7410 40%, #1f7a55 60%, #1f5fa3 80%, #6b3fa3); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
@@ -7878,6 +7839,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.28), 0 4px 7px rgba(0,0,0,.5) !important; }
       /* settings > hub overview: wide pebbles, each one a little different, no hollow around them */
       ${S5} .hubrow { --pr: 44px 70px 38px 62px / 30px 34px 28px 36px; padding: 10px 26px 10px 22px; min-height: 58px; }
+      ${S5} .ssearch input { border: 0; background: linear-gradient(180deg, #bfa368, #cfb57c) !important; box-shadow: inset 0 3px 6px rgba(70,42,5,.45), inset 0 -1px 1px rgba(255,250,225,.6); color: #4a3616 !important; border-radius: 22px; } ${S5} .ssearch input::placeholder { color: #684e22; opacity: 1; } ${S5} .ssearch input:focus { outline-color: #684e22; } ${S5} .ssearch ha-icon { color: #684e22 !important; }
+      @container (min-width: 330px) and (max-width: 759px) { ${S5} .stwo .hubrow { padding: 8px 14px 8px 14px; gap: 6px; } }
+      @container (min-width: 760px) { ${S5} .setl .hubrow.cur { filter: brightness(.84) drop-shadow(0 0 7px rgba(0,150,140,.8)); border: 0 !important; } ${S5} .setl .hubrow.cur :is(b, ha-icon) { color: #0b4a45 !important; } }
       ${S5} .hubrow:nth-child(4n+2) { --pr: 66px 40px 72px 36px / 32px 28px 36px 30px; }
       ${S5} .hubrow:nth-child(4n+3) { --pr: 38px 64px 52px 74px / 36px 30px 32px 34px; }
       ${S5} .hubrow:nth-child(4n+4) { --pr: 72px 48px 40px 60px / 28px 34px 30px 36px; }
@@ -8101,7 +8065,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S6} .tile { position: relative; border: 3px solid #b9b19a; color: #e2c58a; text-shadow: 0 1px 0 rgba(0,0,0,.8);
         background: radial-gradient(ellipse at 50% 16%, rgba(255,255,255,.38) 0 6%, rgba(255,255,255,0) 28%), radial-gradient(circle at 50% 58%, #7a4414 0, #43230a 55%, #1d0f05 100%);
         box-shadow: inset 0 0 14px rgba(0,0,0,.8), inset 0 -6px 10px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.6); }
-      ${S6} .tile:not(.locked):not(.edit-tile)::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; opacity: .55;
+      ${S6} .tile:not(.locked)::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; opacity: .55;
         background: repeating-linear-gradient(0deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px), repeating-linear-gradient(90deg, rgba(0,0,0,.65) 0 1.5px, transparent 1.5px 10px); }
       ${S6} .tile ha-icon { color: inherit; }
       /* starting: the lamp key goes down slowly and its light comes and goes */
@@ -8215,7 +8179,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ${S6} .rocker .rk.mute.round.muted, ${S6} .key.muted { box-shadow: inset 0 3px 6px rgba(0,0,0,.65), 0 0 0 3px #2a170a, 0 0 0 5px #ffb84a, 0 0 16px 4px rgba(255,150,30,.65) !important; }
       /* dial: only the activity */
       ${S6} .skin-dial b { display: none; }
-      ${S6} .tile:not(.on):not(.locked):not(.edit-tile):not(.dev.sel)::after { opacity: 1; background: repeating-linear-gradient(0deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px); }
+      ${S6} .tile:not(.on):not(.locked):not(.dev.sel)::after { opacity: 1; background: repeating-linear-gradient(0deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(255,190,90,.17) 0 1px, transparent 1px 8px); }
       /* keys without a memory: while pressed they glow around the edge, gone on release */
       ${S6} .key.lit, ${S6} .key:active, ${S6} .mini.lit, ${S6} .tile.lit { box-shadow: 0 1px 0 #6b4a1a, 0 0 0 3px rgba(255,184,74,.45), 0 0 18px 6px rgba(255,150,30,.75) !important; }
       /* power knob switching: the lamp pulses until the device confirms */
@@ -8643,7 +8607,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const warn = (this._edit || !sel ? `<div class="notepin">${this._edit && this._closeAsk ? this._closeAskHtml(t) : this._noticeHtml(t)}</div>` : "") + this._hubDownHtml(t);
       const blocks = warn + (sel ? this._hubHtml(sel, t, 0, tabs) : "");
       drawStyled(this.shadowRoot, skin, `
-      <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? `ed et-${this._etabNow()}` : ""}">
+      <ha-card lang="${esc(this._lang())}" style="${esc(varCss)}" data-skin="${esc(skin)}" class="${lookClasses(this._config, this._settings())} ${this._fillView() ? "fv" : ""} ${this._stoneAlways() ? "stone" : ""} ${this._swipeOn() && !this._edit ? "hswipe" : ""} ${this._fadeIn ? "fadein" : ""} ${this._colorful() ? "colorful" : ""} g-${this._glow()} ks-${this._keyStyle()} lay-${this._layout()} as-${this._activeStyle()} hl-${this._labels()} ${this._edit ? "ed" : ""}">
         ${this._editTool(t)}
         ${this._skinHead(skin, sel)}${blocks || `<p class="empty">${t.empty}</p>`}${this._skinTail(skin)}
       </ha-card>`);
@@ -8768,7 +8732,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }
       let body;
       if (this._edit || !hasDevices) {
-        body = mode === "devices" ? this._devicesView(h, cur, t) : this._activitiesView(h, cur, busy, t, index);
+        body = mode === "devices" ? this._devicesView(h, cur, t) : this._edit ? "" : this._activitiesView(h, cur, busy, t, index);
       } else {
         body = `<div class="pager" data-pager data-p="${p}"><div class="track" style="transform: translateX(${-p * 100}%)">
           <div class="pane" data-pane="0">${this._activitiesView(h, cur, busy, t, index, "grid")}</div>
@@ -8908,11 +8872,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const head = `<summary class="infohead"><b>${esc(h.name)}</b><span></span></summary>`;
       return `<details class="infopanel hubinfo srcinfo">${head}${rows.map(([k, v]) => `<div class="irow"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")}${lines ? `<div class="esub">${esc(t.srcSetup)}</div>${lines}` : ""}</details>`;
     },
-    // Page "Sources and loaded data" of the settings tab "Hub".
-    _sourcesInfoHtml(t) {
+    // Section "Sources and loaded data" of the room shown (settings > Erweitert).
+    _sourcesInfoHtml(h, t) {
       const names = this._info?.diagnostics?.sources || [];
       const reg = `<div class="ehint">${esc(t.srcRegistered)}: ${esc(names.length ? names.join(", ") : t.srcNone)}</div>`;
-      return `<div class="esec" data-t="misc">${reg}${this._hubs().map((h) => this._sourcesHubHtml(h, t)).join("")}</div>`;
+      return `<div class="esec"><div class="etitle">${esc(t.srcTitle)}</div>${reg}${this._sourcesHubHtml(h, t)}</div>`;
     }
   };
 
@@ -8959,7 +8923,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   var btn = (act, icon, label, cls = "") => `<button type="button" class="hlink ngbtn ${cls}" data-ng="${act}"><ha-icon icon="${icon}"></ha-icon><span>${esc(label)}</span></button>`;
   var row = (label, value, cls = "") => `<div class="nrow ${cls}"><span class="nl">${esc(label)}</span><div class="nv">${value}</div></div>`;
   function ngHtml(view, t, o = {}) {
-    if (!view) return `<div class="esec ngconn" data-t="misc"><div class="ehint">${esc(o.loading ? t.ngLoading : t.ngNoData)}</div></div>`;
+    if (!view) return `<div class="esec ngconn"><div class="ehint">${esc(o.loading ? t.ngLoading : t.ngNoData)}</div></div>`;
     const rules = ngRules(view, o.admin);
     const chip = ngChip(view.status);
     const edit = o.edit || "";
@@ -8996,7 +8960,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     ].join("");
     const check = rules.check ? `<div class="nact">${mark2(btn("check", "mdi:refresh", o.busy ? t.ngBusy : t.ngRecheck))}</div>` : "";
     const err = o.err ? `<div class="ehint err" role="alert">${esc(o.err)}</div>` : "";
-    return `<div class="esec ngconn" data-t="misc"><div class="nrows infopanel">${rows}</div>${err}${check}<div class="ehint ngexplain">${esc(t.ngExplain)}</div></div>`;
+    return `<div class="esec ngconn"><div class="etitle">${esc(t.ngTitle)}</div><div class="nrows infopanel">${rows}</div>${err}${check}<div class="ehint ngexplain">${esc(t.ngExplain)}</div></div>`;
   }
   var ngConnMixin = {
     _ngView(h) {
@@ -9059,8 +9023,8 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     _bindNg(root, h) {
       if (!this._edit || !h) return;
-      if (this._ng === void 0 && !this._ngLoading && this._etabNow() === "misc") this._ngLoad();
-      if (this._rsub !== "conn") return;
+      if (this._ng === void 0 && !this._ngLoading && this._spage === "adv") this._ngLoad();
+      if (this._spage !== "adv") return;
       const val = (sel) => root.querySelector(sel)?.value ?? "";
       const go = (act) => {
         const set = (edit) => {
@@ -9194,42 +9158,54 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
   };
 
   // src/deck/settings-nav.js
-  var SETTINGS_ENTRIES = [
+  var ROOM_ENTRIES = [
+    { id: "acts", icon: "mdi:remote", title: "activities", info: "" },
+    { id: "devs", icon: "mdi:devices", title: "devicesTab", info: "" },
+    { id: "room", icon: "mdi:sofa-outline", title: "roomDispTitle", info: "roomDispInfo" },
+    { id: "adv", icon: "mdi:tune-variant", title: "advanced", info: "roomAdvInfo" }
+  ];
+  var CARD_ENTRIES = [
     { id: "look", icon: "mdi:palette-outline", title: "setLook", info: "setLookInfo" },
     { id: "behave", icon: "mdi:gesture-tap", title: "setBehave", info: "setBehaveInfo" },
-    { id: "rooms", icon: "mdi:sofa-outline", title: "setRooms", info: "setRoomsInfo" },
     { id: "keys", icon: "mdi:gamepad-variant-outline", title: "setKeys", info: "setKeysInfo" },
-    { id: "profiles", icon: "mdi:account-circle-outline", title: "setProfiles", info: "" }
+    { id: "profiles", icon: "mdi:account-circle-outline", title: "setProfiles", info: "" },
+    { id: "security", icon: "mdi:lock-outline", title: "setSecurity", info: "setSecurityInfo", admin: true },
+    { id: "info", icon: "mdi:information-outline", title: "setInfo", info: "setInfoInfo" }
   ];
-  var SETTINGS_SECURITY = { id: "security", icon: "mdi:lock-outline", title: "setSecurity", info: "setSecurityInfo" };
-  var SETTINGS_FOOTER = { id: "info", icon: "mdi:information-outline", title: "setInfo", info: "setInfoInfo" };
-  var ROOM_ROWS = [
-    ["disp", "hubDispTitle", "hubDispInfo"],
-    ["acts", "roomActsTitle", "roomActsInfo"],
-    ["devs", "roomDevsTitle", "roomDevsInfo"],
-    ["dd", "roomDdTitle", "roomDdInfo"],
-    ["keys", "routingTitle", "hubKeysInfo"],
-    ["setup", "setupTitle", "hubSetupInfo"],
-    ["src", "srcTitle", "hubSrcInfo"],
-    ["conn", "ngTitle", "ngRowInfo"]
-  ];
-  var MISC_SUBS = ["disp", "keys", "setup", "src", "conn"];
+  var entryOf = (page) => [...ROOM_ENTRIES, ...CARD_ENTRIES].find((e) => e.id === page);
   function settingsList({ admin = true, profiles = null } = {}) {
     const prof = profiles || { active: "", names: [] };
     const more = Math.max(0, (prof.names || []).length - 1);
-    const main = SETTINGS_ENTRIES.map((e) => e.id === "profiles" ? { ...e, infoArgs: [prof.active, more], info: more ? "setProfilesMore" : "setProfilesOne" } : { ...e });
-    return { main, security: admin ? [{ ...SETTINGS_SECURITY }] : [], footer: [{ ...SETTINGS_FOOTER }] };
+    const card = CARD_ENTRIES.filter((e) => admin || !e.admin).map((e) => e.id === "profiles" ? { ...e, infoArgs: [prof.active, more], info: more ? "setProfilesMore" : "setProfilesOne" } : { ...e });
+    return { room: ROOM_ENTRIES.map((e) => ({ ...e })), card };
   }
-  function settingsTab({ page = null, sub = null } = {}) {
-    if (page === "look" || page === "behave") return page;
-    if (page === "rooms" && sub) return MISC_SUBS.includes(sub) ? "misc" : sub;
-    return "nav";
+  function navUp({ page = null, item = null } = {}) {
+    return item ? { page, item: null } : { page: null, item: null };
   }
-  function navUp(state, rooms) {
-    const s = { page: null, room: null, sub: null, ...state };
-    if (s.page === "rooms" && s.sub) return { ...s, sub: null };
-    if (s.page === "rooms" && s.room && rooms > 1) return { ...s, room: null };
-    return { page: null, room: null, sub: null };
+  var fold = (x) => String(x ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/[-‑]/g, " ");
+  function searchSettings(index, query) {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const rank = (e) => {
+      const title = fold(e.title), all = `${title} ${fold(e.path)} ${fold(e.words)}`;
+      const flat = all.replace(/ /g, "");
+      if (!words.every((w) => all.includes(w) || flat.includes(w))) return -1;
+      return title.startsWith(words[0]) ? 0 : words.every((w) => title.includes(w)) ? 1 : words.some((w) => title.includes(w)) ? 2 : 3;
+    };
+    return index.map((e, i) => [rank(e), i, e]).filter((x) => x[0] >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  }
+  function searchHit(title, query) {
+    const f = fold(title);
+    if (f.length !== title.length) return null;
+    for (const w of [fold(query).trim(), ...fold(query).split(/\s+/)].filter(Boolean)) {
+      const i = f.indexOf(w);
+      if (i >= 0) return [i, w.length];
+    }
+    return null;
+  }
+  function markSelector(mark2) {
+    const part = /^(data-[\w-]+)="([^"]*)$/.exec(mark2);
+    return part ? `[${part[1]}^="${part[2]}"]` : mark2.startsWith("data-") ? `[${mark2}]` : `.${mark2}`;
   }
   var canon = (v) => {
     if (Array.isArray(v)) return v.map(canon);
@@ -9240,13 +9216,93 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     if (!snap) return false;
     return JSON.stringify(canon(platzStrip(snap))) !== JSON.stringify(canon(platzStrip(now)));
   }
+  var SETTINGS_MAP = {
+    // A Darstellung
+    skin: { page: "look", mark: "data-skin" },
+    roomSkins: { page: "look", mark: "data-roomonly", rooms: 2, title: "roomOnly" },
+    fillView: { page: "look", mark: 'data-setting="fillView"' },
+    noBlur: { page: "look", mark: 'data-setting="noBlur"', adv: true },
+    colorIcons: { page: "look", mark: 'data-setting="colorIcons"' },
+    tileStyle: { page: "look", mark: "data-tilestyle" },
+    layout: { page: "look", mark: "data-layout" },
+    activeStyle: { page: "look", mark: "data-activestyle" },
+    keyStyle: { page: "look", mark: "data-keystyle" },
+    labels: { page: "look", mark: "data-labels", adv: true },
+    glow: { page: "look", mark: "data-glow" },
+    pebblePaint: { page: "look", mark: "data-pebblepaint", skin: "pebble" },
+    pebbleFlaw: { page: "look", mark: "data-pebbleflaw", skin: "pebble" },
+    pebbleBg: { page: "look", mark: "data-pebblebg", skin: "pebble" },
+    glassLook: { page: "look", mark: "data-glasslook", skin: "glass" },
+    glassBg: { page: "look", mark: "data-glassbg", skin: "glass" },
+    glassAccent: { page: "look", mark: "data-glassacc", skin: "glass" },
+    glassPress: { page: "look", mark: "data-glasspress", skin: "glass" },
+    glassActColors: { page: "look", mark: "data-glassac", skin: "glass" },
+    // I Platz (in the profile since 0.40)
+    fitMode: { page: "look", mark: "data-fit" },
+    fitMin: { page: "look", mark: "data-fitmin" },
+    swipeRows: { page: "look", mark: "data-swipe" },
+    compactBar: { page: "look", mark: "data-compactbar" },
+    // B Bedienung
+    vibrate: { page: "behave", mark: 'data-setting="vibrate"' },
+    holdSwitch: { page: "behave", mark: 'data-setting="holdSwitch"' },
+    keyboardControl: { page: "behave", mark: 'data-setting="keyboardControl"' },
+    collapseHeader: { page: "behave", mark: 'data-setting="collapseHeader"' },
+    jumpRunning: { page: "behave", mark: 'data-setting="jumpRunning"' },
+    rememberView: { page: "behave", mark: "data-remview" },
+    helpNames: { page: "behave", mark: 'data-setting="helpNames"' },
+    helpManual: { page: "behave", mark: 'data-setting="helpManual"' },
+    volumeCap: { page: "behave", mark: "data-volcap", adv: true },
+    // C the room shown
+    names: { page: "room", mark: "data-hubname", title: "hubName" },
+    hiddenHubs: { page: "room", mark: "data-hubvis", title: "hubShown" },
+    offRelated: { page: "room", mark: "data-offrel", title: "offRelated" },
+    trafficLog: { page: "info", mark: 'data-setting="trafficLog"' },
+    routing: { page: "acts", item: "act", mark: "data-rtrole", title: "actKeysTitle" },
+    setupEdit: { page: "acts", item: "act", mark: "sesec", title: "setupTitle" },
+    sources: { page: "adv", mark: "srcinfo", title: "srcTitle" },
+    connection: { page: "adv", mark: "ngconn", title: "ngTitle" },
+    // D one page per activity / device
+    deviceIcons: { page: "devs", item: "dev", mark: 'data-iconopen="dev|', title: "actIcon" },
+    activityIcons: { page: "acts", item: "act", mark: 'data-iconopen="act|', title: "actIcon" },
+    hidden: { page: "acts", item: "act", mark: "data-vis", title: "actShown" },
+    activityPlayers: { page: "acts", item: "act", mark: "data-mpact", title: "mediaPlayer" },
+    links: { page: "acts", item: "act", mark: "linkbox", adv: true, title: "linkFold" },
+    // E network device: on the page of the device
+    directDevices: { page: "devs", item: "dev", mark: "data-ddent", title: "devNet" },
+    directSuggest: { page: "adv", mark: "data-ddsugon", title: "ddSuggestShow" },
+    // Fire TV device page: model and way (E6), E8, E10 in "Advanced"; E11 (color keys) has no row of its own (set through the apps, kept as is)
+    fireModel: { page: "devs", item: "dev", mark: 'data-direct="model"', adv: true, firePage: true, title: "directModel" },
+    fireWay: { page: "devs", item: "dev", mark: 'data-direct="prefer"', adv: true, firePage: true, title: "directPrefer" },
+    fireOfflineLock: { page: "devs", item: "dev", mark: 'data-direct="offlock"', adv: true, firePage: true, title: "offlineLock" },
+    fireHideKeys: { page: "devs", item: "dev", mark: "data-hide-key", adv: true, firePage: true, title: "directShowKeys" },
+    direct: { page: "devs", item: "dev", mark: "data-hide-app", firePage: true, title: "fireApps" },
+    fireInActs: { page: "devs", item: "dev", mark: 'data-direct="inact"', firePage: true, title: "directAct" },
+    fireOwnApps: { page: "devs", item: "dev", mark: "pkgbox", firePage: true, title: "pkgCustom" },
+    fireTest: { page: "devs", item: "dev", mark: "data-adbtest", adv: true, firePage: true, title: "fireConn" },
+    deviceOffCheck: { page: "devs", item: "dev", mark: "data-ddoff", firePage: true, title: "ddOffCheck" },
+    volumeDirect: { page: "devs", item: "dev", mark: "data-ddvol", caps: ["volume_set"], title: "ddVolDirect" },
+    // F, G Tasten und Aktionen (modes on the card)
+    favorites: { page: "keys", mark: 'data-sgo="favs:dev"', via: "favs mode", title: "editFavs" },
+    activityFavs: { page: "keys", mark: 'data-sgo="favs:act"', via: "favs mode", title: "actFavs" },
+    hideKeys: { page: "keys", mark: 'data-sgo="favs:hide"', via: "favs mode", title: "hideKeys" },
+    keyEdit: { page: "keys", mark: 'data-sgo="favs:order"', via: "favs mode", title: "orderKeys" },
+    keyIcons: { page: "keys", mark: 'data-sgo="favs:order"', via: "favs mode" },
+    hideGroups: { page: "keys", mark: 'data-sgo="favs:dev"', via: "device view" },
+    helpHide: { page: "keys", mark: "keyshelp", via: "help window" },
+    layoutMode: { page: "keys", mark: "keyshelp", via: "help window" },
+    actions: { page: "keys", mark: 'data-sgo="actions"', via: "actions mode", title: "actions" },
+    // H Profile
+    profiles: { page: "profiles", mark: "data-prof-name", title: "setProfiles" },
+    assign: { page: "profiles", mark: "data-prof-assign", adv: true },
+    harmony_deck_profile: { page: "profiles", mark: "profnow", via: "profile window" },
+    // K Sicherheit (security card, linked)
+    security: { page: "security", mark: "secpage", title: "setSecurity" },
+    // M Info
+    info: { page: "info", mark: "data-copyraw", title: "setInfo" }
+  };
 
   // src/deck/settings-editor.js
   var settingsEditorMixin = {
-    // Section tag of the page shown: in the settings it follows the page (settings-nav.js), the other modes show no settings sections.
-    _etabNow() {
-      return this._editMode === "settings" ? settingsTab({ page: this._spage, sub: this._rsub }) : "look";
-    },
     _edModeHtml(t) {
       const m = this._editMode;
       const icon = { info: "mdi:information-outline", favs: "mdi:star-outline", profiles: "mdi:account-circle-outline", actions: "mdi:flash" }[m] || "mdi:cog-outline";
@@ -9255,14 +9311,14 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     },
     // Edit view: only the tabs of the rooms and the edited area (no status line, tiles or info above it).
     _editBody(h, t, body) {
-      if (this._editMode === "settings") return this._setPage(h, t, body);
+      if (this._editMode === "settings") return this._setPage(h, t);
       if (this._editMode === "profiles") return `<div class="editbox">${this._profilesEdit(t)}</div>`;
       if (this._editMode === "actions") return `<div class="editbox">${this._actionsEdit(h, t)}</div>`;
       if (this._editMode === "info") return `<div class="editbox infoarea">${this._infoArea(h, t)}</div>`;
       if (this._editMode === "favs") {
         const kind = ["act", "hide", "order"].includes(this._favKind) ? this._favKind : "dev";
         const sw = `<div class="favkind"><button class="${kind === "dev" ? "sel" : ""}" data-favkind="dev"><ha-icon icon="mdi:devices"></ha-icon><span>${t.devicesTab}</span></button><button class="${kind === "act" ? "sel" : ""}" data-favkind="act"><ha-icon icon="mdi:remote"></ha-icon><span>${t.activities}</span></button><button class="${kind === "hide" ? "sel" : ""}" data-favkind="hide"><ha-icon icon="mdi:eye-off-outline"></ha-icon><span>${t.hideKeys}</span></button><button class="${kind === "order" ? "sel" : ""}" data-favkind="order"><ha-icon icon="mdi:swap-horizontal"></ha-icon><span>${t.orderKeys}</span></button></div>`;
-        return sw + (kind === "act" ? `<div class="editbox">${this._favEdit(h, t, true)}</div>` : body) + (kind === "order" ? this._kBarHtml(t) : "");
+        return sw + (kind === "act" ? `<div class="editbox">${this._favEdit(h, t)}</div>` : body) + (kind === "order" ? this._kBarHtml(t) : "");
       }
       return body;
     },
@@ -9283,9 +9339,9 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const items = o.opts === "%" || o.number ? Object.fromEntries(o.values.map((x) => [String(x), name2(x)])) : t[o.opts];
       return this._selRow(t[o.label], o.attr, items, String(v));
     },
-    // Shared "Advanced" fold at the end of a page: closed by default, remembers being opened across redraws (every change redraws the page).
-    _advFold(key, t, rows) {
-      return `<details class="esec fold adv" data-adv="${esc(key)}" ${this._advOpen?.[key] ? "open" : ""}><summary>${esc(t.advanced)}</summary>${rows}</details>`;
+    // Shared fold at the end of a page ("Advanced" or `title`): closed by default (unless `open`), remembers what the user did across redraws.
+    _advFold(key, t, rows, { title = t.advanced, open = false } = {}) {
+      return `<details class="esec fold adv" data-adv="${esc(key)}" ${this._advOpen?.[key] ?? open ? "open" : ""}><summary>${esc(title)}</summary>${rows}</details>`;
     },
     _grp(title, rows) {
       return `<div class="egrp">${title ? `<div class="esub">${title}</div>` : ""}${rows}</div>`;
@@ -9294,83 +9350,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     _linkRow(attrs, icon, title, info, cls = "") {
       return `<button type="button" class="hubrow ${cls}" ${attrs}><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(title)}</b>${info ? `<small>${esc(info)}</small>` : ""}</span><i aria-hidden="true">&rsaquo;</i></button>`;
     },
-    // ---- Settings (0.40): main list -> entry page -> sub page. Every page has the same head: back = one level up, close = leave the settings (asks when something changed).
-    _setRoomPicked() {
-      return this._hubs().length <= 1 || !!this._sroom;
-    },
-    _setHead(t, h) {
-      const close = { attr: 'data-edit="off"', label: t.winClose };
-      const back = { attr: 'data-snav="up"', label: t.navBack };
-      const p = this._spage;
-      if (!p) return pageHead(esc(t.editSettings), { close });
-      const entry = [...SETTINGS_ENTRIES, SETTINGS_SECURITY, SETTINGS_FOOTER].find((e) => e.id === p);
-      let title = esc(t[entry?.title] || "");
-      if (p === "rooms") {
-        const sub = this._rsub;
-        const many = this._hubs().length > 1;
-        if (sub === "dd" && this._ddPage?.hub === h.id) return "";
-        if (sub === "conn") title = esc(fmtText(t.ngPage, [h.name]));
-        else if (sub) title = `${esc(t[ROOM_ROWS.find((r) => r[0] === sub)?.[1]] || "")}${many ? ` <small>· ${esc(h.name)}</small>` : ""}`;
-        else if (this._setRoomPicked()) title = many ? esc(h.name) : title;
-      }
-      return pageHead(title, { back, close });
-    },
-    // Scope line under the head (the old tab hints): which part of the settings a page holds and for whom it applies.
-    _setHint(t, tab) {
-      const key = tab === "misc" ? this._rsub === "disp" ? "misc" : "" : tab === "nav" ? this._spage === "info" ? "info" : "" : tab;
-      const txt = key && t.tabHints?.[key];
-      return txt ? `<div class="ehint tabhint">${esc(txt)}</div>` : "";
-    },
-    _setPage(h, t, body) {
-      const tab = this._etabNow();
-      if (tab !== "nav") return body;
-      const p = this._spage;
-      let inner = "";
-      if (!p) inner = this._setListHtml(t);
-      else if (p === "rooms") inner = this._setRoomsHtml(h, t);
-      else if (p === "keys") inner = this._setKeysHtml(t);
-      else if (p === "profiles") inner = this._profilesEdit(t);
-      else if (p === "security") inner = this._setSecHtml(t);
-      else if (p === "info") inner = `<div class="esec">${this._grp("", this._optRow(t, "trafficLog"))}</div>${this._infoArea(h, t)}`;
-      return `<div class="editbox edset ${p === "info" ? "infoarea" : ""}">${this._setHead(t, h)}${this._setHint(t, tab)}${inner}</div>`;
-    },
     // Did the settings change since they were opened? A profile switched meanwhile is the new starting point (its settings are not "changes").
     _setChanged() {
       const active = this._prof().active;
       if (this._snap && this._snapProf !== active) this._snapStart();
       return settingsChanged(this._snap, this._settings());
-    },
-    _setListHtml(t) {
-      const m = settingsList({ admin: this._hass?.user?.is_admin !== false, profiles: this._prof() });
-      const row2 = (e) => this._linkRow(`data-spage="${e.id}"`, e.icon, t[e.title], fmtText(t[e.info] || "", e.infoArgs || []), "setrow");
-      let foot;
-      if (this._cancelAsk) {
-        foot = `<div class="askq">${esc(t.cancelAsk)}</div><div class="editrow"><button type="button" class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editcancel" data-edit="cancelno"><span>${esc(t.cancelBack)}</span></button></div>`;
-      } else {
-        const discard = this._setChanged() ? `<button type="button" class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button>` : "";
-        foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="keep"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
-      }
-      return `<div class="hubrows setlist">${m.main.map(row2).join("")}</div>${m.security.length ? `<div class="hubrows setsec">${m.security.map(row2).join("")}</div>` : ""}<div class="hubrows setfoot">${m.footer.map(row2).join("")}</div><div class="setbtns">${foot}</div>`;
-    },
-    // "Räume und Geräte": with several rooms first the list of rooms, then the page of one room (rows to its sub pages).
-    _setRoomsHtml(h, t) {
-      if (!this._setRoomPicked()) {
-        const hidden = new Set(this._settings().hiddenHubs || []);
-        return `<div class="hubrows">${this._hubs().map((x) => this._linkRow(
-          `data-sroom="${esc(x.id)}"`,
-          hubIcon({ icon: x.areaIcon }, x.name),
-          x.name,
-          hidden.has(x.id) ? t.roomHiddenInfo : fmtText(t.roomRowInfo, [x.list.filter((n) => n !== "PowerOff").length, Object.keys(this._devicesOf(x.id)).length]),
-          "setrow"
-        )).join("")}</div>`;
-      }
-      const hub = this._info?.hubs?.[h.id] || {};
-      const acts = [.../* @__PURE__ */ new Set([...h.list, ...Object.keys(hub.setupAuto || {})])].filter((n) => n && n !== "PowerOff");
-      const own = Object.keys(this._settings().setupEdit?.[h.id] || {}).length;
-      const src = hub.routingSource === "core" ? t.srcCore : t.srcPublic;
-      const args = { setup: [acts.length, own], src: [src, (this._info?.diagnostics?.sources || []).length] };
-      const icons = { disp: "mdi:tag-outline", acts: "mdi:remote", devs: "mdi:devices", dd: "mdi:lan", keys: "mdi:swap-horizontal", setup: "mdi:power-plug-outline", src: "mdi:database-outline", conn: "mdi:transit-connection-variant" };
-      return `<div class="hubsec"><div class="hubrows">${ROOM_ROWS.map(([k, title, info]) => this._linkRow(`data-rsub="${k}"`, icons[k], t[title], fmtText(t[info] || "", args[k] || []))).join("")}</div></div>`;
     },
     // "Tasten und Aktionen": the modes on the card (stars and keys right on the remote), the actions; the help window keeps its own options.
     _setKeysHtml(t) {
@@ -9389,30 +9373,16 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const open = path ? `<div class="hubrows">${this._linkRow('data-secnav role="link"', "mdi:shield-lock-outline", t.setSecOpen, path)}</div>` : `<div class="ehint">${esc(t.setSecNoPath)}</div>`;
       return `<div class="esec secpage"><div class="ehint">${esc(t.setSecIntro)}</div>${open}</div>`;
     },
-    // Sub pages of a room that were the "Hub" tab: name and display, key routing, setup, sources, connection. The head comes from _setHead.
-    _hubSubBody(t, h, shown) {
-      const sub = this._rsub;
-      const disp = () => `<div class="esec" data-t="misc">${this._grp("", `
-        <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
-        ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
-        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}`)}</div>`;
-      const make = { disp, keys: () => this._routingEdit(h, t), setup: () => this._setupEdit(h, t), src: () => this._sourcesInfoHtml(t), conn: () => this._ngConnHtml(h, t) }[sub];
-      return make ? `<div class="hubsub" data-t="misc">${make()}</div>` : "";
-    },
-    // The settings sections of one page (look, behave, a room's devices / activities / network devices / hub pages). Only the page's own section is built.
-    _editHtml(t, h) {
-      const tab = this._etabNow();
-      const on2 = (k) => tab === k;
+    _setLookHtml(h, t) {
       const skin = this._skin();
-      const shown = !(this._settings().hiddenHubs || []).includes(h.id);
       const skins = Object.fromEntries(skinGroups().map((k) => [k, t.skins[k] || k]));
       const palettes = Object.fromEntries(SCHEME_SKINS.map((k) => [k, t.skins[k] || k]));
       const roomOnly = this._settings().roomSkins?.[h.id] !== void 0;
       const plain = !this._trait("premium");
-      const g = t.groups || {};
       const many = this._hubs().length > 1;
       const rows = (...keys) => keys.map((k) => this._optRow(t, k)).join("");
-      const look = () => `<div class="esec" data-t="look"><div class="etitle">${t.setLook}</div>
+      const g = t.groups || {};
+      return `<div class="esec">
         ${this._grp(g.space, `${rows("fitMode", "fitMin", "compactBar", "swipeRows")}
           <div class="ehint">${t.profPerDevice}</div>`)}
         ${this._grp(g.skin, `${this._selRow(t.skin, "data-skin", skins, skinGroup(skin))}
@@ -9423,16 +9393,15 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         ${this._grp(g.tiles, plain ? rows("tileStyle", "layout", "activeStyle") : rows("layout"))}
         ${plain ? this._grp(g.keys, rows("keyStyle", "glow")) : ""}
         ${this._advFold("look", t, rows("labels", "noBlur"))}</div>`;
-      const behave = () => `<div class="esec" data-t="behave"><div class="etitle">${t.setBehave}</div>
+    },
+    _setBehaveHtml(t) {
+      const rows = (...keys) => keys.map((k) => this._optRow(t, k)).join("");
+      const g = t.groups || {};
+      return `<div class="esec">
         ${this._grp(g.touch, rows("vibrate", "holdSwitch", "keyboardControl"))}
         ${this._grp(g.view, rows("jumpRunning", "rememberView", "collapseHeader"))}
         ${this._grp(g.help, rows("helpNames", "helpManual"))}
         ${this._advFold("behave", t, `${rows("volumeCap")}<div class="ehint">${t.volumeCapHint}</div>`)}</div>`;
-      const devs = () => `<div class="esec" data-t="devs"><div class="etitle">${t.deviceIcons}</div>${Object.keys(this._devicesOf(h.id)).map((n) => this._iconPicker(h.id, n, t)).join("")}</div>`;
-      const acts = () => `${this._mpEditHtml(h, t)}<div class="esec" data-t="acts"><div class="etitle">${t.activityIcons}</div>${h.list.filter((n) => n !== "PowerOff").map((n) => this._iconPicker(h.id, n, t, "act")).join("")}</div>${this._linkEdit(h, t)}`;
-      const part = { look, behave, devs, acts, dd: () => this._directDevHtml(h, t), misc: () => this._hubSubBody(t, h, shown) }[tab];
-      return `<div class="editbox edset">${this._setHead(t, h)}${this._setHint(t, tab)}${part ? part() : ""}</div>
-      ${on2("acts") ? `<div class="etitle outside" data-t="acts">${t.visible}</div>` : ""}`;
     },
     // Icon chooser for a device: shows the current symbol; tapping opens a grid of all symbols (a native select cannot show icons).
     _iconPicker(hubId, name2, t, kind = "dev") {
@@ -9444,7 +9413,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       const cur = list.find(([ic]) => ic === own);
       const auto = act ? activityIcon(name2, (n) => this._deviceIcon(n)) : this._deviceIcon(name2, hubId);
       const cell = (ic, label, sel) => `<button class="iconcell ${sel ? "sel" : ""}" data-iconpick="${esc(ic)}" data-kind="${kind}" data-hub="${esc(hubId)}" data-dev="${esc(name2)}" title="${esc(label)}"><ha-icon icon="${esc(ic || auto)}"></ha-icon>${ic ? "" : "<small>A</small>"}</button>`;
-      return `<div class="iconrow"><span class="iname"><ha-icon icon="${esc(own || auto)}"></ha-icon> ${esc(name2)}</span>
+      return `<div class="iconrow"><span class="iname">${t.actIcon}</span>
       <button class="iconbtn" data-iconopen="${esc(key)}" aria-expanded="${open}"><ha-icon icon="${esc(own || auto)}"></ha-icon><span>${esc(cur ? t.iconNames?.[cur[0]] || cur[1] : t.iconAuto)}</span><ha-icon icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon></button>
       ${open ? `<div class="icongrid">${cell("", t.iconAuto, !own)}${list.map(([ic, nm]) => cell(ic, t.iconNames?.[ic] || nm, ic === own)).join("")}</div>` : ""}</div>`;
     },
@@ -9506,25 +9475,24 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         }));
       });
     },
-    _linkEdit(h, t) {
+    // The link of the room (one per room) on the page of its activity; the other activities point to that page.
+    _linkEdit(h, t, act) {
       const l = this._links(h)[0] || {};
-      const acts = h.list.filter((n) => n !== "PowerOff");
-      const opts = [`<option value="">${t.linkNone}</option>`, ...acts.map((n) => `<option value="${esc(n)}" ${l.activity === n ? "selected" : ""}>${esc(n)}</option>`)].join("");
+      if (l.activity && l.activity !== act) return `<div class="linkbox"><div class="ehint">${esc(fmtText(t.linkOther, [l.activity]))}</div><div class="hubrows">${this._linkRow(`data-sitem="${esc(l.activity)}"`, this._actIcon(h.id, l.activity), l.activity, "")}</div></div>`;
+      const acts = h.list.filter((n) => n !== "PowerOff" && n !== act);
       const checks = (name2, items, on2) => items.map(([v, label]) => `<label class="chk"><input type="checkbox" data-link="${name2}" value="${esc(v)}" ${(on2 || []).includes(v) ? "checked" : ""}>${esc(label)}</label>`).join("");
       const doms = ["media_player", "remote", "switch", "light", "input_boolean", "binary_sensor"];
-      return `<div class="linkbox esec" data-t="acts" data-hub="${esc(h.id)}"><div class="etitle">${t.secLink}</div>
+      return `<div class="linkbox" data-hub="${esc(h.id)}" data-act="${esc(act)}"><div class="etitle">${t.secLink}</div>
       <label class="erow"><span>${t.linkEntity}</span>${this._entSelect("data-link", Object.keys(this._hass.states || {}).filter((id) => doms.includes(id.split(".")[0])), l.entity || "", t)}</label>
-      <label class="erow"><span>${t.linkActivity}</span><select data-link="activity">${opts}</select></label>
       <div class="egroup"><div class="ehint">${t.linkLockActs}</div><div class="chks">${checks("lockActivities", acts.map((n) => [n, n]), l.lockActivities)}</div></div>
       <div class="egroup"><div class="ehint">${t.linkLockKeys}</div><div class="chks">${checks("lockKeys", Object.entries(t.roles), l.lockKeys)}</div></div></div>`;
     },
     async _saveLink(box) {
       const hub = box.dataset.hub;
-      const val = (n) => box.querySelector(`[data-link="${n}"]`)?.value || "";
       const list = (n) => [...box.querySelectorAll(`input[data-link="${n}"]:checked`)].map((i) => i.value);
-      const link = { entity: val("entity").trim(), activity: val("activity"), lockActivities: list("lockActivities"), lockKeys: list("lockKeys") };
+      const link = { entity: (box.querySelector('[data-link="entity"]')?.value || "").trim(), activity: box.dataset.act, lockActivities: list("lockActivities"), lockKeys: list("lockKeys") };
       const all = { ...this._settings().links || {} };
-      if (link.activity) all[hub] = [link];
+      if (link.entity || link.lockActivities.length || link.lockKeys.length) all[hub] = [link];
       else delete all[hub];
       await this._saveSettings({ links: all });
     },
@@ -9543,15 +9511,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const sec = els[0]?.closest(".esec:not(.adv)");
         if (sec) locked.set(sec, [...locked.get(sec) || [], `${key}: ${this._config[key]}`]);
       });
-      locked.forEach((list, sec) => sec.querySelector(":scope > .etitle")?.insertAdjacentHTML("afterend", `<div class="ehint yamlhint"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(fmtText(t.yamlHint, [list.join(", ")]))}</span></div>`));
+      locked.forEach((list, sec) => sec.insertAdjacentHTML("afterbegin", `<div class="ehint yamlhint"><ha-icon icon="mdi:lock-outline"></ha-icon><span>${esc(fmtText(t.yamlHint, [list.join(", ")]))}</span></div>`));
     },
     // Info bubbles (i) next to settings; texts in translations/*.json under "tips".
     _applyTips(root) {
       const tips = this._t().tips || {};
       const rows = {
         ...Object.fromEntries(Object.keys(SETTINGS).map((key) => [settingControl(key), SETTINGS[key].tip])),
-        '[data-direct="entity"]': "directEntity",
-        '[data-direct="device"]': "directDevice",
         '[data-direct="prefer"]': "directPrefer",
         '[data-direct="irvol"]': "irVolume",
         '[data-direct="inact"]': "directAct",
@@ -9561,7 +9527,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         "[data-hubvis]": "hubVis",
         "[data-offrel]": "offRelated",
         '[data-link="entity"]': "linkEntity",
-        '[data-link="activity"]': "linkActivity",
+        "[data-mpact]": "mediaPlayer",
         "[data-actname]": "actName",
         '[data-hent="entity"]': "actEntity",
         "[data-hop]": "actOp",
@@ -9585,18 +9551,23 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         return el;
       };
       tip(root.querySelector(".linkbox > .etitle"), "linkTitle");
+      tip(root.querySelector(".rtsec > .etitle"), "routing");
+      tip(root.querySelector(".sesec > .etitle"), "setup");
+      tip(root.querySelector(".ddrow .iname"), "netDevice");
       const lg = root.querySelectorAll(".linkbox .egroup > .ehint");
       tip(lg[0], "linkLockActs");
       tip(lg[1], "linkLockKeys");
       tip(root.querySelector(".actform [data-acticonopen]")?.closest(".erow")?.querySelector(":scope > span"), "actIcon");
       tip(root.querySelector(".actedit > .etitle"), "actions");
       tip(root.querySelector(".etitle[data-actfavs]"), "actFavs");
-      tip(heading("data-hide-app"), "apps");
+      tip(root.querySelector(".directedit > .etitle"), "apps");
       tip(heading("data-hide-key"), "keys");
     },
-    async _saveHidden(hubId) {
-      const hidden = [...this.shadowRoot.querySelectorAll(`input[data-vis][data-hub="${hubId}"]`)].filter((i) => !i.checked).map((i) => i.dataset.act);
-      await this._saveSettings({ hidden: { ...this._settings().hidden || {}, [hubId]: hidden } });
+    async _visSave(hub, act, on2) {
+      const off = new Set(this._settings().hidden?.[hub] || []);
+      if (on2) off.delete(act);
+      else off.add(act);
+      await this._saveSettings({ hidden: { ...this._settings().hidden || {}, [hub]: [...off] } });
     },
     // Settings and favourites save on every change. "Verwerfen" at the bottom of the main list ("cancel", asks first) restores the state from when
     // the edit mode was opened; "keep" (Übernehmen) keeps everything; "off" (the close cross) asks when something changed: keep, discard or go on; "back" leaves a mode on the card (favourites, actions, ...)
@@ -9642,6 +9613,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._cancelAsk = false;
         this._editMode = "settings";
         this._spage = this._retPage;
+        this._sitem = null;
         this._retPage = null;
       } else {
         if (!this._edit) {
@@ -9660,15 +9632,12 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._winSet(this._hubSel, null);
         if (act === "settings") {
           this._spage = page;
-          this._sroom = null;
-          this._rsub = null;
+          this._sitem = null;
+          this._sq = "";
           this._cancelAsk = false;
         }
       }
-      if (act !== "cancel" && act !== "cancelno") {
-        this._ddPage = null;
-        this._iconOpen = null;
-      }
+      if (act !== "cancel" && act !== "cancelno") this._iconOpen = null;
       this._redraw();
     },
     // Is there anything to keep or to discard? An action that is being edited counts too.
@@ -9686,7 +9655,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       Object.assign(this, patch);
       this._cancelAsk = false;
       this._closeAsk = false;
-      this._ddPage = null;
+      this._hubMenuOpen = false;
       this._iconOpen = null;
       this._ngEdit = null;
       this._ngErr = "";
@@ -9704,6 +9673,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         this._bindEntPick(root);
         this._bindRouting(root);
         this._bindSetup(root);
+        this._bindSetPages(root);
         this._bindNg(root, this._hubs().find((x) => x.id === this._hubSel) || this._hubs()[0]);
       }
       root.querySelector("input[data-hubname]")?.addEventListener("change", (e) => this._saveSettings({ names: { ...this._settings().names || {}, [e.target.dataset.hub]: e.target.value.trim() } }));
@@ -9714,7 +9684,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         else hid.add(e.target.dataset.hub);
         this._saveSettings({ hiddenHubs: [...hid] });
       });
-      root.querySelectorAll(".linkbox").forEach((box) => box.addEventListener("change", () => this._saveLink(box)));
+      root.querySelectorAll(".linkbox[data-act]").forEach((box) => box.addEventListener("change", () => this._saveLink(box)));
       root.querySelector("select[data-remview]")?.addEventListener("change", (e) => {
         const m = Number(e.target.value);
         if (!m) this._viewForget();
@@ -9727,20 +9697,13 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       }));
       root.querySelectorAll("input[data-setting]").forEach((i) => i.addEventListener("change", () => this._saveSettings({ [i.dataset.setting]: i.checked })));
       root.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this._onEdit(b.dataset.edit)));
-      root.querySelectorAll("[data-spage]").forEach((b) => b.addEventListener("click", () => this._setGo({ _spage: b.dataset.spage, _sroom: null, _rsub: null })));
-      root.querySelectorAll("[data-snav]").forEach((b) => b.addEventListener("click", () => {
-        const s = navUp({ page: this._spage, room: this._sroom, sub: this._rsub }, this._hubs().length);
-        this._setGo({ _spage: s.page, _sroom: s.room, _rsub: s.sub });
-      }));
-      root.querySelectorAll("[data-sroom]").forEach((b) => b.addEventListener("click", () => this._setGo({ _sroom: b.dataset.sroom, _hubSel: b.dataset.sroom, _rsub: null })));
-      root.querySelectorAll("[data-rsub]").forEach((b) => b.addEventListener("click", () => this._setGo({ _rsub: b.dataset.rsub })));
       root.querySelectorAll("[data-sgo]").forEach((b) => b.addEventListener("click", () => {
         const [mode, kind] = b.dataset.sgo.split(":");
         if (kind) this._favKind = kind;
         this._retNext = "keys";
         this._onEdit(mode);
       }));
-      root.querySelectorAll("input[data-vis]").forEach((i) => i.addEventListener("change", () => this._saveHidden(i.dataset.hub)));
+      root.querySelectorAll("input[data-vis]").forEach((i) => i.addEventListener("change", () => this._visSave(i.dataset.hub, i.dataset.act, i.checked)));
       root.querySelectorAll("[data-iconopen]").forEach((b) => b.addEventListener("click", () => {
         this._iconOpen = this._iconOpen === b.dataset.iconopen ? null : b.dataset.iconopen;
         this._rerender();
@@ -9772,6 +9735,229 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         else delete rs[e.target.dataset.hub];
         this._saveSettings({ roomSkins: rs });
       });
+    }
+  };
+
+  // src/deck/settings-pages.js
+  var settingsPagesMixin = {
+    // The activity or device whose page is open (null when it is gone meanwhile).
+    _setItem(h) {
+      const p = this._spage, n = this._sitem;
+      return n && (p === "acts" && this._setActs(h).includes(n) || p === "devs" && this._devicesOf(h.id)[n]) ? n : null;
+    },
+    // Both parts are always there: a wide card shows them side by side, a narrow one only the list or only the page (CSS).
+    _setPage(h, t) {
+      const p = this._spage || "acts";
+      const item = this._setItem(h);
+      this._sIdx = null;
+      const old = this.shadowRoot?.activeElement;
+      if (old?.matches?.("[data-setq]")) this._sCaret = old.selectionStart;
+      return `<div class="editbox edset"><div class="setg ${this._spage ? "" : "nopage"} ${item ? "sub" : ""}">
+      <div class="setl">${this._setLeftHtml(h, t)}</div>
+      <div class="setr ${p === "info" ? "infoarea" : ""}">${this._setHead(t, h, p, item)}${this._setBody(h, t, p, item)}</div></div></div>`;
+    },
+    _setHead(t, h, p, item) {
+      const room = ["acts", "devs", "room", "adv"].includes(p) && this._hubs().length > 1 ? ` <small>· ${esc(h.name)}</small>` : "";
+      return pageHead(`${esc(item || t[entryOf(p)?.title] || "")}${room}`, { back: { attr: 'data-snav="up"', label: t.navBack }, close: { attr: 'data-edit="off"', label: t.winClose } });
+    },
+    // The content of one page.
+    _setBody(h, t, p, item) {
+      const hint = t.tabHints?.[p] ? `<div class="ehint tabhint">${esc(t.tabHints[p])}</div>` : "";
+      const make = {
+        acts: () => item ? this._setActHtml(h, t, item) : this._setActsHtml(h, t),
+        devs: () => item ? this._setDevHtml(h, t, item) : this._setDevsHtml(h, t),
+        room: () => this._setRoomHtml(h, t),
+        adv: () => `${this._ngConnHtml(h, t)}${this._sourcesInfoHtml(h, t)}<div class="esec">${this._grp("", this._swRow(t.ddSuggestShow, "data-ddsugon", !this._ddSuggest().off))}</div>`,
+        look: () => this._setLookHtml(h, t),
+        behave: () => this._setBehaveHtml(t),
+        keys: () => this._setKeysHtml(t),
+        profiles: () => this._profilesEdit(t),
+        security: () => this._setSecHtml(t),
+        info: () => `<div class="esec">${this._grp("", this._optRow(t, "trafficLog"))}</div>${this._infoArea(h, t)}`
+      }[p];
+      return hint + (make ? make() : "");
+    },
+    // ---- The list
+    _setLeftHtml(h, t) {
+      const q = this._sq || "";
+      const min = q && this._sMin ? ` style="min-height:${this._sMin}px"` : "";
+      return `${pageHead(esc(t.editSettings), { close: { attr: 'data-edit="off"', label: t.winClose } })}
+      <div class="ssearch"><ha-icon icon="mdi:magnify"></ha-icon><input type="search" data-setq autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="${esc(t.setSearch)}" aria-label="${esc(t.setSearch)}" value="${esc(q)}"><button type="button" class="phbtn" data-setqx title="${esc(t.setSearchClear)}" aria-label="${esc(t.setSearchClear)}" ${q ? "" : "hidden"}><ha-icon icon="mdi:close"></ha-icon></button></div>
+      <div class="sres"${min}>${q ? this._setHitsHtml(h, t) : this._setListHtml(h, t)}</div>`;
+    },
+    _setListHtml(h, t) {
+      const m = settingsList({ admin: this._hass?.user?.is_admin !== false, profiles: this._prof() });
+      const cur = this._spage || "acts";
+      const names = { acts: () => this._setActs(h).join(", "), devs: () => Object.keys(this._devicesOf(h.id)).join(", ") };
+      const row2 = (e) => this._linkRow(`data-spage="${e.id}" ${e.id === cur ? 'aria-current="page"' : ""}`, e.icon, t[e.title], names[e.id]?.() || fmtText(t[e.info] || "", e.infoArgs || []), `setrow ${e.id === cur ? "cur" : ""}`);
+      let foot;
+      if (this._cancelAsk) {
+        foot = `<div class="askq">${esc(t.cancelAsk)}</div><div class="editrow"><button type="button" class="editdone warn" data-edit="cancelyes"><ha-icon icon="mdi:delete-outline"></ha-icon><span>${esc(t.cancelDo)}</span></button><button type="button" class="editcancel" data-edit="cancelno"><span>${esc(t.cancelBack)}</span></button></div>`;
+      } else {
+        const discard = this._setChanged() ? `<button type="button" class="editcancel" data-edit="cancel" title="${esc(t.cancelTip)}"><ha-icon icon="mdi:undo-variant"></ha-icon><span>${esc(t.cancelDo)}</span></button>` : "";
+        foot = `<div class="editrow">${discard}<button type="button" class="editdone" data-edit="keep"><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.keepBtn)}</span></button></div>`;
+      }
+      return `${this._setRoomSwitch(h, t)}<div class="hubrows">${m.room.map(row2).join("")}</div>
+      <div class="etitle scard">${esc(t.setCard)}</div><div class="hubrows stwo">${m.card.map(row2).join("")}</div><div class="setbtns">${foot}</div>`;
+    },
+    // The room the first group belongs to; with several rooms the same button and menu as on the card.
+    _setRoomSwitch(h, t) {
+      const hubs = this._hubs();
+      if (hubs.length < 2) return `<div class="sroom"><div class="etitle">${esc(h.name)}</div></div>`;
+      const ico = (x) => stoneIco({ icon: hubIcon({ icon: x.areaIcon }, x.name) });
+      const off = new Set(this._settings().hiddenHubs || []);
+      const menu = this._hubMenuOpen ? roomMenuHtml(hubs.map((x) => ({
+        id: x.id,
+        name: x.name,
+        on: x.id === h.id,
+        ico: ico(x),
+        sub: off.has(x.id) ? t.roomHiddenInfo : fmtText(t.roomRowInfo, [this._setActs(x).length, Object.keys(this._devicesOf(x.id)).length])
+      }))) : "";
+      return `<div class="sroom"><div class="etitle">${esc(t.setRoom)}</div>${stoneHtml({ name: h.name, ico: ico(h) }, { label: t.rooms, open: this._hubMenuOpen, withName: true })}${menu}</div>`;
+    },
+    // ---- Activities and devices: a list, then one page with everything about the one chosen
+    _setActsHtml(h, t) {
+      const off = this._hidden(h.id), acts = this._setActs(h);
+      const row2 = (n) => {
+        const devs = [...new Set(Object.values(this._roles(h.id, n) || {}).filter((d) => d && d !== "-"))].join(", ") || t.actNoDev;
+        return this._linkRow(`data-sitem="${esc(n)}"`, this._actIcon(h.id, n), n, off.has(n) ? `${t.roomHiddenInfo} · ${devs}` : devs, "setrow");
+      };
+      return acts.length ? `<div class="hubrows">${acts.map(row2).join("")}</div>` : `<div class="ehint">${t.routingNoActs}</div>`;
+    },
+    _setActHtml(h, t, n) {
+      const shown = h.list.includes(n) ? this._swRow(t.actShown, `data-vis data-hub="${esc(h.id)}" data-act="${esc(n)}"`, !this._hidden(h.id).has(n)) : "";
+      return `<div class="esec">${this._iconPicker(h.id, n, t, "act")}${this._grp("", shown + this._mpEditHtml(h, t, n))}</div>
+      ${this._routingEdit(h, t, n)}${this._setupEdit(h, t, n)}${this._advFold("link", t, this._linkEdit(h, t, n), { title: t.linkFold })}`;
+    },
+    _setDevsHtml(h, t) {
+      if (!this._dd) this._ddLoad();
+      const links = this._ddLinks()[h.id] || {}, info = this._dd?.hubs?.[h.id] || {};
+      const about = (d) => {
+        const ent = links[d]?.entity;
+        if (ent) return fmtText(this._dd && !this._ddLive(h, d) ? t.devLinkDown : t.devLinked, [this._ddName(ent)]);
+        return info[d]?.suggest ? fmtText(t.ddSuggest, [this._ddName(info[d].suggest)]) : t.devIrOnly;
+      };
+      const devs = Object.keys(this._devicesOf(h.id));
+      return devs.length ? `<div class="hubrows">${devs.map((d) => this._linkRow(`data-sitem="${esc(d)}"`, this._deviceIcon(d, h.id), d, about(d), "setrow")).join("")}</div>` : `<div class="ehint">${t.setNoDevs}</div>`;
+    },
+    _setDevHtml(h, t, d) {
+      if (!this._dd) this._ddLoad();
+      return `<div class="esec" data-hub="${esc(h.id)}">${this._iconPicker(h.id, d, t)}${this._dd ? this._ddLineHtml(h, t, d) : `<div class="ehint">${t.ddLoading}</div>`}</div>${this._dd ? this._ddPageHtml(h, t, d) : ""}`;
+    },
+    _setRoomHtml(h, t) {
+      const shown = !(this._settings().hiddenHubs || []).includes(h.id);
+      return `<div class="esec">${this._grp("", `
+        <label class="erow"><span>${t.hubName}</span><input type="text" data-hubname data-hub="${esc(h.id)}" value="${esc(h.name)}"></label>
+        ${this._swRow(t.hubShown, `data-hubvis data-hub="${esc(h.id)}"`, shown)}
+        ${this._swRow(t.offRelated, `data-offrel data-hub="${esc(h.id)}"`, !!this._settings().offRelated?.[h.id])}`)}</div>`;
+    },
+    // ---- Search
+    // Everything the settings hold for the room shown (plus the names of the other rooms' activities and devices). A setting is offered
+    // only when its page really shows it now, so the conditions of the pages (skin, admin, linked device) are not repeated here.
+    _setIndex(h, t) {
+      const out = [], html = {}, many = this._hubs().length > 1;
+      const page = (p, item) => html[`${p}|${item || ""}`] ??= this._setBody(h, t, p, item);
+      const name2 = (key, m) => t[m.title || SETTINGS[key]?.label] || "";
+      const keys = Object.entries(SETTINGS_MAP);
+      const words = (key) => t.searchWords?.[key] || "";
+      const list = settingsList({ admin: this._hass?.user?.is_admin !== false, profiles: this._prof() });
+      const items = (x, kind) => kind === "act" ? this._setActs(x) : Object.keys(this._devicesOf(x.id));
+      const icon = (x, kind, n) => kind === "act" ? this._actIcon(x.id, n) : this._deviceIcon(n, x.id);
+      for (const [p, kind] of [["acts", "act"], ["devs", "dev"]]) {
+        const title = t[entryOf(p).title];
+        for (const n of items(h, kind)) {
+          out.push({ title: n, path: title, icon: icon(h, kind, n), go: { page: p, item: n } });
+          for (const [key, m] of keys) if (m.item === kind && m.title && (kind === "act" || page(p, n).includes(m.mark))) out.push({ title: name2(key, m), path: `${title} › ${n}`, words: words(key), icon: icon(h, kind, n), go: { page: p, item: n, mark: m.mark } });
+        }
+      }
+      for (const e of [...list.room.slice(2), ...list.card]) {
+        const title = t[e.title];
+        out.push({ title, path: e.id === "room" || e.id === "adv" ? many ? h.name : t.setRoom : t.setCard, icon: e.icon, go: { page: e.id } });
+        for (const [key, m] of keys) if (m.page === e.id && !m.item && name2(key, m) && name2(key, m) !== title && page(e.id).includes(m.mark)) out.push({ title: name2(key, m), path: title, words: words(key), icon: e.icon, go: { page: e.id, mark: m.mark } });
+      }
+      for (const x of this._hubs()) if (x.id !== h.id) for (const [p, kind] of [["acts", "act"], ["devs", "dev"]]) for (const n of items(x, kind)) out.push({ title: n, path: `${x.name} › ${t[entryOf(p).title]}`, icon: icon(x, kind, n), go: { page: p, item: n, hub: x.id } });
+      return out;
+    },
+    _setHitsHtml(h, t) {
+      this._sIdx = this._sIdx || this._setIndex(h, t);
+      const all = searchSettings(this._sIdx, this._sq), max = this._sMax || 8;
+      this._sHits = all.slice(0, max);
+      const mark2 = (s) => {
+        const m = searchHit(s, this._sq);
+        return m ? `${esc(s.slice(0, m[0]))}<mark>${esc(s.slice(m[0], m[0] + m[1]))}</mark>${esc(s.slice(m[0] + m[1]))}` : esc(s);
+      };
+      if (!this._sHits.length) return `<div class="ehint" role="status">${esc(t.setSearchNone)}</div>`;
+      return `<div class="hubrows">${this._sHits.map((e, i) => `<button type="button" class="hubrow setrow" data-shit="${i}"><ha-icon icon="${esc(e.icon)}"></ha-icon><span><b>${mark2(e.title)}</b><small>${esc(e.path)}</small></span><i aria-hidden="true">&rsaquo;</i></button>`).join("")}</div>${all.length > max ? `<div class="ehint">${esc(fmtText(t.setSearchMore, [all.length - max]))}</div>` : ""}`;
+    },
+    // Opens a page; with `mark` the option found by the search is brought into view and framed for a moment.
+    _setOpen(page, item = null, { hub = null, mark: mark2 = null } = {}) {
+      this._setGo({ _spage: page, _sitem: item, ...hub ? { _hubSel: hub } : {} });
+      if (!mark2) return;
+      const el = this.shadowRoot?.querySelector(".setr")?.querySelector(markSelector(mark2));
+      if (!el) return;
+      for (let d = el.closest("details"); d; d = d.parentElement?.closest("details")) d.open = true;
+      const box = el.closest(".erow, .iconrow, .hubrow") || (el.matches("[data-hide-app], [data-hide-key]") ? el.closest(".cells") : null) || el;
+      box.classList.add("shit");
+      requestAnimationFrame(() => box.scrollIntoView({ block: "center" }));
+    },
+    _bindSetPages(root) {
+      const inp = root.querySelector("[data-setq]");
+      if (!inp) return;
+      const hub = () => this._hubs().find((x2) => x2.id === this._hubSel) || this._hubs()[0];
+      const res = root.querySelector(".sres"), x = root.querySelector("[data-setqx]");
+      const bindHits = () => root.querySelectorAll("[data-shit]").forEach((b) => b.addEventListener("click", () => {
+        const g = this._sHits[Number(b.dataset.shit)]?.go;
+        if (g) this._setOpen(g.page, g.item || null, g);
+      }));
+      const fit = () => {
+        while (this._sMin && res.offsetHeight > this._sMin && this._sMax > 3) {
+          this._sMax--;
+          res.innerHTML = this._setHitsHtml(hub(), this._t());
+        }
+      };
+      const search = () => {
+        if (!this._sq && inp.value) this._sMin = res.offsetHeight;
+        this._sq = inp.value;
+        x.hidden = !this._sq;
+        if (!this._sq.trim()) {
+          this._sq = "";
+          this._rerender();
+          return;
+        }
+        res.style.minHeight = `${this._sMin || 0}px`;
+        this._sMax = 8;
+        res.innerHTML = this._setHitsHtml(hub(), this._t());
+        fit();
+        bindHits();
+        this._segNames(root);
+      };
+      inp.addEventListener("input", search);
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") root.querySelector("[data-shit]")?.click();
+      });
+      x.addEventListener("click", () => {
+        inp.value = "";
+        this._sCaret = 0;
+        search();
+      });
+      if (this._sq) fit();
+      bindHits();
+      if (this._sCaret != null) {
+        const at = this._sCaret;
+        this._sCaret = null;
+        inp.focus({ preventScroll: true });
+        try {
+          inp.setSelectionRange(at, at);
+        } catch (e) {
+        }
+      }
+      root.querySelectorAll("[data-spage]").forEach((b) => b.addEventListener("click", () => this._setOpen(b.dataset.spage)));
+      root.querySelectorAll("[data-sitem]").forEach((b) => b.addEventListener("click", () => this._setOpen(this._spage || "acts", b.dataset.sitem)));
+      root.querySelectorAll("[data-snav]").forEach((b) => b.addEventListener("click", () => {
+        const s = navUp({ page: this._spage, item: this._setItem(hub()) });
+        if (this._spage === "devs" && this._dd) this._ddLoad(true);
+        this._setOpen(s.page, s.item);
+      }));
     }
   };
 
@@ -9836,11 +10022,11 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
     const first = (str[at] === "-" ? str.slice(0, at + 1) : str.slice(0, at)).trim(), second = str.slice(at + 1).trim();
     return first && second ? [first, second] : null;
   }
-  var WRAP = ".tnote > span, .secstate, .etitle, .shead b, .seclog > span";
+  var WRAP = ".tnote > span, .secstate, .etitle, .shead b, .seclog > span, .stwo b";
   function segNames(root) {
     const card = root.querySelector("ha-card");
     if (!card) return;
-    const skip = "select, option, textarea, input, style, script, svg, code, [data-segtxt]";
+    const skip = "select, option, textarea, input, style, script, svg, code, .setrow small, [data-segtxt]";
     const walker = card.ownerDocument.createTreeWalker(card, 4);
     const nodes = [];
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
@@ -10470,7 +10656,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       return {};
     }
   };
-  for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, offTimerMixin, appAssignMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin]) {
+  for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, offTimerMixin, appAssignMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, settingsPagesMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin]) {
     Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
   }
 

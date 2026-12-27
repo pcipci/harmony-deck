@@ -16,13 +16,13 @@ export function splitTwo(text) {
   return first && second ? [first, second] : null;
 }
 
-const WRAP = ".tnote > span, .secstate, .etitle, .shead b, .seclog > span";
+const WRAP = ".tnote > span, .secstate, .etitle, .shead b, .seclog > span, .stwo b";
 
 // Walks all text nodes, skipping form fields, so keys, labels, tabs and tiles are covered.
 export function segNames(root) {
   const card = root.querySelector("ha-card");
   if (!card) return;
-  const skip = "select, option, textarea, input, style, script, svg, code, [data-segtxt]";
+  const skip = "select, option, textarea, input, style, script, svg, code, .setrow small, [data-segtxt]";
   const walker = card.ownerDocument.createTreeWalker(card, 4);
   const nodes = [];
   for (let n = walker.nextNode(); n; n = walker.nextNode()) { if (n.nodeValue.trim() && !n.parentElement.closest(skip)) nodes.push(n); }

@@ -100,4 +100,11 @@ export const css = `
       ${S} .rpow .pwrow > .pwknob, ${S} .rpow .pwrow > span.pwio { flex: 0 0 auto; grid-column: auto; justify-self: auto; }
       ${S} .rpow .pwrow .key.pwtg { flex: 0 0 auto; width: auto; min-width: 120px; min-height: 46px; height: 46px; flex-direction: row; gap: 8px; padding: 0 16px; margin: 0; }
       ${S} .block.rpow { padding-top: 0; padding-bottom: 0; min-height: 0; }
+      /* ---------- time block and security card (0.43): glowing digits, graphite keys with a chrome rim ---------- */
+      ${S} :is(.ztl b, .offin) { color: #ff9a3a !important; font-family: Georgia, serif; text-shadow: 0 0 8px #ff7a1a, 0 0 16px rgba(255,110,20,.7); } ${S} .ztl span { color: #c98a4a !important; }
+      ${S} :is(.zt, .tnote) .pbtn, ${S}.sec .esec .pbtn, ${S} .m3 button, ${S}.sec .fchip span { border: 1px solid #9a9a9a !important; border-radius: 7px !important; background: linear-gradient(180deg, #2c2c2e, #161617) !important; color: #d8ccb0 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 3px 0 #050505 !important; }
+      ${S} :is(.zt, .tnote) .pbtn *, ${S}.sec .esec .pbtn *, ${S} .m3 button * { color: #d8ccb0 !important; }
+      ${S} .m3 button.sel, ${S}.sec .fchip input:checked + span { border-color: #e8a860 !important; background: radial-gradient(ellipse at 50% 60%, rgba(255,120,20,.35), transparent 75%), linear-gradient(180deg, #161617, #1f1f20) !important; color: #ff9a3a !important; text-shadow: 0 0 8px #ff7a1a !important; transform: translateY(2px); box-shadow: 0 0 10px rgba(255,122,26,.45) !important; }
+      ${S} .m3 button.sel * { color: #ff9a3a !important; text-shadow: 0 0 8px #ff7a1a; }
+      ${S} .tile.off.trn.one > .offin { flex: 0 0 auto; margin-inline: 0; }
 `;

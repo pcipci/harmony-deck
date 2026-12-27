@@ -6,7 +6,6 @@ Settings, the release and the list of interventions are kept in their own store.
 
 from __future__ import annotations
 
-import asyncio
 from datetime import datetime, timedelta
 import logging
 from typing import Any, Callable
@@ -16,28 +15,28 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from . import countdown, switchoff
 from .const import DOMAIN
+from .countdown import clamp_minutes
 from .hubs import hubs, remotes
 from .lockrules import (
     COOLDOWN_SECONDS,
     LAUNCHER,
-    activity_running,
     MODE_ALWAYS,
     MODE_OFF,
     MODE_SCHEDULE,
     MAX_SEEN,
     MODES,
     add_log,
-    clamp_minutes,
     clean_apps,
     clean_names,
     clean_schedule,
     decide,
     is_effective,
     migrate_hub,
+    next_change,
     package_name,
     ready_to_act,
-    release_end,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -115,14 +114,11 @@ class LockManager:
         return clamp_minutes(self.hub(hub_id).get("minutes"))
 
     def _time(self, hub_id: str, key: str) -> datetime | None:
-        raw = self.hub(hub_id).get(key)
-        parsed = dt_util.parse_datetime(raw) if isinstance(raw, str) and raw else None
-        return dt_util.as_utc(parsed) if parsed else None
+        return countdown.end_of(self.hub(hub_id), key)
 
     def released_until(self, hub_id: str, now: datetime | None = None) -> datetime | None:
         """End of the running release, None if there is none (any more)."""
-        until = self._time(hub_id, "released_until")
-        return until if until and until > (now or dt_util.utcnow()) else None
+        return countdown.running_until(self.hub(hub_id), "released_until", now or dt_util.utcnow())
 
     def last_action(self, hub_id: str) -> datetime | None:
         return self._time(hub_id, "last_at")
@@ -148,15 +144,8 @@ class LockManager:
 
     def fire_entities(self, hub_id: str) -> list[str]:
         """Every Fire TV linked to the hub (all are watched); the first is the one the card shows."""
-        from .direct import fire_players
-
-        first = self.fire_entity(hub_id)
-        remote = self.remote(hub_id)
-        try:
-            found = fire_players(self.hass, remote) if remote else []
-        except (AttributeError, KeyError):  # registries not loaded (early start, tests)
-            found = []
-        return list(dict.fromkeys(e for e in (first, *found) if e))
+        found = switchoff.linked_fires(self.hass, self.remote(hub_id))
+        return list(dict.fromkeys(e for e in (self.fire_entity(hub_id), *found) if e))
 
     def app_device(self, hub_id: str) -> str | None:
         """Harmony device whose apps the lock watches: the device of the network control that reports apps
@@ -198,6 +187,7 @@ class LockManager:
             "effective": self.effective(hub_id, now),
             "minutes": self.minutes(hub_id),
             "released_until": until.isoformat() if until else None,
+            "next_change": self._next_change(entry, now),
             "activities": list(entry["activities"]),
             "apps": list(self.allowed_apps(hub_id)),
             "app_device": self.app_device(hub_id),
@@ -207,6 +197,12 @@ class LockManager:
             "log": list(entry["log"]),
             "today": self.today_count(hub_id, now),
         }
+
+    @staticmethod
+    def _next_change(entry: dict[str, Any], now: datetime) -> str | None:
+        """When the schedule next locks or unlocks (only in the mode "schedule")."""
+        at = next_change(entry["schedule"], dt_util.as_local(now)) if entry["mode"] == MODE_SCHEDULE else None
+        return at.isoformat() if at else None
 
     # ---- changes (entities, websocket) ----------------------------------------------------
     async def async_set_mode(self, hub_id: str, mode: str) -> None:
@@ -229,18 +225,20 @@ class LockManager:
         self.hub(hub_id)["minutes"] = clamp_minutes(value)
         await self._changed(hub_id)
 
-    async def async_release(self, hub_id: str, minutes: Any = None) -> None:
+    async def async_release(self, hub_id: str, minutes: Any = None, *, extend: bool = False) -> None:
+        """Pause the lock; ``extend`` adds the minutes to a running release."""
         now = dt_util.utcnow()
         entry = self.hub(hub_id)
         length = clamp_minutes(minutes) if minutes is not None else self.minutes(hub_id)
-        entry["released_until"] = release_end(now, length).isoformat()
+        extend = extend and self.released_until(hub_id, now) is not None
+        countdown.start(entry, "released_until", length, now, extend=extend)
         self._pending.pop(hub_id, None)
-        entry["log"] = add_log(entry["log"], now, "release", str(length))
+        entry["log"] = add_log(entry["log"], now, "extend" if extend else "release", str(length))
         self._was[hub_id] = self.effective(hub_id, now)
         await self._changed(hub_id)
 
     async def async_end_release(self, hub_id: str) -> None:
-        self.hub(hub_id)["released_until"] = None
+        countdown.stop(self.hub(hub_id), "released_until")
         await self._changed(hub_id, "manual")
 
     async def async_set_lists(
@@ -315,13 +313,8 @@ class LockManager:
     # ---- enforcement ----------------------------------------------------------------------
     def _decision(self, hub_id: str, now: datetime) -> tuple[tuple[str, ...], dict[str, Any]]:
         remote_id = self.remote(hub_id)
-        remote = self.hass.states.get(remote_id) if remote_id else None
-        activity = None
-        if remote and remote.state not in ("off", "unavailable", "unknown"):
-            # An activity that is just starting counts as well, so it is stopped early.
-            # "PowerOff" can stay in activity_starting after a switch-off; only a real activity counts as starting.
-            starting = remote.attributes.get("activity_starting")
-            activity = starting if activity_running(starting) else remote.attributes.get("current_activity")
+        # An activity that is just starting counts as well, so it is stopped early.
+        activity = switchoff.current_activity(self.hass, remote_id)
         actions: tuple[str, ...] = ()
         players: list[tuple[str, Any]] = []      # (entity, app) of every linked Fire TV
         blocked: list[tuple[str, Any]] = []
@@ -371,8 +364,7 @@ class LockManager:
             try:
                 if self._note_seen(hub_id):
                     changed = True
-                released = self._time(hub_id, "released_until")
-                reason = "release_end" if released and released <= now and self.mode(hub_id) != MODE_OFF else "schedule"
+                reason = "release_end" if countdown.expired(self.hub(hub_id), "released_until", now) and self.mode(hub_id) != MODE_OFF else "schedule"
                 if self._note_effective(hub_id, now, reason):
                     changed = True
                     if reason == "release_end":
@@ -397,26 +389,6 @@ class LockManager:
                 new = True
         return new
 
-    async def _send(self, hub_id: str, domain: str, service: str, data: dict[str, Any]) -> bool:
-        """One service call of the lock; a failure (e.g. a missing service) must not keep it from the next step."""
-        try:
-            await self.hass.services.async_call(domain, service, data, blocking=False)
-        except Exception as err:  # noqa: BLE001
-            _LOGGER.warning("Lock %s: %s.%s failed: %s", hub_id, domain, service, err)
-            return False
-        return True
-
-    async def _power_off_devices(self, hub_id: str, remote: str) -> None:
-        """PowerOff for the devices chosen in the security card (they were switched on by the Fire TV itself, not by the hub)."""
-        for device in list(self.hub(hub_id)["off_devices"]):
-            try:
-                await self.hass.services.async_call(
-                    "remote", "send_command", {"entity_id": remote, "device": device, "command": "PowerOff"}, blocking=True
-                )
-            except Exception:  # noqa: BLE001 - one device must not stop the others
-                _LOGGER.warning("Lock %s: PowerOff for %s failed", hub_id, device, exc_info=True)
-            await asyncio.sleep(0.5)
-
     async def _check(self, hub_id: str, now: datetime) -> None:
         actions, info = self._decision(hub_id, now)
         if not actions:
@@ -429,16 +401,17 @@ class LockManager:
         self._cooldown[hub_id] = now + timedelta(seconds=COOLDOWN_SECONDS)
         entry = self.hub(hub_id)
         what = []
+        me = f"Lock {hub_id}"
         for player, app in info["blocked"]:
-            if not await self._send(hub_id, "androidtv", "adb_command", {"entity_id": player, "command": "input keyevent 223"}):
+            if not await switchoff.fire_standby(self.hass, me, player):
                 continue
             what.append(f"Fire TV: {app or 'playing'}")
             entry["log"] = add_log(entry["log"], now, "fire", str(app or ""))
             self._fire_intervention(hub_id, "fire", str(app or ""))
         if info["blocked"] and entry["off_devices"] and info["remote"]:
-            self.hass.async_create_task(self._power_off_devices(hub_id, info["remote"]))
+            self.hass.async_create_task(switchoff.power_off_devices(self.hass, me, info["remote"], entry["off_devices"]))
             what.append("+ " + ", ".join(entry["off_devices"]))
-        if "hub" in actions and info["remote"] and await self._send(hub_id, "remote", "turn_off", {"entity_id": info["remote"]}):
+        if "hub" in actions and info["remote"] and await switchoff.hub_off(self.hass, me, info["remote"]):
             what.append(f"Harmony: {info['activity']}")
             entry["log"] = add_log(entry["log"], now, "hub", str(info["activity"] or ""))
             self._fire_intervention(hub_id, "hub", str(info["activity"] or ""))

@@ -27,7 +27,7 @@ for (const [dir, fields] of [["deck/", DRAW_FIELDS], ["security/", SEC_FIELDS]])
 const hubs = [{ id: "remote.a", name: "A", state: "on", current: "TV", starting: null, list: ["TV"] }];
 const make = () => Object.assign(Object.create(redrawMixin), {
   _hass: { states: { "light.x": { state: "off" } } }, w: 1, m: 1, f: { mode: "a", app: "b" }, l: false, sl: new Set(), s: { state: "idle" },
-  _watched() { return this.w; }, _mediaSig() { return this.m; }, _fireInfo() { return this.f; }, _lockInfo() { return this.l; }, _secLocked() { return this.sl; }, _seqState() { return this.s; },
+  _offAt() { return this.o; }, _watched() { return this.w; }, _mediaSig() { return this.m; }, _fireInfo() { return this.f; }, _lockInfo() { return this.l; }, _secLocked() { return this.sl; }, _seqState() { return this.s; },
   _actionList: () => [{ steps: [{ type: "ha", entity: "light.x" }, { type: "wait" }] }],
 });
 const base = make()._drawKey(hubs);
@@ -37,6 +37,7 @@ const CHANGES = {
   hubs: [(c, h) => { h.name = "B"; }, (c, h) => { h.state = "off"; }, (c, h) => { h.current = ""; }, (c, h) => { h.starting = "TV"; }, (c, h) => { h.list = []; }],
   watched: [(c) => { c.w = 2; }], media: [(c) => { c.m = 2; }], fire: [(c) => { c.f = null; }, (c) => { c.f.app = "c"; }],
   lock: [(c) => { c.l = true; }, (c) => { c.sl = new Set(["TV"]); }], actionStates: [(c) => { c._hass.states["light.x"].state = "on"; }],
+  timer: [(c) => { c.o = 5; }],
   sequence: [(c) => { c.s = { state: "running" }; }, (c) => { c.s.step = 2; }],
 };
 assert.deepEqual(Object.keys(CHANGES), Object.keys(DRAW_STATES), "a new entry of DRAW_STATES needs its change here");

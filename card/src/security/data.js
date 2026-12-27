@@ -1,4 +1,6 @@
 // Security card, data: asks the integration for the state of the lock and sends changes to it.
+import { FIRE_APPS, assignPackage, findApp } from "../shared/fire.js";
+import { fireCfg, fireCfgPatch } from "../shared/firelink.js";
 import { hassArea, hubName } from "../shared/hubs.js";
 
 export const securityDataMixin = {
@@ -25,6 +27,41 @@ export const securityDataMixin = {
       this._error = e?.message || e?.code || "error";
     }
     this._watched = this._watchKey();
+    this._redraw();
+  },
+
+  // The switch-off timer of a room (services of the integration, also for people who are no administrators).
+  async _offTimer(hub, act, minutes) {
+    try {
+      if (act === "stop") await this._hass.callService("harmony_deck", "cancel_off_timer", { hub }, undefined, false);
+      else await this._hass.callService("harmony_deck", "start_off_timer", { hub, minutes, extend: act === "more" }, undefined, false);
+      this._error = "";
+    } catch (e) { this._error = this._text.timerFail; }
+    this._redraw();
+  },
+
+  // "Which app is this?" for an app of the list: the same names as in the main card, stored in the same settings.
+  async _assignOpen(hub, pkg) {
+    let info = null;
+    try { info = await this._hass.callWS({ type: "harmony_deck/info" }); } catch (e) { this._error = e?.message || "error"; this._redraw(); return; }
+    const settings = info.settings || {}, cfg = fireCfg(settings, hub);
+    if (!cfg) return;
+    this._hubMenuOpen = false;
+    this._appPick = { hub, pkg, name: "", settings, profile: info.profile?.active, apps: [...FIRE_APPS, ...(cfg.customApps || []).map((a) => ({ ...a, custom: true }))] };
+    this._redraw();
+  },
+
+  async _assignApp(name) {
+    const pick = this._appPick, clean = String(name || "").trim();
+    if (!pick || !clean) return;
+    this._appPick = null;
+    const cfg = { ...fireCfg(pick.settings, pick.hub) };
+    assignPackage(cfg, findApp(pick.apps, clean), clean, pick.pkg);
+    try {
+      await this._hass.callWS({ type: "harmony_deck/save_settings", settings: fireCfgPatch(pick.settings, pick.hub, cfg), ...(pick.profile ? { profile: pick.profile } : {}) });
+      this._error = "";
+      window.dispatchEvent(new CustomEvent("harmony-deck-settings"));       // the main card and this one read the names again
+    } catch (e) { this._error = e?.message || e?.code || "error"; }
     this._redraw();
   },
 

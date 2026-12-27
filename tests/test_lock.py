@@ -1,14 +1,17 @@
 """Tests for the lock rules (run: python -m pytest tests, or python tests/test_lock.py)."""
 
-import importlib.util
-from datetime import datetime, timedelta
+import importlib
+import sys
+import types
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location(
-    "lockrules", Path(__file__).parents[1] / "custom_components" / "harmony_deck" / "lockrules.py"
-)
-r = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(r)
+# A bare package of its own name: the rules import each other, but nothing of Home Assistant.
+_pkg = types.ModuleType("hd_rules")
+_pkg.__path__ = [str(Path(__file__).parents[1] / "custom_components" / "harmony_deck")]
+sys.modules["hd_rules"] = _pkg
+r = importlib.import_module("hd_rules.lockrules")
+c = importlib.import_module("hd_rules.countdown")
 
 NOW = datetime(2026, 11, 10, 18, 0, 0)
 
@@ -101,12 +104,35 @@ def test_migrate_from_0_2_0():
 
 
 def test_minutes():
-    assert r.clamp_minutes(1) == 5
-    assert r.clamp_minutes(9999) == 480
-    assert r.clamp_minutes("30") == 30
-    assert r.clamp_minutes(None) == 60
-    assert r.clamp_minutes(float("inf")) == 60
-    assert r.release_end(NOW, 60) == NOW + timedelta(minutes=60)
+    assert c.clamp_minutes(1) == 5
+    assert c.clamp_minutes(9999) == 480
+    assert c.clamp_minutes("30") == 30
+    assert c.clamp_minutes(None) == 60
+    assert c.clamp_minutes(float("inf")) == 60
+
+
+def test_countdown():
+    now = NOW.replace(tzinfo=timezone.utc)
+    entry = {}
+    assert c.running_until(entry, "x", now) is None and not c.expired(entry, "x", now)
+    assert c.start(entry, "x", 30, now) == now + timedelta(minutes=30)
+    assert c.start(entry, "x", 30, now + timedelta(minutes=10), extend=True) == now + timedelta(minutes=60)
+    assert c.start(entry, "x", 480, now, extend=True) == now + timedelta(minutes=480)     # never longer than the limit
+    assert c.start(entry, "x", 15, now) == now + timedelta(minutes=15)                    # without extend it starts again
+    later = now + timedelta(minutes=15)
+    assert c.expired(entry, "x", later) and c.running_until(entry, "x", later) is None
+    assert c.start(entry, "x", 30, later, extend=True) == later + timedelta(minutes=30)   # nothing to extend: it starts
+    assert c.stop(entry, "x") and not c.stop(entry, "x") and c.end_of(entry, "x") is None
+    assert c.end_of({"x": "nonsense"}, "x") is None and c.end_of({"x": 5}, "x") is None
+
+
+def test_next_change_of_the_schedule():
+    plan = r.clean_schedule([{"days": [0, 1, 2, 3, 4], "from": "20:00", "to": "07:00"}, {"days": [1], "from": "07:00", "to": "08:00"}])
+    assert r.next_change(plan, NOW) == NOW.replace(hour=20)                                # Tuesday 18:00
+    assert r.next_change(plan, NOW.replace(hour=21)) == NOW.replace(day=11, hour=7)
+    assert r.next_change(plan, NOW.replace(hour=5)) == NOW.replace(hour=8)                # 07:00 joins the next window
+    assert r.next_change(plan, NOW.replace(day=14, hour=9)) == NOW.replace(day=16, hour=20)   # over the weekend
+    assert r.next_change([], NOW) is None
 
 
 def test_grace_and_cooldown():

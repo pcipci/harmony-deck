@@ -131,4 +131,12 @@ export const css = `
       ${S} .key.color.red { --cc: #d9453a; } ${S} .key.color.green { --cc: #3f9e4d; } ${S} .key.color.yellow { --cc: #e8bf2c; } ${S} .key.color.blue { --cc: #3579cf; }
       ${S} .key.color:not(.ghost):not(:disabled):not(.locked) { background: color-mix(in srgb, var(--cc) 58%, var(--ck)); border-color: color-mix(in srgb, var(--cc) 75%, var(--ck)); }
       ${S} { --ck: #0d0a3a; }
+      /* ---------- time block and security card (0.43): segment letters, square plates ---------- */
+      ${S} :is(.offin, .tnote > span, .zt span, .zt b, .m3 span, .etitle, .shead b, .secstate b, .secstate button, .fchip span, .hubtabs .rn, .wsub) { font-family: var(--tfont); text-transform: uppercase; }
+      ${S} :is(.ztl b, .ztl b *, .offin, .offin *) { color: #ffb84a !important; text-shadow: 0 0 6px #ff5a1f; }
+      ${S}.sec :is(.esec, .secstate) { border-radius: 0; border: 1px solid #2f3f9a; } ${S} .segline svg { max-width: 100%; }
+      ${S}.sec .fchip span span { background: none !important; clip-path: none; padding: 0; box-shadow: none; }
+      ${S}.sec .favkind button span { background: none !important; box-shadow: none !important; overflow: visible; }
+      ${S}.sec .favkind button.sel :is(span, ha-icon), ${S}.sec .secdays .fchip input:checked + span { color: #1a0630 !important; text-shadow: none !important; filter: none !important; font-weight: 700; }
+      ${S}.sec .secdays .fchip span { padding-left: 8px; padding-right: 8px; }
 `;

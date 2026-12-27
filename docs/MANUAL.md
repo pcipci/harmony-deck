@@ -39,6 +39,7 @@ At the bottom of the list, **Keep** saves and **Discard** drops every change sin
 
 - Tapping a tile starts the activity. The running one is highlighted.
 - **Switch off:** **hold** the power tile (or the power button of the collapsed header) until the ring is full, so it does not happen by accident.
+- **Off timer (0.43):** only **tap** the power key: a window offers 15, 30, 45, 60, 90 and 120 minutes (its keys react after half a second, a tap outside closes it). The key then shows the time that is left; another tap offers **+30 min** and stops the timer. In the folded head the key shows an hourglass. Two minutes before the end a note offers **+30 min**. The timer runs in the integration, so it goes on without an open dashboard and after a restart. It switches off the running activity and a Fire TV linked to the room. Switching off earlier ends the timer too. For automations there are the services `harmony_deck.start_off_timer` (`hub`, `minutes`, `extend`) and `harmony_deck.cancel_off_timer` (`hub`).
 - **Hold to switch** (Settings › Behaviour): while an activity runs, another one starts only after a long press.
 - The remote sends volume, D‑pad, channel and transport to the device the hub uses for this in the activity.
 - **Rooms (0.16):** the tabs show the room (Home Assistant area) of the hub when it has one, else its name; a name set in Settings still wins.
@@ -131,6 +132,8 @@ Actions of 0.4 are converted to a single step by themselves. Actions are the sam
 
 Since 0.12 the Fire TV is a device of Settings › **Rooms and devices** › room › **Network devices** like any other: choose its `media_player` (Android TV integration) next to the Harmony device it belongs to, then tap the cog. The cog opens the **page of the Fire TV** (the former tab "Fire TV"); **Back** returns to the list. A Fire TV set up before 0.12 is linked automatically, once, and keeps all its settings.
 
+The quickest way to this page is the **gear** of the card while the Fire TV (or its activity) is open: its first entry is "Set up <device>" (0.43).
+
 On the page:
 1. The entity and the Harmony device (as before).
 2. **Test connection**. If the Fire TV is not reachable, a hint below says what to check.
@@ -162,20 +165,22 @@ type: custom:harmony-deck-security
 
 Best on a dashboard page only adults see. In the card only administrators can change it; the lock entities (switch, mode, release) can be used by every user of Home Assistant, like any entity.
 
-1. **Mode:** Off, Always or Schedule. In a schedule the windows are **lock times** (for example every day 20:00 to 07:00).
-2. **Check the lock now:** shows what the lock would switch off right now, without doing it.
-3. **Release:** pauses the lock for the chosen time.
+The card shows one room at a time (0.43): tabs on wide cards, the room menu in the head on narrow ones. A lock symbol marks rooms where the lock works right now. Below is the state with its end ("Locked until 07:00"). The small (i) opens explanations.
+
+1. **Mode:** Off, Always or Schedule. In a schedule the windows are **lock times** (for example every day 20:00 to 07:00). A window without a day stays with a note and only counts once a day is chosen.
+2. **Check the lock now** (under **Advanced**): shows what the lock would switch off right now, without doing it.
+3. **Release for** 30, 60 or 120 minutes: pauses the lock. Meanwhile the time left, **+30 min** and **Lock now** are shown. When the lock is off, the off timer is in the same place (**Switch off in**, see section 3).
 4. **Allowed activities:** ticked = may run. Activities that are not allowed show a lock in the main card and cannot be started there. If they are started another way (original remote), the integration switches them off after 3 seconds.
-5. **Allowed apps (device that reports apps):** since 0.12 the lock asks for the capability "reads the running app" instead of for "Fire TV"; today only the Fire TV reports it, and the section is named after the device. The home screen is allowed by default; without it no other app can be allowed. the home screen is allowed by default; without it no other app can be allowed. Newly installed apps are blocked. Apps that ran once appear in the list by themselves.
-6. **Switch off as well:** devices that also go off when the lock acts on the Fire TV (for example TV and amplifier).
-7. **Interventions:** the last 100, with **Allow** right in the list.
-8. **Debug: package names** (administrators): the real package name of the running app and of all packages, to copy.
+5. **Allowed apps (device that reports apps):** since 0.12 the lock asks for the capability "reads the running app" instead of for "Fire TV"; today only the Fire TV reports it, and the section is named after the device. The home screen is allowed by default; without it no other app can be allowed. Newly installed apps are blocked. Apps that ran once appear in the list by themselves. Known apps that are not installed are folded below.
+6. **Switch off as well** (under **Advanced**): devices that also go off when the lock acts on the Fire TV (for example TV and amplifier).
+7. **Interventions:** the last 100, with **Allow** right in the list; the same intervention several times in a row is one line ("Netflix 4×"). An unknown app can be named here. **Clear list** asks first. A tap on "3 interventions today" opens the list.
+8. **Debug: package names** (under **Advanced**, administrators): the real package name of the running app and of all packages, to copy.
 
 The lock is a household aid, not a security product.
 
 ## 12. Entities
 
-Per hub: Lock, Lock mode, Release duration, Release, Lock active (with the allowed activities as attribute), Sequence (state and progress of the actions), Released until, Last intervention, Interventions today, Intervention (event: fires with `what` each time the lock switches something off, so an automation can notify you), Hub configuration readable, Activities and Devices (the names as a short list, "Bluray, Games and 4 more"; the number and the full list as attributes), Actions (the same for the stored actions, with id, steps and button per action), Differences, and one button per action. Per linked network device: a device "Name (Network)" with Platform, Capabilities and State. An LG Netcast TV also has (0.27) **TV picture**, **Main colour** and **Picture available** (always there; *unknown* / *off* while the picture is switched off) and, under *Configuration*, its settings: Volume step gap, Volume corrections, Volume longest wait, TV picture (switch), Picture mode, Picture poll interval and No picture timeout. Per Fire TV: ADB reachable. Plus diagnostic entities and repair hints. All can be used in automations.
+Per hub: Lock, Lock mode, Release duration, Release, Lock active (with the allowed activities as attribute), Sequence (state and progress of the actions), Released until, Switches off at (end of the off timer), Last intervention, Interventions today, Intervention (event: fires with `what` each time the lock switches something off, so an automation can notify you), Hub configuration readable, Activities and Devices (the names as a short list, "Bluray, Games and 4 more"; the number and the full list as attributes), Actions (the same for the stored actions, with id, steps and button per action), Differences, and one button per action. Per linked network device: a device "Name (Network)" with Platform, Capabilities and State. An LG Netcast TV also has (0.27) **TV picture**, **Main colour** and **Picture available** (always there; *unknown* / *off* while the picture is switched off) and, under *Configuration*, its settings: Volume step gap, Volume corrections, Volume longest wait, TV picture (switch), Picture mode, Picture poll interval and No picture timeout. Per Fire TV: ADB reachable. Plus diagnostic entities and repair hints. All can be used in automations.
 
 ## 13. Troubleshooting
 
@@ -256,6 +261,9 @@ New setting *Log requests to hubs and network devices* (Settings > Hub, off by d
 
 ### 0.27.0
 LG Netcast: volume timings and TV picture are now entities on the TV's device in Home Assistant (section Configuration) instead of the section Technical of the card; earlier values are taken over. TV picture, Main colour and Picture available are always there. New mode **Order** in the favourites editor: arrows move keys inside their block of a device page.
+
+### 0.43.0
+A short tap on the power key opens the off timer, holding it switches off at once as before. The security card shows one room at a time, says when the state ends, extends a release and asks before it clears the list. The first entry of the gear menu leads to the settings of the open device.
 
 ### 0.42.1
 When the Fire TV runs an unknown app, the key next to its name (administrators) opens a list: pick the app or type a name. Paramount+ is also recognised as `com.cbs.ca`. The cross of the settings asks when something changed. "Add your own app" changes an app that exists already.

@@ -16,11 +16,12 @@ from .entity import DeckEntity, HubEntity
 from .lock import lock_hubs
 from .netent import async_setup_network_devices
 from .screenent import setup_platform as _screen_platform
-from .lockent import InterventionsToday, LastAction, ReleasedUntil, setup_platform as _lock_platform
+from .lockent import InterventionsToday, LastAction, ReleasedUntil, SwitchOffAt, setup_platform as _lock_platform
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     await _lock_platform(ReleasedUntil, "released_until")(hass, entry, async_add_entities)
+    await _lock_platform(SwitchOffAt, "switch_off_at")(hass, entry, async_add_entities)
     await _lock_platform(LastAction, "last_action")(hass, entry, async_add_entities)
     await _lock_platform(InterventionsToday, "interventions_today")(hass, entry, async_add_entities)
     await _lock_platform(SequenceSensor, "sequence")(hass, entry, async_add_entities)

@@ -52,7 +52,7 @@ def _lock_entities(hass, entry):
 async def test_lock_entities_exist_with_names(hass: HomeAssistant):
     entry, harmony, _ = await _setup(hass)
     ents = _lock_entities(hass, entry)
-    for key in ("lock", "lock_mode", "release_minutes", "release", "lock_active", "released_until", "last_action", "interventions_today", "intervention", "sequence"):
+    for key in ("lock", "lock_mode", "release_minutes", "release", "lock_active", "released_until", "last_action", "interventions_today", "intervention", "sequence", "switch_off_at"):
         assert key in ents, f"missing entity {key}"
         assert ents[key].unique_id == f"{entry.entry_id}_{harmony.entry_id}_{key}"
     assert hass.states.get(ents["lock"].entity_id).state == "off"
@@ -105,7 +105,7 @@ async def test_websocket_api(hass: HomeAssistant, hass_ws_client):
     assert res["success"], res
     hub = res["result"]["hubs"][REMOTE]
     assert hub["hub"] == harmony.entry_id and hub["mode"] == "off" and hub["all_activities"] == ["SAT", "XBOX"]
-    assert set(hub["entities"]) == {"lock", "lock_mode", "release_minutes", "release", "lock_active", "released_until", "last_action", "interventions_today", "intervention", "sequence"}
+    assert set(hub["entities"]) == {"lock", "lock_mode", "release_minutes", "release", "lock_active", "released_until", "last_action", "interventions_today", "intervention", "sequence", "switch_off_at"}
     assert res["result"]["admin"] is True
 
     window = {"days": [0, 1], "from": "19:00", "to": "07:00"}

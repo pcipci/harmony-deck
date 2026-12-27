@@ -1,4 +1,6 @@
 // Fire TV (direct, ADB): state, apps, keys, text row, status chip.
+import { appBadge } from "../shared/assignview.js";
+import { fireCfg, fireCfgPatch } from "../shared/firelink.js";
 import { FIRE_KEYS, ADB_KEYS, FIRE_ROWS, FIRE_MODELS, FIRE_APPS, appPackage, APP_ALIASES, SYS_APPS, prettyPkg, cmdFor, isPackage, IR_KEYS, IR_POWER, irCommand } from "../shared/fire.js";
 import { RING_IB, esc } from "../shared/util.js";
 import { paintSvg } from "../shared/paint.js";
@@ -24,36 +26,10 @@ export const fireMixin = {
   },
 
   // The Fire TV of a hub: since 0.13 on the link of its Harmony device ({entity, device, ...settings}); older settings "direct" as fallback.
-  _fireCfg(hubId) {
-    const links = this._settings().directDevices?.[hubId] || {};
-    const label = Object.keys(links).sort().find((l) => links[l].fire);
-    if (label) {
-      // Settings still in the old place for the same player count too (an empty block made by linking must not hide them).
-      const old = this._settings().direct?.[hubId];
-      const base = old && old.entity === links[label].entity ? { ...old, device: undefined } : {};
-      delete base.device;
-      return { ...base, ...links[label].fire, entity: links[label].entity, device: label };
-    }
-    return this._settings().direct?.[hubId] || null;
-  },
+  _fireCfg(hubId) { return fireCfg(this._settings(), hubId); },
 
   // Save the Fire TV settings of a hub (null = unlink the Fire TV settings); where they live is decided here.
-  async _fireSave(hubId, cfg) {
-    const all = JSON.parse(JSON.stringify(this._settings().directDevices || {}));
-    const links = all[hubId] || {};
-    let label = Object.keys(links).sort().find((l) => links[l].fire) || (cfg?.device && links[cfg.device] ? cfg.device : null);
-    const rest = { ...(this._settings().direct || {}) };
-    if (!label || (cfg && links[label].entity !== cfg.entity && !links[cfg.device])) {
-      // no link carries it (a device not linked yet): keep it in the old place, it still works there
-      if (cfg) rest[hubId] = cfg; else delete rest[hubId];
-      await this._saveSettings({ direct: rest });
-      return;
-    }
-    if (cfg) { const { entity, device, ...fire } = cfg; links[label] = { ...links[label], fire }; } else delete links[label].fire;
-    all[hubId] = links;
-    delete rest[hubId];
-    await this._saveSettings({ directDevices: all, direct: rest });
-  },
+  async _fireSave(hubId, cfg) { await this._saveSettings(fireCfgPatch(this._settings(), hubId, cfg)); },
 
   // Fire TV apps of a hub: built-in list, package overrides and own apps, each with its check status.
   _appsOf(hubId) {
@@ -132,10 +108,7 @@ export const fireMixin = {
     return `<span class="firechip chip f-${f.mode}" title="${esc(this._fireText(f, t))}">${this._appBadgeHtml(f.appInfo)}<span class="ct">${esc(t.fireLabel)}: ${esc(f.appInfo ? f.appInfo.name : t.fireStates[f.mode])}</span>${this._assignBtn(hubId, f.appInfo, f.app, t, true)}${live ? key(85, f.mode === "playing" ? "mdi:pause" : "mdi:play-pause", t.firePlay) + key(223, "mdi:power", t.fireOff) : ""}</span>`;
   },
 
-  _appBadgeHtml(info) {
-    if (!info) return '<ha-icon icon="mdi:television-play"></ha-icon>';
-    return `<i class="appbadge" style="--c:${esc(info.color)};--fg:${esc(info.fg)}">${info.icon ? `<ha-icon icon="${esc(info.icon)}"></ha-icon>` : `<b>${esc(info.abbr)}</b>`}</i>`;
-  },
+  _appBadgeHtml(info) { return appBadge(info); },
 
   // Fire TV is on but no Harmony activity runs: still offer its remote.
   _fireOnlyHtml(h, t) {

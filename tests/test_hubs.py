@@ -59,7 +59,7 @@ async def test_ids_stay_as_they_are(hass: HomeAssistant, hass_storage):
     assert entities == sorted(
         [f"00DECK_{HUB}_{k}" for k in ("actions", "differences", "hub_activities", "hub_devices", "hub_readable", "intervention",
                                        "interventions_today", "last_action", "lock", "lock_active", "lock_mode", "release",
-                                       "release_minutes", "released_until", "sequence")]
+                                       "release_minutes", "released_until", "sequence", "switch_off_at")]
         + [f"00DECK_02NOREMOTE_{k}" for k in ("differences", "hub_activities", "hub_devices", "hub_readable")]
         + ["00DECK_adb_found", "00DECK_hubs_found", "00DECK_network_control", "00DECK_ready"]
     )

@@ -66,6 +66,9 @@ export const prettyPkg = (p) => {
 export const appLabel = (pkg, t, own = {}) => own[pkg] || APP_ALIASES[pkg] || (FIRE_APPS.find((a) => appPackage(a.cmd) === pkg) || {}).name
   || (SYS_APPS[pkg] && t?.appSys?.[SYS_APPS[pkg][0]]) || prettyPkg(pkg);
 
+// Nobody knows this package: no own name, no known app, no system app (appLabel then only guesses).
+export const unknownPkg = (pkg, own = {}) => isPackage(pkg) && !own[pkg] && !APP_ALIASES[pkg] && !SYS_APPS[pkg] && !FIRE_APPS.some((a) => appPackage(a.cmd) === pkg);
+
 // Launch command of an app for another package: the activity of a "am start -n" command belongs to the original package only.
 export const cmdFor = (cmd, pkg) => (appPackage(cmd) === pkg ? cmd : `monkey -p ${pkg} -c android.intent.category.LAUNCHER 1`);
 

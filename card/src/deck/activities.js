@@ -38,7 +38,7 @@ export const activitiesMixin = {
     const cols = Number(this._config.columns) || 3;
     const rest = (shown.length + aTiles.length) % cols;
     const offGoing = h.starting === "PowerOff" || Date.now() - (this._offPend?.[h.id] || 0) < 8000;
-    const offBtn = this._edit ? "" : `<button class="tile off holdoff ${offGoing ? "going" : ""}" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._config.off_label || t.off)}" data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}<ha-icon icon="mdi:power"></ha-icon></button>`;
+    const offBtn = this._edit ? "" : `<button class="tile off holdoff ${offGoing ? "going" : ""} ${this._offAt(h.id) ? `trn ${rest === cols - 1 ? "one" : ""}` : ""}" style="grid-column: span ${rest ? cols - rest : cols}" title="${esc(this._offTip(h.id, t, this._config.off_label || t.off))}" ${this._winKeep(h.id)} data-hub="${esc(h.id)}" data-hold="tile" data-hinttext="${esc(t.holdHint)}">${RING_TILE}${this._offTileHtml(h.id, t)}</button>`;
     const body = this._edit ? this._editHtml(t, h) : cur ? this._panelHtml(h, this._roles(h.id, cur), t, { ...this._mediaExtra(h, t), fire: this._fireActKeys(h, this._roles(h.id, cur), cur, t), small: this._activityFavs(h, this._roles(h.id, cur), t, cur), big: this._directHtml(h, this._roles(h.id, cur).nav, t, true, cur) }) : this._fireOnlyHtml(h, t);
     if (part === "grid") return `<div class="grid">${tiles}${aTiles.join("")}${offBtn}</div>`;
     if (part === "below") return body;

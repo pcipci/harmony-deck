@@ -37,6 +37,7 @@ Unten in der Liste speichert **Übernehmen**, und **Verwerfen** nimmt alle Ände
 
 - Antippen einer Kachel startet die Aktivität. Die laufende ist hervorgehoben.
 - **Ausschalten:** Die Power-Kachel (oder der Power-Knopf in der eingeklappten Kopfzeile) kurz **halten**, bis der Ring voll ist. So passiert es nicht aus Versehen.
+- **Ausschalt-Timer (0.43):** Die Power-Taste nur **kurz antippen**: Ein Fenster bietet 15, 30, 45, 60, 90 und 120 Minuten an (die Tasten reagieren erst nach einer halben Sekunde, ein Tipp daneben schließt das Fenster). Danach steht die Restzeit auf der Taste; ein weiterer Tipp bietet **+30 min** und **Timer aus**. Im zugeklappten Kopf zeigt die Taste eine Sanduhr. Zwei Minuten vor dem Ende erscheint ein Hinweis mit **+30 min**. Der Timer läuft in der Integration, also auch ohne offenes Dashboard und nach einem Neustart. Er schaltet die laufende Aktivität und einen mit dem Raum verbundenen Fire TV aus. Wird vorher ausgeschaltet, endet auch der Timer. Für Automationen gibt es die Dienste `harmony_deck.start_off_timer` (`hub`, `minutes`, `extend`) und `harmony_deck.cancel_off_timer` (`hub`).
 - **Halten zum Wechseln** (Einstellungen › Bedienung): Läuft eine Aktivität, wechselt eine andere erst nach langem Drücken.
 - Die Fernbedienung schickt Lautstärke, Steuerkreuz, Kanal und Wiedergabe jeweils an das Gerät, das der Hub dafür in der Aktivität vorsieht.
 - **Räume (0.16):** Die Reiter zeigen den Raum (Bereich in Home Assistant) des Hubs, sonst seinen Namen; ein in den Einstellungen vergebener Name gilt vorrangig.
@@ -129,6 +130,8 @@ Aktionen aus 0.4 werden von selbst zu einem Schritt. Aktionen gelten für alle P
 
 Seit 0.12 ist der Fire TV ein Gerät der **Netzwerksteuerung** wie jedes andere: Den `media_player` (Android-TV-Integration) neben dem Harmony-Gerät wählen, dann das Zahnrad antippen. Das Zahnrad öffnet die **Seite des Fire TV** (der frühere Reiter „Fire TV“); **Zurück** führt zur Liste. Ein vor 0.12 eingerichteter Fire TV wird einmal automatisch verbunden und behält alle Einstellungen.
 
+Am schnellsten kommst du auf diese Seite über das **Zahnrad** der Karte, während der Fire TV (oder seine Aktivität) offen ist: Der erste Eintrag heißt „<Gerät> einstellen“ (0.43).
+
 Auf der Seite:
 1. Entität und Harmony-Gerät (wie bisher).
 2. **Verbindung testen**. Ist der Fire TV nicht erreichbar, steht darunter, was zu prüfen ist.
@@ -160,20 +163,22 @@ type: custom:harmony-deck-security
 
 Am besten auf eine Dashboard-Seite, die nur Erwachsene sehen. In der Karte können nur Administratoren ändern; die Entitäten der Sperre (Schalter, Modus, Freigabe) kann wie jede Entität jeder Benutzer von Home Assistant bedienen.
 
-1. **Modus:** Aus, Immer oder Zeitplan. Beim Zeitplan sind die Fenster **Sperrzeiten** (zum Beispiel täglich 20:00 bis 07:00).
-2. **Sperre jetzt prüfen:** zeigt, was die Sperre in diesem Moment ausschalten würde, ohne etwas zu tun.
-3. **Freigeben:** pausiert die Sperre für die gewählte Dauer.
+Die Karte zeigt immer einen Raum (0.43): auf breiten Karten als Reiter, auf schmalen über das Raum-Menü im Kopf. Ein Schloss zeigt, in welchem Raum die Sperre gerade wirkt. Darunter steht der Zustand mit seinem Ende („Gesperrt bis 07:00“). Erklärungen öffnet das kleine (i).
+
+1. **Modus:** Aus, Immer oder Zeitplan. Beim Zeitplan sind die Fenster **Sperrzeiten** (zum Beispiel täglich 20:00 bis 07:00). Ein Fenster ohne Tag bleibt mit einem Hinweis stehen und gilt erst, wenn ein Tag gewählt ist.
+2. **Sperre jetzt prüfen** (unter **Erweitert**): zeigt, was die Sperre in diesem Moment ausschalten würde, ohne etwas zu tun.
+3. **Freigeben für** 30, 60 oder 120 Minuten: pausiert die Sperre. Währenddessen stehen die Restzeit, **+30 min** und **Jetzt sperren** da. Ist die Sperre aus, steht an derselben Stelle der Ausschalt-Timer (**Ausschalten in**, siehe Abschnitt 3).
 4. **Erlaubte Aktivitäten:** angehakt = darf laufen. Nicht erlaubte Aktivitäten zeigen in der Hauptkarte ein Schloss und lassen sich nicht starten. Werden sie anders gestartet (Original-Fernbedienung), schaltet die Integration sie nach 3 Sekunden aus.
-5. **Erlaubte Apps (Gerät, das Apps meldet):** Seit 0.12 fragt die Sperre nach der Fähigkeit „liest die laufende App“ statt nach „Fire TV“; heute meldet sie nur der Fire TV, und der Abschnitt heißt nach dem Gerät.  Der Startbildschirm ist standardmäßig erlaubt; ohne ihn lassen sich keine anderen Apps erlauben. Neu installierte Apps sind gesperrt. Apps, die einmal liefen, erscheinen automatisch in der Liste.
-6. **Mit ausschalten:** Geräte, die beim Eingriff am Fire TV zusätzlich ausgehen (zum Beispiel Fernseher und Verstärker).
-7. **Eingriffe:** die letzten 100 Eingriffe, mit **Erlauben** direkt aus der Liste.
-8. **Debug: Paketnamen** (nur Administratoren): echter Paketname der laufenden App und aller Pakete, zum Kopieren.
+5. **Erlaubte Apps (Gerät, das Apps meldet):** Seit 0.12 fragt die Sperre nach der Fähigkeit „liest die laufende App“ statt nach „Fire TV“; heute meldet sie nur der Fire TV, und der Abschnitt heißt nach dem Gerät.  Der Startbildschirm ist standardmäßig erlaubt; ohne ihn lassen sich keine anderen Apps erlauben. Neu installierte Apps sind gesperrt. Apps, die einmal liefen, erscheinen automatisch in der Liste. Bekannte, aber nicht installierte Apps stehen zugeklappt darunter.
+6. **Mit ausschalten** (unter **Erweitert**): Geräte, die beim Eingriff am Fire TV zusätzlich ausgehen (zum Beispiel Fernseher und Verstärker).
+7. **Eingriffe:** die letzten 100 Eingriffe, mit **Erlauben** direkt aus der Liste; gleiche Eingriffe hintereinander stehen in einer Zeile („Netflix 4×“). Eine unbekannte App lässt sich hier benennen. **Liste leeren** fragt nach. Ein Tipp auf „3 Eingriffe heute“ öffnet die Liste.
+8. **Debug: Paketnamen** (unter **Erweitert**, nur Administratoren): echter Paketname der laufenden App und aller Pakete, zum Kopieren.
 
 Die Sperre ist eine Hilfe im Haushalt, kein Sicherheitsprodukt.
 
 ## 12. Entitäten
 
-Pro Hub: Sperre, Sperr-Modus, Freigabedauer, Freigeben, Sperre wirksam (mit erlaubten Aktivitäten als Attribut), Sequenz (Zustand und Fortschritt der Aktionen), Freigegeben bis, Letzter Eingriff, Eingriffe heute, Eingriff (Ereignis: wird bei jedem Eingriff der Sperre mit `what` ausgelöst, damit eine Automation dich benachrichtigen kann), Hub-Konfiguration lesbar, Aktivitäten und Geräte (die Namen als kurze Liste, „Bluray, Games und 4 weitere“; Anzahl und vollständige Liste als Attribute), Aktionen (dasselbe für die gespeicherten Aktionen, mit ID, Schritten und Taste pro Aktion), Abweichungen und eine Taste pro Aktion. Pro verbundenem Netzwerkgerät: ein Gerät „Name (Netzwerk)“ mit Plattform, Fähigkeiten und Zustand. Ein LG-Netcast-Fernseher hat zusätzlich (0.27) **TV-Bild**, **Hauptfarbe** und **Bild verfügbar** (immer vorhanden; *unbekannt* / *aus*, solange das Bild ausgeschaltet ist) und unter *Konfiguration* seine Einstellungen: Abstand der Lautstärke-Schritte, Korrekturen, längste Wartezeit, Fernsehbild (Schalter), Bild-Modus, Abfrage-Intervall und Zeit bis „nicht verfügbar“. Pro Fire TV: ADB erreichbar. Dazu Diagnose-Entitäten und Reparaturhinweise. Alle sind für Automationen nutzbar.
+Pro Hub: Sperre, Sperr-Modus, Freigabedauer, Freigeben, Sperre wirksam (mit erlaubten Aktivitäten als Attribut), Sequenz (Zustand und Fortschritt der Aktionen), Freigegeben bis, Schaltet aus um (Ende des Ausschalt-Timers), Letzter Eingriff, Eingriffe heute, Eingriff (Ereignis: wird bei jedem Eingriff der Sperre mit `what` ausgelöst, damit eine Automation dich benachrichtigen kann), Hub-Konfiguration lesbar, Aktivitäten und Geräte (die Namen als kurze Liste, „Bluray, Games und 4 weitere“; Anzahl und vollständige Liste als Attribute), Aktionen (dasselbe für die gespeicherten Aktionen, mit ID, Schritten und Taste pro Aktion), Abweichungen und eine Taste pro Aktion. Pro verbundenem Netzwerkgerät: ein Gerät „Name (Netzwerk)“ mit Plattform, Fähigkeiten und Zustand. Ein LG-Netcast-Fernseher hat zusätzlich (0.27) **TV-Bild**, **Hauptfarbe** und **Bild verfügbar** (immer vorhanden; *unbekannt* / *aus*, solange das Bild ausgeschaltet ist) und unter *Konfiguration* seine Einstellungen: Abstand der Lautstärke-Schritte, Korrekturen, längste Wartezeit, Fernsehbild (Schalter), Bild-Modus, Abfrage-Intervall und Zeit bis „nicht verfügbar“. Pro Fire TV: ADB erreichbar. Dazu Diagnose-Entitäten und Reparaturhinweise. Alle sind für Automationen nutzbar.
 
 ## 13. Fehlerbehebung
 
@@ -254,6 +259,9 @@ Neue Einstellung *Anfragen an Hubs und Netzwerkgeräte im Log mitschreiben* (jet
 
 ### 0.27.0
 LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des Fernsehers in Home Assistant (Abschnitt Konfiguration) statt im Abschnitt Technisch der Karte; frühere Werte werden übernommen. TV-Bild, Hauptfarbe und Bild verfügbar sind immer vorhanden. Neuer Modus **Reihenfolge** im Favoriten-Editor: Pfeile verschieben Tasten innerhalb ihres Abschnitts einer Geräteseite.
+
+### 0.43.0
+Ein kurzer Tipp auf die Power-Taste öffnet den Ausschalt-Timer, Halten schaltet wie bisher sofort aus. Die Sicherheitskarte zeigt einen Raum nach dem anderen, nennt das Ende des Zustands, verlängert Freigaben und fragt vor dem Leeren der Liste. Der erste Eintrag im Zahnrad führt zu den Einstellungen des offenen Geräts.
 
 ### 0.42.1
 Läuft auf dem Fire TV eine unbekannte App, öffnet die Taste neben ihrem Namen (Administratoren) eine Liste: App wählen oder Namen eingeben. Paramount+ wird auch als `com.cbs.ca` erkannt. Das Kreuz der Einstellungen fragt bei Änderungen nach. „Eigene App hinzufügen“ ändert eine App, die es schon gibt.

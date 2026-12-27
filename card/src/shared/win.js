@@ -2,7 +2,7 @@
 // While a window is open, a tap outside it closes it and is swallowed (nothing underneath reacts); Esc closes it too.
 // The pure parts are exported for the tests; `attachWin` is the one bind (called once when the card is connected).
 
-export const WIN_KEEP = ".win, .closeask, [data-menu], [data-help], [data-win-prof], [data-hubmenu]";
+export const WIN_KEEP = ".win, .closeask, [data-menu], [data-help], [data-win-prof], [data-hubmenu], [data-winkeep]";
 
 // True when the event path (innermost first) holds neither a window nor one of the buttons that open or switch one.
 export function winOutside(path, keep = WIN_KEEP) {
@@ -51,4 +51,11 @@ export function attachWin(host, cb) {
     window.removeEventListener("click", click, true);
     window.removeEventListener("keydown", key, true);
   };
+}
+
+/** A window opens under the head of the card; if that is scrolled out of sight the window moves down to where the finger is. */
+export function winIntoView(root, top = 64) {
+  const w = root?.querySelector(".win");
+  const y = w?.getBoundingClientRect().top;
+  if (w && y < top) w.style.top = `${Math.round(w.offsetTop + top - y)}px`;
 }

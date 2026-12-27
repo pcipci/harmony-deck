@@ -13,7 +13,7 @@ assert.match(renderMixin._viewBtn("activities", t), /data-view="devices" title="
 assert.match(renderMixin._viewBtn("devices", t), /data-view="activities" title="Activities".*mdi:remote/);
 
 // folded head
-const c = Object.assign(Object.create(null), cbarMixin, { _fireInfo: () => null, _setupOf: () => [1, 2], _actIcon: () => "i", _winHtml: () => "", _noticeHtml: () => "", _lockMark: () => "", _profChip: () => "", _fsBtn: () => "" });
+const c = Object.assign(Object.create(null), cbarMixin, { _offAt: () => null, _winKeep: () => "", _offTip: (h, t, p) => p, _fireInfo: () => null, _setupOf: () => [1, 2], _actIcon: () => "i", _winHtml: () => "", _noticeHtml: () => "", _lockMark: () => "", _profChip: () => "", _fsBtn: () => "" });
 const row = (x) => c._foldedRow({ id: "h", starting: x.starting }, t, { parts: [], mode: "activities", room: "", helpBtn: "", infoBtn: "", ...x });
 assert.match(row({ cur: "TV", parts: [{ text: "TV" }] }), /<b>TV<\/b><small>2 devices<\/small>/);
 assert.match(row({ cur: "TV", parts: [{ text: "TV" }, { text: "AVR HDMI 1" }], room: "Living room" }), /<small>Living room · AVR HDMI 1<\/small>/);
@@ -29,8 +29,8 @@ assert.match(src("shared/base-css.js"), /\.hubwarn\.float \{ position: absolute/
 assert.match(src("shared/base-css.js"), /@keyframes hdpress \{[^}]*\}[^}]*var\(--pr-t\); filter: var\(--pr-f\)/);
 assert.doesNotMatch(src("deck/actions.js"), /_actPanel/);
 
-// security card: release before mode, test and debug last
+// security card: state, time, mode, then setup, the rest in "Advanced"
 const s = src("security/view.js"), at = (x) => { const i = s.indexOf(x); assert.ok(i > 0, x); return i; };
-const order = ["this._releaseHtml(h, s, dis)}", "esc(s.mode)}", 'data-open="acts"', 'data-open="apps"', 'data-open="schedule"', 'data-open="offdev"', 'data-open="log"', "this._testHtml(h, s, t)}", 'data-open="dbg"'].map(at);
+const order = ["${this._stateHtml(h, s)}", "${this._timeHtml(h, t, dis)}", '_box("mode"', '_fold("acts"', '_fold("apps"', '_fold("schedule"', '_fold("log"', '_fold("adv"'].map(at);
 assert.deepEqual(order, [...order].sort((a, b) => a - b));
 console.log("head ok");

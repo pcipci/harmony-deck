@@ -44,6 +44,9 @@
       "released_until": {
         "name": "Freigegeben bis"
       },
+      "switch_off_at": {
+        "name": "Schaltet aus um"
+      },
       "last_action": {
         "name": "Letzter Eingriff"
       },
@@ -333,6 +336,34 @@
     "stop_action": {
       "name": "Aktion abbrechen",
       "description": "Bricht die laufende Aktion eines Hubs zwischen zwei Schritten ab.",
+      "fields": {
+        "hub": {
+          "name": "Hub",
+          "description": "Remote-Entität des Harmony Hubs."
+        }
+      }
+    },
+    "start_off_timer": {
+      "name": "Ausschalt-Timer starten",
+      "description": "Schaltet den Raum nach einigen Minuten aus, wie „Aus“ auf der Karte. Die laufende Aktivität darf dabei wechseln; der Timer endet, wenn der Raum von Hand ausgeschaltet wird.",
+      "fields": {
+        "hub": {
+          "name": "Hub",
+          "description": "Remote-Entität des Harmony Hubs."
+        },
+        "minutes": {
+          "name": "Minuten",
+          "description": "Minuten bis zum Ausschalten (5 bis 480)."
+        },
+        "extend": {
+          "name": "Verlängern",
+          "description": "Die Minuten zum laufenden Timer dazuzählen, statt neu zu starten."
+        }
+      }
+    },
+    "cancel_off_timer": {
+      "name": "Ausschalt-Timer abbrechen",
+      "description": "Beendet den Ausschalt-Timer eines Hubs; es wird nichts ausgeschaltet.",
       "fields": {
         "hub": {
           "name": "Hub",

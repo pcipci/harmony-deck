@@ -11,7 +11,9 @@
  * The card is only a surface: state, lists and the installed apps come from the integration
  * (websocket harmony_deck/lock/get), every change goes back to it (administrators only).
  */
+import { attachWin } from "../shared/win.js";
 import { loadText } from "../shared/i18n.js";
+import { securityAppsMixin } from "./apps-view.js";
 import { securityBindMixin } from "./bind.js";
 import { securityDataMixin } from "./data.js";
 import { securityViewMixin } from "./view.js";
@@ -48,18 +50,25 @@ export class HarmonyDeckSecurityCard extends HTMLElement {
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.addEventListener(ev, this._onRelease, true));
     window.addEventListener("harmony-deck-settings", this._onSettings);
     document.addEventListener("visibilitychange", this._onVisible);
+    this._winOff?.();
+    this._winOff = attachWin(this, { open: () => !!(this._hubMenuOpen || this._appPick), close: () => this._winClose() });
+    if (this._text) this._redraw();
   }
+
+  _winClose() { this._hubMenuOpen = false; this._appPick = null; this._redraw(); }
 
   disconnectedCallback() {
     ["pointerup", "pointercancel", "blur"].forEach((ev) => window.removeEventListener(ev, this._onRelease, true));
     window.removeEventListener("harmony-deck-settings", this._onSettings);
     document.removeEventListener("visibilitychange", this._onVisible);
+    this._winOff?.(); this._winOff = null;
+    clearTimeout(this._tickT); clearTimeout(this._lateT);
   }
 
   getCardSize() { return 8; }
   static getStubConfig() { return {}; }
 }
 
-for (const part of [securityDataMixin, securityViewMixin, securityBindMixin]) {
+for (const part of [securityDataMixin, securityViewMixin, securityAppsMixin, securityBindMixin]) {
   Object.defineProperties(HarmonyDeckSecurityCard.prototype, Object.getOwnPropertyDescriptors(part));
 }

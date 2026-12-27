@@ -181,12 +181,12 @@ async def ws_lock_set(hass: HomeAssistant, connection: websocket_api.ActiveConne
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/lock/release", _HUB: str, vol.Optional("minutes"): vol.Coerce(float), vol.Optional("end"): bool}
+    {vol.Required("type"): f"{DOMAIN}/lock/release", _HUB: str, vol.Optional("minutes"): vol.Coerce(float), vol.Optional("extend"): bool, vol.Optional("end"): bool}
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_lock_release(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Pause the lock for some minutes (default: the set duration), or end a running release (`end: true`)."""
+    """Pause the lock for some minutes (default: the set duration), add them to a running release (`extend: true`), or end a running release (`end: true`)."""
     manager = _manager(hass)
     hub_id = _hub_id(hass, msg["hub"])
     if manager is None or hub_id is None:
@@ -195,7 +195,7 @@ async def ws_lock_release(hass: HomeAssistant, connection: websocket_api.ActiveC
     if msg.get("end"):
         await manager.async_end_release(hub_id)
     else:
-        await manager.async_release(hub_id, msg.get("minutes"))
+        await manager.async_release(hub_id, msg.get("minutes"), extend=bool(msg.get("extend")))
     connection.send_result(msg["id"], _result(hass, connection))
 
 

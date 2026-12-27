@@ -23,7 +23,9 @@ from homeassistant.helpers.event import async_track_time_change
 from .const import DOMAIN
 from .entity import hub_device
 from .lock import LockManager, lock_hubs
-from .lockrules import MAX_RELEASE, MIN_RELEASE, MODES
+from .countdown import MAX_MINUTES, MIN_MINUTES
+from .lockrules import MODES
+from .offtimer import manager as off_timer
 
 # key of each lock entity -> its platform (used to find the entity ids for the cards)
 LOCK_KEYS = {
@@ -37,6 +39,7 @@ LOCK_KEYS = {
     "interventions_today": "sensor",
     "intervention": "event",
     "sequence": "sensor",
+    "switch_off_at": "sensor",
 }
 
 
@@ -120,8 +123,8 @@ class ReleaseMinutes(LockEntity, NumberEntity):
     """How long a release lasts."""
 
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_native_min_value = MIN_RELEASE
-    _attr_native_max_value = MAX_RELEASE
+    _attr_native_min_value = MIN_MINUTES
+    _attr_native_max_value = MAX_MINUTES
     _attr_native_step = 5
     _attr_native_unit_of_measurement = "min"
     _attr_mode = NumberMode.BOX
@@ -167,6 +170,21 @@ class ReleasedUntil(LockEntity, SensorEntity):
     @property
     def native_value(self) -> datetime | None:
         return self._manager.released_until(self._hub_id)
+
+
+class SwitchOffAt(LockEntity, SensorEntity):
+    """When the switch-off timer switches the room off, empty without a timer."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    @property
+    def native_value(self) -> datetime | None:
+        timer = off_timer(self._manager.hass)
+        return timer.until(self._hub_id) if timer else None
+
+    async def async_added_to_hass(self) -> None:
+        if timer := off_timer(self._manager.hass):
+            self.async_on_remove(timer.async_add_listener(self._changed))
 
 
 class LastAction(LockEntity, SensorEntity):

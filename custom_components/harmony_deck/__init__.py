@@ -17,6 +17,7 @@ from .coordinator import DeckCoordinator
 from .fireapps import FireApps
 from .lock import LockManager
 from .lockent import remove_legacy_entities
+from .offtimer import OffTimer, async_register_services as async_register_off_timer
 from .lockws import async_register_lock_websocket
 from .directdev import link_fire_tvs, move_fire_settings
 from .const import CARD_FILE, CARD_URL, DOMAIN, SETTING_KEYS, STORAGE_KEY, STORAGE_VERSION, TRANSLATIONS_URL
@@ -93,6 +94,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:  # noqa: BLE001
         _LOGGER.exception("Harmony Deck lock could not be started; the card keeps working")
 
+    try:
+        timer = OffTimer(hass)
+        await timer.async_load()
+        timer.async_start()
+        domain_data["off_timer"] = timer
+        async_register_off_timer(hass)
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Harmony Deck off timer could not be started; the card keeps working")
+
     # The status entities are optional: if they fail, the card itself keeps working.
     try:
         coordinator = DeckCoordinator(hass, entry)
@@ -140,6 +150,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         run.async_stop_all()
     if lock := domain_data.pop("lock", None):
         lock.async_stop()
+    if timer := domain_data.pop("off_timer", None):
+        timer.async_stop()
     if watch := domain_data.pop("direct_watch", None):
         watch.stop()
     if log := domain_data.pop("traffic", None):

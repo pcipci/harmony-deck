@@ -164,4 +164,16 @@ export const css = `
       ${S} .holdoff.holding ha-icon { color: color-mix(in srgb, #fff calc(var(--p, 0) * 1%), var(--gl-red)) !important; }
       ${S} .holdoff.fired { --gc: var(--gl-red); --k: 85; background: ${SPOT}, ${SHEEN}, var(--gl-base) !important; box-shadow: inset 0 0 26px color-mix(in srgb, var(--gl-red) 40%, transparent), 0 0 40px color-mix(in srgb, var(--gl-red) 80%, transparent) !important; }
       ${S} .holdoff.fired ha-icon { color: #fff !important; }
+      /* ---------- time block and security card (0.43): the light comes through the lettering ---------- */
+      ${S} .offin { color: color-mix(in srgb, var(--gl-red) 45%, #fff) !important; text-shadow: 0 0 5px var(--gl-red), 0 0 14px var(--gl-red); }
+      ${S} .tile.off.trn { background: radial-gradient(ellipse 60% 120% at 40% 40%, color-mix(in srgb, var(--gl-red) 26%, transparent), transparent 100%), linear-gradient(180deg, rgba(255,255,255,.12), transparent 45%), var(--gl-base) !important; border-color: color-mix(in srgb, var(--gl-red) 45%, transparent) !important; }
+      ${S} .ztl { --gc: var(--gl-red); } ${S} .ztl.zt-rel { --gc: var(--gl-violet); }
+      ${S} .ztl b { color: color-mix(in srgb, var(--gc) 45%, #fff) !important; text-shadow: 0 0 5px var(--gc), 0 0 16px var(--gc), 0 0 30px var(--gc); }
+      ${S} .ztl span { color: color-mix(in srgb, var(--gc) 45%, #aab6bf) !important; text-shadow: 0 0 7px color-mix(in srgb, var(--gc) 70%, transparent); }
+      ${S} .offb.trn ha-icon { color: color-mix(in srgb, var(--gl-red) 60%, #fff) !important; filter: drop-shadow(0 0 4px var(--gl-red)) drop-shadow(0 0 9px var(--gl-red)) !important; }
+      ${S} .hubwarn.tnote { background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 45%), #0e1419 !important; } ${S} .hubwarn.tnote > ha-icon { color: color-mix(in srgb, var(--gl-red) 60%, #fff) !important; filter: drop-shadow(0 0 5px var(--gl-red)); }
+      ${S} :is(.zt, .tnote) .pbtn, ${S}.sec .esec .pbtn { border: 1px solid color-mix(in srgb, var(--hr-text) 26%, transparent) !important; } ${S} :is(.zt, .tnote) .pbtn :is(ha-icon, span) { color: #c9d3da !important; }
+      ${S}.sec .fchip:has(input:checked) { --gc: var(--gl-violet) !important; }
+      ${S} .secstate.s-on b { color: color-mix(in srgb, var(--gl-red) 45%, #fff); text-shadow: 0 0 5px var(--gl-red), 0 0 14px var(--gl-red); } ${S} .secstate.s-on ha-icon { filter: drop-shadow(0 0 5px var(--gl-red)); }
+      ${S} .secstate.s-free b { color: color-mix(in srgb, var(--gl-violet) 45%, #fff); text-shadow: 0 0 5px var(--gl-violet), 0 0 14px var(--gl-violet); }
 `;

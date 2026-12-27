@@ -158,7 +158,7 @@ export const storeMixin = {
     this._redraw(true);
   },
 
-  _noticeHtml(t) { return this._note && t[this._note] ? `<div class="hubwarn float" role="status" data-note><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : ""; },
+  _noticeHtml(t) { return this._note && t[this._note] ? `<div class="hubwarn float" role="status" data-note><ha-icon icon="mdi:information-outline"></ha-icon><span>${t[this._note]}</span></div>` : this._timerNoteHtml(t); },
 
   // --- typing: a redraw replaces the whole markup and would empty the field under the fingers
   _typing() {

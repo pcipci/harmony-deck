@@ -143,4 +143,10 @@ export const css = `
       /* red, green, yellow and blue keys stay recognisable in every skin: full colour in clay, restrained in the single-colour skins */
       ${S} .key.color.red { --cc: #d9453a; } ${S} .key.color.green { --cc: #3f9e4d; } ${S} .key.color.yellow { --cc: #e8bf2c; } ${S} .key.color.blue { --cc: #3579cf; }
       ${S} .key.color:not(.ghost):not(:disabled):not(.locked) { background: radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.55), transparent 46%), var(--cc) !important; }
+      /* ---------- time block and security card (0.43): lettering pressed into the clay ---------- */
+      ${S} :is(.ztl b, .wtitle) { text-shadow: 0 1px 0 rgba(255,255,255,.75), 0 -1px 1px rgba(40,70,35,.4); }
+      ${S}.sec .etitle, ${S} .secstate :is(b, button) { color: #3d5a38 !important; text-shadow: 0 1px 0 rgba(255,255,255,.75), 0 -1px 1px rgba(40,70,35,.4); }
+      ${S} .secstate { border: 0; box-shadow: inset 0 4px 8px rgba(40,70,35,.4), inset 0 -2px 3px rgba(255,255,255,.55); }
+      ${S} :is(.secinfo, .secstate, .cmain, .shead) > ha-icon { color: #3d5a38 !important; filter: drop-shadow(0 1px 0 rgba(255,255,255,.75)); }
+      ${S} .hubwarn.tnote { background: #c4d9bb !important; border: 0; box-shadow: 0 8px 18px rgba(40,70,35,.45), inset 0 2px 3px rgba(255,255,255,.7); border-radius: 18px; } ${S} .hubwarn.tnote ha-icon { color: var(--hr-text) !important; }
 `;

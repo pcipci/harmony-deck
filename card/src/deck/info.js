@@ -74,10 +74,11 @@ export const infoMixin = {
 
   // Window under the gear: hints with their action on top, below always the way to settings (admins).
   // One window for gear, help and profile: at most one is open; the same symbol closes it, another symbol switches.
-  _winKind(hub) { return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : this._appPick?.hub === hub ? "app" : null; },
+  _winKind(hub) { return this._menuOpen?.[hub] ? "menu" : this._helpOpen?.[hub] ? "help" : this._profOpen?.[hub] ? "prof" : this._appPick?.hub === hub ? "app" : this._timerWin === hub ? "timer" : null; },
   _winSet(hub, kind) {
     this._hubMenuOpen = false;
     this._appPick = null;
+    this._timerWin = kind === "timer" ? hub : null;
     this._menuOpen = kind === "menu" ? { [hub]: true } : {};
     this._helpOpen = { ...(this._helpOpen || {}), [hub]: kind === "help" };
     this._profOpen = kind === "prof" ? { [hub]: true } : {};
@@ -104,6 +105,7 @@ export const infoMixin = {
     if (kind === "menu") { title = t.menuTitle; body = this._menuBody(h, t); }
     else if (kind === "help") { if (!helpAct) return ""; title = t.helpTitle; body = this._helpHtml(h, helpAct, t); }
     else if (kind === "app") { title = t.assignTitle; body = this._assignHtml(h.id, t); }
+    else if (kind === "timer") { title = this._timerTitle(h.id, t); body = this._timerBody(h.id, t); }
     else { title = t.profLabel; body = this._profList(t); }
     return `<div class="hmenu win" data-hmenu="${esc(h.id)}" data-kind="${kind}"><div class="whead"><span class="wtitle">${esc(title)}</span><button type="button" class="ib wclose" data-winclose="${esc(h.id)}" title="${esc(t.winClose)}"><ha-icon icon="mdi:close"></ha-icon></button></div><div class="wbody">${body}</div></div>`;
   },
@@ -111,7 +113,7 @@ export const infoMixin = {
   _menuBody(h, t) {
     const hints = this._hintsOf(h, t);
     const admin = this._hass?.user?.is_admin !== false;
-    const entries = admin ? `<div class="mentries">
+    const entries = admin ? `<div class="mentries">${this._openDevEntry(h, t)}
         <button class="mentry" data-edit="settings"><ha-icon icon="mdi:cog-outline"></ha-icon><span>${esc(t.editSettings)}</span></button>
         <button class="mentry" data-edit="favs"><ha-icon icon="mdi:star-outline"></ha-icon><span>${esc(t.editFavs)}</span></button>
         <button class="mentry" data-edit="actions"><ha-icon icon="mdi:flash"></ha-icon><span>${esc(t.actions)}</span></button>
@@ -122,6 +124,30 @@ export const infoMixin = {
     const fs = this._fsOk() ? `<button class="mentry" data-fs><ha-icon icon="${this._fsActive() ? "mdi:fullscreen-exit" : "mdi:fullscreen"}"></ha-icon><span class="fslab">${esc(this._fsActive() ? t.fsExit : t.fsEnter)}</span></button>` : "";
     const more = prof || fs ? `<div class="mentries narrowonly">${prof}${fs}</div>` : "";
     return `${list}${entries}${more}`;
+  },
+
+  // What is open right now (the device shown, else the running Fire TV) leads straight to its page of the settings.
+  _openDev(h) {
+    const links = this._settings().directDevices?.[h.id] || {};
+    const f = this._fireInfo(h.id);
+    const shown = this._mode() === "devices" ? this._device?.[h.id] : null;
+    const fire = f?.mode === "on" || f?.mode === "playing" ? f.cfg.device || Object.keys(links).find((d) => links[d]?.entity === f.entity) : null;
+    const dev = shown || fire;
+    return dev && links[dev]?.entity ? dev : null;
+  },
+
+  _openDevEntry(h, t) {
+    const dev = this._openDev(h);
+    return dev ? `<button class="mentry mopen" data-devset="${esc(dev)}" data-hub="${esc(h.id)}"><ha-icon icon="${esc(this._deviceIcon(dev, h.id))}"></ha-icon><span>${esc(fmtText(t.menuDevice, [dev]))}</span></button>` : "";
+  },
+
+  // The page of one network device; its back arrow leads to the network devices of the room.
+  async _devSettings(hub, device) {
+    await this._onEdit("settings");
+    if (this._editMode !== "settings") return;      // the settings are not loaded yet, a note says so
+    this._setGo({ _spage: "rooms", _sroom: hub, _hubSel: hub, _rsub: "dd" });
+    this._ddPage = { hub, device };
+    this._rerender();
   },
 
   _legendHtml(t) {
@@ -203,6 +229,7 @@ export const infoMixin = {
 
   // Events of the info panel and the legend.
   _bindInfo(root) {
+    root.querySelectorAll("[data-devset]").forEach((b) => b.addEventListener("click", () => this._devSettings(b.dataset.hub, b.dataset.devset)));
     root.querySelectorAll("[data-menu]").forEach((b) => b.addEventListener("click", () => {
       const hub = b.dataset.menu;
       this._winToggle(hub, "menu");

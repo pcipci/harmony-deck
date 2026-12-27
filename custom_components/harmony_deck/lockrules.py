@@ -6,15 +6,14 @@ from datetime import datetime, timedelta
 import re
 from typing import Any, Iterable
 
+from .countdown import DEFAULT_MINUTES, clamp_minutes
+
 # The Fire TV start screen: allowed by default (on the list), but the user may take it off.
 # Without it no other app can be allowed (the Fire TV cannot be used without its start screen).
 LAUNCHER = "com.amazon.tv.launcher"
 DEFAULT_ALLOWED = (LAUNCHER,)
 GRACE_SECONDS = 3
 COOLDOWN_SECONDS = 10
-MIN_RELEASE = 5
-MAX_RELEASE = 480
-DEFAULT_RELEASE = 60
 
 MODE_OFF = "off"
 MODE_ALWAYS = "always"
@@ -130,6 +129,20 @@ def in_schedule(schedule: Iterable[dict[str, Any]], local: datetime) -> bool:
     return False
 
 
+def next_change(schedule: Iterable[dict[str, Any]], local: datetime) -> datetime | None:
+    """When the schedule next starts or stops locking (local time), None if it never changes."""
+    windows = list(schedule or ())
+    now = in_schedule(windows, local)
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    edges = {parse_hhmm(w.get(k)) for w in windows for k in ("from", "to")} | {0}
+    for day in range(9):
+        for minute in sorted(e for e in edges if e is not None):
+            at = (midnight + timedelta(days=day)).replace(hour=minute // 60 % 24, minute=minute % 60)
+            if at > local and in_schedule(windows, at) != now:
+                return at
+    return None
+
+
 def is_effective(mode: Any, schedule: Iterable[dict[str, Any]], released_until: datetime | None, now: datetime, local: datetime) -> bool:
     """The lock works while its mode says so (always, or inside a time window) and it is not released."""
     if released_until is not None and released_until > now:
@@ -156,18 +169,6 @@ def package_name(value: Any) -> str | None:
     return text if re.fullmatch(r"[A-Za-z][\w]*(\.[\w]+)+", text) else None
 
 
-def clamp_minutes(value: Any) -> int:
-    try:
-        minutes = int(round(float(value)))
-    except (TypeError, ValueError, OverflowError):
-        return DEFAULT_RELEASE
-    return max(MIN_RELEASE, min(MAX_RELEASE, minutes))
-
-
-def release_end(now: datetime, minutes: Any) -> datetime:
-    return now + timedelta(minutes=clamp_minutes(minutes))
-
-
 def ready_to_act(pending_since: datetime | None, now: datetime, cooldown_until: datetime | None) -> bool:
     """Act only after the grace time and outside of the pause that follows an intervention."""
     if pending_since is None:
@@ -178,11 +179,11 @@ def ready_to_act(pending_since: datetime | None, now: datetime, cooldown_until: 
 
 
 # ---- list of interventions ------------------------------------------------------------------
-LOG_KINDS = ("on", "off", "release", "hub", "fire")
+LOG_KINDS = ("on", "off", "release", "extend", "hub", "fire")
 
 
 def add_log(log: list[dict[str, Any]] | None, at: datetime, kind: str, what: str = "") -> list[dict[str, Any]]:
-    """Append an entry and keep the newest MAX_LOG. Kinds: on / off (lock starts / stops working), release, hub, fire."""
+    """Append an entry and keep the newest MAX_LOG. Kinds: on / off (lock starts / stops working), release, extend, hub, fire."""
     entries = list(log or [])
     entries.append({"at": at.isoformat(), "kind": kind, "what": what})
     return entries[-MAX_LOG:]
@@ -204,7 +205,7 @@ def migrate_hub(raw: Any) -> dict[str, Any]:
     out = {
         "mode": mode,
         "last_mode": last if last in (MODE_ALWAYS, MODE_SCHEDULE) else (mode if mode != MODE_OFF else MODE_ALWAYS),
-        "minutes": clamp_minutes(raw.get("minutes", DEFAULT_RELEASE)),
+        "minutes": clamp_minutes(raw.get("minutes", DEFAULT_MINUTES)),
         "released_until": raw.get("released_until") or None,
         "activities": clean_names(raw.get("activities")),
         "off_devices": clean_names(raw.get("off_devices")),

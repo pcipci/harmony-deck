@@ -2,7 +2,7 @@
 // without coming through a direct redraw has to be in one of the two lists here. Whoever changes anything else asks for a redraw.
 
 /** State fields whose change draws the card again with the next update of Home Assistant. */
-export const DRAW_FIELDS = ["_mm", "_sl", "_info", "_editMode", "_modeState", "_device", "_hubSel", "_menuOpen", "_hubMenuOpen", "_hintSeen", "_actPanel", "_actPanelOff"];
+export const DRAW_FIELDS = ["_mm", "_sl", "_info", "_editMode", "_modeState", "_device", "_hubSel", "_menuOpen", "_hubMenuOpen", "_timerWin", "_hintSeen", "_actPanel", "_actPanelOff"];
 
 /** Values worked out from Home Assistant: name -> (card, hubs) => value. */
 export const DRAW_STATES = {
@@ -12,6 +12,7 @@ export const DRAW_STATES = {
   fire: (c, hubs) => hubs.map((h) => { const f = c._fireInfo(h.id); return f && [f.mode, f.app]; }),
   lock: (c, hubs) => hubs.map((h) => [c._lockInfo(h.id), [...c._secLocked(h.id)]]),
   actionStates: (c, hubs) => hubs.map((h) => c._actionList(h.id).flatMap((a) => a.steps.filter((s) => s.type === "ha").map((s) => c._hass.states?.[s.entity]?.state))),
+  timer: (c, hubs) => hubs.map((h) => c._offAt(h.id)),
   sequence: (c, hubs) => hubs.map((h) => { const { state, step, error, action } = c._seqState(h.id); return [state, step, error, action]; }),
 };
 

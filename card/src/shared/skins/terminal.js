@@ -125,4 +125,8 @@ export const css = `
       /* ---------- Header symbols (0.22): round, no plate and no frame around profile, help, gear and room tools; transport keys without outline ---------- */
       ${S} :is(.ib, .profchip) { border: 0 !important; background: transparent !important; box-shadow: none !important; clip-path: none !important; border-radius: 50% !important; }
       ${S} .ib.sel, ${S} .ib.hl { background: color-mix(in srgb, var(--hr-accent) 26%, transparent) !important; box-shadow: 0 0 8px color-mix(in srgb, var(--hr-accent) 60%, transparent) !important; }
+      ${S} .tile.off.trn.one > .offin { flex: 0 0 auto; margin-inline: 0; }
+      /* ---------- security card (0.43): square boxes with a thin line ---------- */
+      ${S}.sec :is(.esec, .secstate) { border-radius: 0; border: 1px solid color-mix(in srgb, var(--hr-accent) 38%, transparent); }
+      ${S}.sec .fchip input:not(:checked) + span { box-shadow: inset 0 0 0 1px #1fa63f; }
 `;

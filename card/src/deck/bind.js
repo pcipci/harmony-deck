@@ -10,6 +10,7 @@ export const bindMixin = {
     this._bindAssign(root);
     this._bindActivities(root);
     this._bindHelp(root);
+    this._bindOffTimer(root);
     this._bindFire(root);
     this._bindFireEditor(root);
     this._bindDirectDev(root);

@@ -64,7 +64,11 @@ export const cbarMixin = {
 
   _headLabel(name, sub, icon) { return `<ha-icon icon="${esc(icon)}"></ha-icon><span class="ctx"><b>${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>`; },
 
-  _offBtn(h, t) { return `<button class="ib offb holdoff" data-hold="act" data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(t.offAct)}">${RING_IB}<ha-icon icon="mdi:power"></ha-icon></button>`; },
+  // With a running timer the hourglass takes the place of the power symbol (same size, no minutes here).
+  _offBtn(h, t) {
+    const timer = !!this._offAt(h.id);
+    return `<button class="ib offb holdoff ${timer ? "trn" : ""}" data-hold="act" ${this._winKeep(h.id)} data-hub="${esc(h.id)}" data-hinttext="${esc(t.holdHint)}" title="${esc(this._offTip(h.id, t, t.offAct))}">${RING_IB}<ha-icon icon="${timer ? "mdi:timer-sand" : "mdi:power"}"></ha-icon></button>`;
+  },
 
   // The one line of the compact bar and of the folded head.
   _headRow(h, t, helpAct, left, tools, cls = "") {

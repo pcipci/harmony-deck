@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.43.0
+
+### Added
+- **Off timer:** a short tap on the off key opens a small window with 15, 30, 45, 60, 90 and 120 minutes. The key then shows the time that is left; another tap offers "+30 min" and stops the timer. Holding the key switches off at once, as before. With the folded head the key shows an hourglass while a timer runs. Two minutes before the end a note offers 30 more minutes.
+- The timer runs in the integration: it goes on without an open dashboard and after a restart, and switches off the running activity and a Fire TV linked to the room. New services `harmony_deck.start_off_timer` and `harmony_deck.cancel_off_timer`, new sensor "Switches off at" per hub.
+- **Security card:** the same timer in minutes for rooms without a lock ("Switch off in"), "+30 min" and "Lock now" while the lock is released.
+- **Gear menu:** the first entry leads straight to the settings of the open device (for example the Fire TV with its apps and direct keys).
+- An unknown app in the list of interventions can be named there, as in the main card.
+
+### Changed
+- **Security card, new layout:** one room at a time (tabs on wide cards, a room menu on narrow ones, both with a lock symbol where a lock works). The state says until when it holds. Explanations open with a small (i). Apps that are not installed, test and debug are folded. Repeated interventions are one line ("Netflix 4×").
+- A tap on "3 interventions today" opens the list.
+- Windows no longer have a plate behind their title, and each of the eight individual looks has its own time keys (letters lit from behind in Glass, pressed into the sand in Pebble).
+
+### Fixed
+- "Clear list" asks before it deletes.
+- A time window without a day is kept with a note until a day is chosen; before, it was dropped without a word.
+- A tap that opens the timer window cannot choose a time by accident: its keys react after half a second.
+
 ## 0.42.1
 
 ### Added

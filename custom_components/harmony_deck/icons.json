@@ -81,6 +81,9 @@
       },
       "main_color": {
         "default": "mdi:palette"
+      },
+      "switch_off_at": {
+        "default": "mdi:timer-sand"
       }
     },
     "switch": {
@@ -120,6 +123,12 @@
     },
     "stop_action": {
       "service": "mdi:stop-circle-outline"
+    },
+    "start_off_timer": {
+      "service": "mdi:timer-sand"
+    },
+    "cancel_off_timer": {
+      "service": "mdi:timer-off-outline"
     }
   }
 }

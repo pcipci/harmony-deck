@@ -29,7 +29,7 @@ Harmony Deck is a custom integration plus two dashboard cards. It reads the publ
 
 | | |
 |---|---|
-| **Activities** | Tiles with icons, the running one highlighted, a starting one is pressed slowly, hold to switch off, optional hold to switch between activities |
+| **Activities** | Tiles with icons, the running one highlighted, a starting one is pressed slowly, hold to switch off, tap the off key for an off timer (15 to 120 minutes, runs in the integration), optional hold to switch between activities |
 | **Remote** | Volume, D‑pad, channel, transport, colour keys, number pad, each sent to the right device of the activity |
 | **Devices** | One remote per device, keys grouped (inputs, sound, menus …), keyboard for PC/Mac devices |
 | **Favourites** | Per device and per activity; keys you never use can be hidden per device, the key order, names, titles and separators set by yourself |
@@ -37,7 +37,7 @@ Harmony Deck is a custom integration plus two dashboard cards. It reads the publ
 | **Network control** | Link a Harmony device to its media player (TV, receiver): state, exact volume (a slider instead of +/- in the remote) and source over the network, detected platform with its peculiarities, target vs. actual check with a one-tap fix, careful suggestions you can switch off |
 | **TV picture** | Optional for LG Netcast TVs: picture, main colour and "picture available" as entities for automations (e.g. coloured lamps); settings as entities on the TV's device |
 | **Fire TV** | Apps (an unknown running app gets its name with one tap), play/pause, standby, text input and extra keys over ADB; on a Fire TV Cube the volume can go through its infrared sender |
-| **Lock** | Off / always / schedule, timed release, allowed activities and apps, devices switched off with the Fire TV, last 100 interventions |
+| **Lock** | Off / always / schedule, timed release that can be extended, allowed activities and apps, devices switched off with the Fire TV, last 100 interventions |
 | **Looks** | 15 skins incl. the effect skins Terminal, Tube radio, Thermal (heat vision with soft heat spots, segment letters), Nixie (graphite keys with chrome edge, glowing direct keys, toggle switches), Nostromo (amber ship computer), Glass (acrylic plates lit from behind, three light styles), Clay (puffy bubbles you press) and Pebble (grey river stones with painted symbols, water in the volume groove); an own skin per room; tile and key styles, coloured icons, light and dark |
 | **Hints** | One gear in the tab row: it takes the colour of the most serious hint (hub not reachable, player differs from the activity …), pulses until seen and shows the count; its window lists the hints with their action above the settings; its Info entry opens an Info area with the hubs, the linked network devices (platform, address, state, capabilities) as a table and which keys of the running activity go direct or over Harmony; gear, help and profile share one window |
 | **Resilience** | If a hub drops the connection, commands are retried quietly in the background (in order) and one calm hint replaces Home Assistant's error pop-up |
@@ -176,7 +176,7 @@ Suggestions in the tab are deliberately careful: a player is only suggested when
 
 ## The lock
 
-Per hub the integration creates **Lock** (switch), **Lock mode** (off, always, schedule), **Release duration**, **Release** (button), **Lock active** (binary sensor, allowed activities as attribute), **Released until**, **Last intervention**, **Interventions today** and an **Intervention** event (fires with the name of what was switched off, for notifications). You can use them in automations.
+Per hub the integration creates **Lock** (switch), **Lock mode** (off, always, schedule), **Release duration**, **Release** (button), **Lock active** (binary sensor, allowed activities as attribute), **Released until**, **Switches off at** (off timer), **Last intervention**, **Interventions today** and an **Intervention** event (fires with the name of what was switched off, for notifications). You can use them in automations.
 
 While the lock is active:
 

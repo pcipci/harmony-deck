@@ -19,3 +19,32 @@ stop_action:
         entity:
           domain: remote
           integration: harmony
+start_off_timer:
+  fields:
+    hub:
+      required: true
+      selector:
+        entity:
+          domain: remote
+          integration: harmony
+    minutes:
+      required: true
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 480
+          unit_of_measurement: min
+          mode: box
+    extend:
+      default: false
+      selector:
+        boolean:
+cancel_off_timer:
+  fields:
+    hub:
+      required: true
+      selector:
+        entity:
+          domain: remote
+          integration: harmony

@@ -1,5 +1,6 @@
 // "Which app is this?" (0.42.1): the running app of the Fire TV is unknown (only a package name). Administrators get a key next to it,
 // pick an app of the list or type a name; the name then holds everywhere and the key of the app starts this package.
+import { assignBody, bindAssignBody } from "../shared/assignview.js";
 import { esc } from "../shared/util.js";
 import { assignPackage, findApp, isPackage } from "../shared/fire.js";
 
@@ -16,12 +17,8 @@ export const appAssignMixin = {
       : `<button class="mini txt" ${attrs}>${esc(t.assignDo)}</button>`;
   },
 
-  // Body of the window: the apps of the list, below a field for another name.
   _assignHtml(hubId, t) {
-    const apps = this._appsOf(hubId);
-    return `<div class="ehint">${esc(t.assignHint)}</div>
-      <div class="plist">${apps.map((a) => `<button type="button" class="mentry" data-appis="${esc(a.name)}">${this._appBadgeHtml({ color: "#546e7a", fg: "#fff", icon: "", abbr: a.name.slice(0, 2), ...a })}<span>${esc(a.name)}</span></button>`).join("")}</div>
-      <div class="profnew"><input type="text" data-appname maxlength="40" placeholder="${esc(t.assignOther)}" value="${esc(this._appPick?.name || "")}"><button type="button" class="pbtn pri" data-appok><ha-icon icon="mdi:check"></ha-icon><span>${esc(t.assignDo)}</span></button></div>`;
+    return assignBody(this._appsOf(hubId), this._appPick?.name, t);
   },
 
   // An app that exists already (also "Paramount Plus" for "Paramount+") gets the package, a new name becomes an own app.
@@ -45,10 +42,6 @@ export const appAssignMixin = {
       this._appPick = { hub: b.dataset.hub, pkg: b.dataset.appassign, name: "" };   // keeps this package even if another app starts meanwhile
       this._rerender();
     }));
-    root.querySelectorAll("[data-appis]").forEach((b) => b.addEventListener("click", () => done(b.dataset.appis)));
-    const field = root.querySelector("input[data-appname]");
-    field?.addEventListener("input", () => { if (this._appPick) this._appPick.name = field.value; });
-    field?.addEventListener("keydown", (e) => { if (e.key === "Enter") done(field.value); });
-    root.querySelector("[data-appok]")?.addEventListener("click", () => done(field?.value));
+    bindAssignBody(root, done, (name) => { if (this._appPick) this._appPick.name = name; });
   },
 };

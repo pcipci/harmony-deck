@@ -1,5 +1,5 @@
 // Help box (devices of an activity) and hold-to-switch-off.
-import { esc, showHint } from "../shared/util.js";
+import { esc } from "../shared/util.js";
 import { fmtText } from "../shared/i18n.js";
 import { keyIcon, prettyCommand, powerCls } from "../shared/commands.js";
 import { matchInput } from "./setup-editor.js";
@@ -63,6 +63,7 @@ export const helpMixin = {
     else if (hh?.current && hh.current !== "PowerOff") this._call("remote", "turn_off", { entity_id: hub });
     else if (fireLive) { this._adb(f.entity, "input keyevent 223"); this._offRelated(hub); }
     else this._call("remote", "turn_off", { entity_id: hub });
+    if (b.dataset.hold !== "fire") { this._winSet(hub, null); if (this._offAt(hub)) this._timerDo(hub, "stop"); }
     (this._offPend ||= {})[hub] = Date.now();
     setTimeout(() => this._redrawSoft(), 8200);
     setTimeout(() => this._rerender(), 350); // let the red flash be seen first
@@ -142,27 +143,29 @@ export const helpMixin = {
     }));
     root.querySelectorAll("[data-hold]").forEach((b) => {
       let raf = 0, t0 = 0, done = false;
+      // While the key is down no state may redraw it (the redrawn key would lose the release); held-back states are drawn afterwards.
+      const free = () => { if (this._holdingTile !== stop) return; this._holdingTile = null; setTimeout(() => { this.hass = this._hass; }, 350); };
       const reset = () => { cancelAnimationFrame(raf); raf = 0; b.classList.remove("holding"); b.style.removeProperty("--p"); };
+      const stop = () => { if (raf) reset(); free(); };
       const step = (now) => {
         const p = Math.min(100, ((now - t0) / 700) * 100);
         b.style.setProperty("--p", p.toFixed(1));
-        if (p >= 100) { done = true; reset(); b.classList.add("fired"); setTimeout(() => b.classList.remove("fired"), 500); this._holdOff(b); return; }
+        if (p >= 100) { done = true; stop(); b.classList.add("fired"); setTimeout(() => b.classList.remove("fired"), 500); this._holdOff(b); return; }
         raf = requestAnimationFrame(step);
       };
       const start = (e) => {
-        if (e.type === "keydown" && (e.repeat || !["Enter", " "].includes(e.key))) return;
         if (e.type === "pointerdown" && e.button > 0) return;
         if (raf) return;
-        done = false; t0 = performance.now(); b.classList.add("holding"); this._buzz(8); raf = requestAnimationFrame(step);
+        this._holdingTile?.();
+        done = false; t0 = performance.now(); b.classList.add("holding"); this._buzz(8); this._holdingTile = stop; raf = requestAnimationFrame(step);
       };
-      const stop = () => {
-        if (!raf) return;
-        reset();
-        if (!done) showHint(b);
-      };
+      const isKey = (e) => ["Enter", " "].includes(e.key);
       b.addEventListener("pointerdown", start);
       ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => b.addEventListener(ev, stop));
-      b.addEventListener("keydown", start); b.addEventListener("keyup", stop);
+      // Tap = a click that did not switch off (a scroll that begins on the key makes no click). Keys: a short press is a tap, too.
+      b.addEventListener("click", () => { if (done) { done = false; return; } this._offTap(b); });
+      b.addEventListener("keydown", (e) => { if (!isKey(e)) return; e.preventDefault(); if (!e.repeat) start(e); });
+      b.addEventListener("keyup", (e) => { if (!isKey(e)) return; e.preventDefault(); const tap = !!raf; stop(); if (tap) this._offTap(b); });
       b.addEventListener("contextmenu", (e) => e.preventDefault());
     });
     root.querySelectorAll("[data-helpall]").forEach((b) => b.addEventListener("click", async () => {

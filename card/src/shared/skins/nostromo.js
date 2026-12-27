@@ -79,4 +79,8 @@ export const css = `
       ${S} .key.color.red { --cc: #d9453a; } ${S} .key.color.green { --cc: #3f9e4d; } ${S} .key.color.yellow { --cc: #e8bf2c; } ${S} .key.color.blue { --cc: #3579cf; }
       ${S} .key.color:not(.ghost):not(:disabled):not(.locked) { background: color-mix(in srgb, var(--cc) 58%, var(--ck)); border-color: color-mix(in srgb, var(--cc) 75%, var(--ck)); }
       ${S} { --ck: #2a1b00; }
+      ${S} .tile.off.trn.one > .offin { flex: 0 0 auto; margin-inline: 0; }
+      /* ---------- security card (0.43): square boxes with a thin line ---------- */
+      ${S}.sec :is(.esec, .secstate) { border-radius: 0; border: 1px solid color-mix(in srgb, var(--hr-accent) 38%, transparent); }
+      ${S}.sec .fchip input:not(:checked) + span { box-shadow: inset 0 0 0 1px #7a5200; }
 `;

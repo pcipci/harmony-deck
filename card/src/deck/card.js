@@ -50,6 +50,7 @@ import { lockMarkMixin } from "./lock-mark.js";
 import { mediaBarEditorMixin } from "./mediabar-editor.js";
 import { mediaBarMixin } from "./mediabar.js";
 import { mismatchMixin } from "./mismatch.js";
+import { offTimerMixin } from "./offtimer.js";
 import { optionsMixin } from "./options.js";
 import { panelMixin } from "./panel.js";
 import { physicalKeyboardMixin } from "./physical-keyboard.js";
@@ -144,7 +145,7 @@ export class HarmonyDeckCard extends HTMLElement {
     document.removeEventListener("visibilitychange", this._onHoldEnd);
     this._fitListen(false);
     document.removeEventListener("visibilitychange", this._onShow);
-    clearTimeout(this._loadT); clearTimeout(this._lateT);
+    clearTimeout(this._loadT); clearTimeout(this._lateT); clearTimeout(this._offT);
     this._unlisten();
     this._winOff?.(); this._winOff = null;
     if (this._stickFn) window.removeEventListener("scroll", this._stickFn, true);
@@ -156,6 +157,6 @@ export class HarmonyDeckCard extends HTMLElement {
 }
 
 // The functions of the card live in one module per area; here they are attached to the class.
-for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, appAssignMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin]) {
+for (const part of [dataMixin, storeMixin, optionsMixin, redrawMixin, renderMixin, physicalKeyboardMixin, activitiesMixin, devicesMixin, keyboardMixin, lockMarkMixin, panelMixin, fireMixin, helpMixin, hubMenuMixin, offTimerMixin, appAssignMixin, favoritesMixin, actionsMixin, actionEditorMixin, sequencePanelMixin, directEditorMixin, mismatchMixin, viewStateMixin, volSliderMixin, mediaBarMixin, mediaBarEditorMixin, keyEditMixin, deviceStateMixin, callMixin, skinDecorMixin, infoMixin, profilesMixin, settingsEditorMixin, routingEditorMixin, setupEditorMixin, sourcesInfoMixin, ngConnMixin, fireEditorMixin, fitMixin, cbarMixin, bindMixin]) {
   Object.defineProperties(HarmonyDeckCard.prototype, Object.getOwnPropertyDescriptors(part));
 }

@@ -75,7 +75,7 @@ const cfg = { pkgs: { A: "com.a.b" } }; assignPackage(cfg, { name: "B" }, "B", "
 console.log("appassign ok");
 // security card: one chip per app, the package that is on the device; an allowed one never disappears
 {
-  const { securityViewMixin: v } = await import("../src/security/view.js").then((m) => ({ securityViewMixin: Object.values(m).find((x) => x?._appList) }));
+  const { securityAppsMixin: v } = await import("../src/security/apps-view.js");
   const names = (h, list) => v._appList.call({ _data: { packages: { e: { list } } }, _hass: { states: {} } }, { fire_entity: "e", apps: [], app_names: {}, ...h }, t).filter((a) => a.name === "Paramount+").map((a) => a.pkg);
   assert.deepEqual(names({}, []), ["com.cbs.ott"]);
   assert.deepEqual(names({}, ["com.cbs.ca"]), ["com.cbs.ca"]);

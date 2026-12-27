@@ -194,4 +194,9 @@ export const css = `
       ${S} .key.color:not(.ghost):not(:disabled):not(.locked) { background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 62%, #efe3c4), color-mix(in srgb, var(--cc) 72%, #6b4a1a)); }
       /* radio, room menu: light symbols on the dark plate, dark text on the ivory key */
       ${S} .hubpick .ico ha-icon { color: #ffcf70; } ${S} .hubpick .hpn small { color: #6b4413; }
+      /* ---------- time block and security card (0.43): ivory keys in brass, the selected one lit by a lamp ---------- */
+      ${S} :is(.ztl b, .offin) { color: #ffcf70 !important; text-shadow: 0 0 6px rgba(255,150,30,.9), 0 0 14px rgba(255,150,30,.5); }
+      ${S} :is(.zt, .tnote) .pbtn, ${S} .m3 button, ${S}.sec .fchip span { background: linear-gradient(180deg, #efe3c4, #c9b78d) !important; color: #2a170a !important; border: 2px solid #c8a24a !important; box-shadow: 0 3px 0 #6b4a1a !important; text-shadow: none !important; }
+      ${S} :is(.zt, .tnote) .pbtn *, ${S} .m3 button * { color: #2a170a !important; text-shadow: none; }
+      ${S} .m3 button.sel, ${S}.sec .fchip input:checked + span { background: radial-gradient(ellipse at 50% 60%, #ffc766, #e8871e 75%) !important; color: #3a1802 !important; border-color: #d9d2bc !important; box-shadow: 0 0 16px rgba(255,150,40,.7) !important; }
 `;

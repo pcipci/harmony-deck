@@ -144,7 +144,7 @@ export const css = `
       ${S} .tip, ${S} .tip ha-icon { color: #7a6030; }
       ${S}.pp-a :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub), ${S}.pp-c :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub), ${S}.pp-off :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub) { color: #5e4620; filter: var(--kfs); text-shadow: none; }
       ${S}.pp-b :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .editbox) :is(.etitle, .esub) { background: linear-gradient(90deg, #a8321f, #b5651b 20%, #8a7410 40%, #1f7a55 60%, #1f5fa3 80%, #6b3fa3); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
-      ${S} :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .chipbox, .seclegend, .ehint, .erow, .editbox) { --hr-text: #5e4620; --hr-muted: #7a6030; color: var(--sandtx); }
+      ${S} :is(.esec, .egroup, .egrp, .panel, .block, .infopanel, .win, .helpbox, .hmenu, .profdlg, .chipbox, .ehint, .erow, .editbox) { --hr-text: #5e4620; --hr-muted: #7a6030; color: var(--sandtx); }
       ${S} .textopen, ${S} .dfield, ${S} .kbsw { border: none !important; border-radius: 22px 26px 20px 24px / 24px 20px 26px 22px !important; color: var(--sandtx) !important; background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: inset 0 4px 7px rgba(120,90,40,.5), inset 0 -1px 1px rgba(255,255,255,.45) !important; }
       ${S} .textopen :is(span, ha-icon), ${S} .dfield :is(ha-icon, input) { color: var(--sandtx) !important; }
       ${S} .kbsw button { color: var(--sandtx); } ${S} .kbsw button.sel { color: #0f5a57; background: rgba(40,170,160,.3); }
@@ -343,4 +343,15 @@ export const css = `
       ${S} .fchip:has(input:checked) { --fl: ${DROPS}; color: #17403e !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.7), inset 0 -3px 6px rgba(0,0,0,.25), 0 5px 7px rgba(0,40,45,.5), 0 0 14px rgba(60,200,190,.4) !important;
         background: var(--fl), ${NOISE}, radial-gradient(ellipse at 26% 18%, rgba(255,255,255,.4), transparent 44%), linear-gradient(150deg, #a7c4c4, #7ea5a6) !important; }
       @media (prefers-reduced-motion: reduce) { ${S} *, ${S} *::after { animation: none !important; transition: none !important; } }
+      /* ---------- time block and security card (0.43): in the sand text and symbols are pressed in without colour, on a stone they are painted ---------- */
+      ${S} :is(.wtitle, .wsub, .ztl b, .ztl span, .chead .etitle, summary.etitle, .secstate b, .secstate button, .secnow > span, .tnote > span, .cmain b, .cmain small) { color: #684e22 !important; text-shadow: 0 1px 0 rgba(255,250,225,.75), 0 -1px 1px rgba(70,42,5,.6) !important; filter: none !important; }
+      ${S} :is(.ztl b, .wtitle, .secstate b, .cmain b) { color: #5e4519 !important; }
+      ${S} :is(.secstate, .secinfo, .secnow, .seclog, .secnote, .tnote, .cmain) > ha-icon { color: #6b5025 !important; filter: drop-shadow(0 1px 0 rgba(255,250,225,.75)) drop-shadow(0 -1px .5px rgba(70,42,5,.6)) !important; }
+      ${S} .hubwarn.tnote { border: none !important; background: ${NOISE}, linear-gradient(180deg, var(--sand1), var(--sand2)) !important; box-shadow: 0 8px 20px rgba(0,60,70,.4), inset 0 1px 1px rgba(255,255,255,.5) !important; }
+      ${S} .whead { border-bottom: 0; box-shadow: 0 1px 0 rgba(255,250,225,.6), inset 0 -1px 1px rgba(90,60,15,.35); }
+      ${S} :is(.zt, .tnote) .pbtn span { color: #2b3032 !important; font-weight: 600; filter: var(--kfs); }
+      ${S} :is(.zt .pbtn, .tnote .pbtn, .favkind button:not(.sel)) ha-icon { color: #f6efdb !important; filter: var(--kf) drop-shadow(0 .5px 1.2px rgba(0,0,0,.42)) !important; } ${S} .favkind button span { font-weight: 600; }
+      ${S} .offin { color: #a8321f !important; font-weight: 700; filter: var(--kfs); } ${S} .cbar .offb ha-icon { color: #ff7a6b !important; }
+      ${S} .seclog.sep.k-on, ${S} .seclog.sep.k-on ha-icon { color: #5e4519; } ${S} .seclog.sep.k-on { font-weight: 700; }
+      ${S} .shead > ha-icon { color: #fff !important; filter: var(--kf); }
 `;

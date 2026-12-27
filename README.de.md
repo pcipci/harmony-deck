@@ -29,7 +29,7 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 
 | | |
 |---|---|
-| **Aktivitäten** | Kacheln mit Symbolen, laufende hervorgehoben, eine startende wird langsam gedrückt, Halten zum Ausschalten, optional Halten zum Wechseln |
+| **Aktivitäten** | Kacheln mit Symbolen, laufende hervorgehoben, eine startende wird langsam gedrückt, Halten zum Ausschalten, Antippen der Power-Taste für einen Ausschalt-Timer (15 bis 120 Minuten, läuft in der Integration), optional Halten zum Wechseln |
 | **Fernbedienung** | Lautstärke, Steuerkreuz, Kanal, Wiedergabe, Farbtasten, Ziffern, jeweils an das richtige Gerät der Aktivität |
 | **Geräte** | Eine Fernbedienung pro Gerät, Tasten in Gruppen (Eingänge, Ton, Menüs …), Tastatur für PC/Mac |
 | **Favoriten** | Pro Gerät und pro Aktivität; Tasten, die du nie brauchst, lassen sich pro Gerät ausblenden, Reihenfolge, Namen, Titel und Trennlinien der Tasten selbst festlegen |
@@ -37,7 +37,7 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 | **Netzwerksteuerung** | Harmony-Gerät mit seinem Mediaplayer (TV, Receiver) verbinden: Zustand, genaue Lautstärke (Regler statt Lauter/Leiser in der Fernbedienung) und Quelle übers Netzwerk, erkannte Plattform mit ihren Eigenheiten, Soll/Ist-Prüfung mit Korrektur per Tipp, vorsichtige Vorschläge, abschaltbar |
 | **TV-Bild** | Optional für LG-Netcast-Fernseher: Bild, Hauptfarbe und „Bild verfügbar“ als Entitäten für Automationen (z. B. Farblampen); Einstellungen als Entitäten am Gerät des Fernsehers |
 | **Fire TV** | Apps (eine unbekannte laufende App lässt sich direkt zuordnen), Wiedergabe/Pause, Standby, Texteingabe und Zusatztasten per ADB; beim Fire TV Cube Lautstärke über den Infrarot-Sender |
-| **Sperre** | Aus / Immer / Zeitplan, zeitliche Freigabe, erlaubte Aktivitäten und Apps, Geräte, die mit dem Fire TV ausgehen, letzte 100 Eingriffe |
+| **Sperre** | Aus / Immer / Zeitplan, verlängerbare zeitliche Freigabe, erlaubte Aktivitäten und Apps, Geräte, die mit dem Fire TV ausgehen, letzte 100 Eingriffe |
 | **Looks** | 15 Looks, darunter die Effekt-Looks Wärmebild, Nixie, Nostromo, Glas (von hinten beleuchtete Acrylplatten, drei Leuchtarten), Knetmasse (pralle Blasen zum Drücken), Kiesel (graue Flusssteine mit bemalten Symbolen und Wasser in der Lautstärke-Rille), Terminal (grünes Röhrenglas mit Störungen) und Röhrenradio; eigener Look pro Raum (flackernde Kontrolllampen, versenkbare Messingknöpfe, magisches Auge); Kachel- und Tastenstile, farbige Symbole, hell und dunkel |
 | **Hinweise** | Ein Zahnrad in der Reiterzeile: Es nimmt die Farbe des schwersten Hinweises an (Hub nicht erreichbar, Player weicht von der Aktivität ab …), pulsiert, bis man hingesehen hat, und zeigt die Anzahl; sein Fenster listet die Hinweise mit ihrer Aktion über den Einstellungen; der Eintrag Info öffnet einen Info-Bereich mit den Hubs, den verknüpften Netzwerkgeräten (Plattform, Adresse, Zustand, Fähigkeiten) als Tabelle und welche Tasten der laufenden Aktivität direkt oder über Harmony gehen; Zahnrad, Hilfe und Profil teilen sich ein Fenster |
 | **Profile** | Unterschiedliche Einstellungen für Personen oder Tablets |
@@ -171,7 +171,7 @@ Vorschläge sind bewusst vorsichtig: Ein Player wird nur vorgeschlagen, wenn Ger
 
 ## Die Sperre
 
-Pro Hub legt die Integration **Sperre** (Schalter), **Sperr-Modus** (aus, immer, Zeitplan), **Freigabedauer**, **Freigeben** (Taste), **Sperre wirksam** (Binärsensor, erlaubte Aktivitäten als Attribut), **Freigegeben bis**, **Letzter Eingriff**, **Eingriffe heute** und ein Ereignis **Eingriff** (mit dem Namen des Ausgeschalteten, für Benachrichtigungen) an. Alle lassen sich in Automationen nutzen.
+Pro Hub legt die Integration **Sperre** (Schalter), **Sperr-Modus** (aus, immer, Zeitplan), **Freigabedauer**, **Freigeben** (Taste), **Sperre wirksam** (Binärsensor, erlaubte Aktivitäten als Attribut), **Freigegeben bis**, **Schaltet aus um** (Ausschalt-Timer), **Letzter Eingriff**, **Eingriffe heute** und ein Ereignis **Eingriff** (mit dem Namen des Ausgeschalteten, für Benachrichtigungen) an. Alle lassen sich in Automationen nutzen.
 
 Solange die Sperre wirkt:
 

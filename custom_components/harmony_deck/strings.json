@@ -44,6 +44,9 @@
       "released_until": {
         "name": "Released until"
       },
+      "switch_off_at": {
+        "name": "Switches off at"
+      },
       "last_action": {
         "name": "Last intervention"
       },
@@ -333,6 +336,34 @@
     "stop_action": {
       "name": "Stop action",
       "description": "Stops the running action of a hub between two steps.",
+      "fields": {
+        "hub": {
+          "name": "Hub",
+          "description": "Remote entity of the Harmony hub."
+        }
+      }
+    },
+    "start_off_timer": {
+      "name": "Start off timer",
+      "description": "Switches the room off after some minutes, like \"Off\" on the card. The running activity may change meanwhile; the timer ends when the room is switched off by hand.",
+      "fields": {
+        "hub": {
+          "name": "Hub",
+          "description": "Remote entity of the Harmony hub."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Minutes until the room is switched off (5 to 480)."
+        },
+        "extend": {
+          "name": "Extend",
+          "description": "Add the minutes to the running timer instead of starting again."
+        }
+      }
+    },
+    "cancel_off_timer": {
+      "name": "Cancel off timer",
+      "description": "Ends the off timer of a hub; nothing is switched off.",
       "fields": {
         "hub": {
           "name": "Hub",

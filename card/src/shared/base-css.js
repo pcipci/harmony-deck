@@ -484,6 +484,15 @@ export const BASE_CSS = `
       .sw .lamp { display: none; }
       /* gear: menu and hints in one place; colour = most serious hint, pulse while unseen, count at the corner */
       .toprow { position: relative; }
+      /* time block (shared/countdown.js): minutes to choose, or what is left with two keys; the off key with a running timer */
+      .ztg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ztk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .ztg .pbtn, .ztk .pbtn { min-height: 44px; min-width: 0; padding: 0 4px; white-space: nowrap; }
+      .zt .pbtn, .tnote .pbtn { border: 1px solid var(--zt-bd, color-mix(in srgb, var(--hr-text) 26%, transparent)); background: var(--zt-bg, color-mix(in srgb, var(--hr-text) 6%, transparent)); }
+      .zt.run { display: flex; flex-direction: column; gap: 10px; } .ztl { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-variant-numeric: tabular-nums; } .ztl b { font-size: 1.5em; } .ztl span { color: var(--hr-muted); }
+      .wsub { margin: 4px 0 0; color: var(--hr-muted); font-size: .88em; }
+      .tile.off.trn { flex-wrap: wrap; align-content: center; gap: 2px 10px; } .tile.off.trn.one > .offin { flex: 1 0 100%; margin-inline: -10px; text-align: center; } .tile.off .offin { font-size: .85em; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .hubwarn.tnote > span { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; } .hubwarn.tnote .pbtn { flex: none; white-space: nowrap; } .hubwarn.tnote .pbtn ha-icon { color: inherit; }
+      .mentry.mopen { grid-column: 1 / -1; } .segline { display: inline-flex; flex-wrap: wrap; gap: 4px 7px; align-items: center; }
       .ib.gear { position: relative; } .ib.gear .gbadge { position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; font: 700 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; color: #fff; background: var(--gc, var(--hr-accent)); }
       .phead { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; gap: 8px; margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); }
       .phtitle { text-align: center; font-weight: 600; color: var(--hr-text); min-width: 0; overflow-wrap: anywhere; } .phtitle small { color: var(--hr-muted); font-weight: 400; } .phtitle ha-icon { --mdc-icon-size: 18px; vertical-align: middle; }
@@ -503,14 +512,14 @@ export const BASE_CSS = `
       .ib.gear[class*="sev-"] ha-icon { color: var(--gc); filter: drop-shadow(0 0 5px var(--gc)); }
       .ib.gear.fresh ha-icon { animation: gearpulse 1.6s ease-in-out infinite; } @keyframes gearpulse { 50% { opacity: .45; filter: none; } }
       .hmenu { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; width: auto; max-height: min(72vh, 560px); overflow: auto; box-sizing: border-box; padding: 8px; border-radius: 14px; background: var(--hr-card-bg, var(--card-background-color, #1e2126)); border: 1px solid var(--divider-color, rgba(128,128,128,.4)); box-shadow: 0 8px 24px rgba(0,0,0,.45); display: grid; gap: 4px; }
-      .whead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); position: sticky; top: -8px; background: inherit; z-index: 1; } .wtitle { flex: 1; font-weight: 600; font-size: .95em; } .whead .wclose { width: 32px; height: 32px; } .wbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 6px; }
+      .whead { display: flex; align-items: center; gap: 8px; padding: 0 2px 6px; border-bottom: 1px solid var(--divider-color, rgba(128,128,128,.3)); z-index: 1; } .wtitle { flex: 1; font-weight: 600; font-size: .95em; } .whead .wclose { width: 32px; height: 32px; } .wbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 6px; }
       .hmenu { overflow-x: hidden; } .win .hrow, .win .hkeys { flex-wrap: wrap; min-width: 0; } .win .hdev { min-width: 0; flex: 1 1 150px; } .win .hdev span { min-width: 0; white-space: normal; overflow-wrap: anywhere; hyphens: auto; } .wbody { min-width: 0; }
       .win .helpbox { background: none; border: none; padding: 0; box-shadow: none; } .win .helpbox .htitle { display: none; }
       .plist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; } .pitem.on { background: var(--hr-accent); color: var(--hr-on-accent, #fff); font-weight: 600; } .pitem.on ha-icon { color: inherit !important; } .pitem:disabled { opacity: .5; }
       .helpkey.viadirect { position: relative; } .helpkey .dmark { position: absolute; right: 2px; bottom: 2px; --mdc-icon-size: 13px; color: var(--hr-accent); } .dleg { display: flex; align-items: center; gap: 6px; } .dleg ha-icon { --mdc-icon-size: 16px; color: var(--hr-accent); flex: none; }
       .profchip.sel { box-shadow: inset 0 0 0 2px var(--hr-accent); }
       /* room switch: tabs wide, one icon stone (with a menu) in compact mode and on narrow containers; profile and fullscreen move into the gear menu there */
-      .hubtabs.stonebox { display: none; } ha-card.stone .hubtabs.wide { display: none; } ha-card.stone .hubtabs.stonebox { display: flex; }
+      .hubtabs.stonebox { display: none; overflow: visible; } ha-card.stone .hubtabs.wide { display: none; } ha-card.stone .hubtabs.stonebox { display: flex; }
       @container (max-width: 519px) { .hubtabs.wide { display: none; } .hubtabs.stonebox { display: flex; } .bbtns .profchip, .bbtns .cfs { display: none; } }
       @container (min-width: 520px) { .narrowonly { display: none !important; } }
       .toprow > .hubtabs.stonebox { flex: 0 1 auto; margin: 0; } .stonebox button { flex: 0 1 auto; min-width: 0; max-width: 100%; padding: 4px 10px 4px 4px; } .stonebox .ico { flex: none; } .stonebox .stname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

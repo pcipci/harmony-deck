@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.44.1
+
+### Fixed
+- **Compact status bar:** the big off tile was missing when the bar was unfolded. It is back in the tile list, with the time left while an off timer runs. The small off key in the bar stays where it is.
+- Two texts in the cards (the message after "read again" on a device page and the activity symbols in the security card) are now escaped like all others. A test guards both.
+
+### Changed
+- README in English, German and Russian reordered: what the card does with current pictures, all 15 looks, a shorter comparison with other cards (checked December 2026) and a section on what works with Harmony NG. The installation describes the way through the HACS default list.
+
 ## 0.44.0
 
 ### Added

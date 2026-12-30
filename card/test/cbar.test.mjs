@@ -1,4 +1,5 @@
 // Compact status bar (0.37): state helpers, the shared page header and the fullscreen height.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { parseOpen, withOpen, worstSev } from "../src/shared/cbar.js";
 import { pageHead } from "../src/shared/head.js";
@@ -29,4 +30,8 @@ assert.doesNotMatch(only, /phback/);
 assert.equal(fitAvail(800, 56, false), 716);
 assert.equal(fitAvail(800, 56, true), 772);     // fullscreen: no Home Assistant header
 assert.equal(fitAvail(10, 56, false), 0);
+
+// The big off tile stays in the unfolded tile list of the compact bar (it was hidden there until 0.44.1).
+const css = readFileSync(new URL("../src/shared/base-css.js", import.meta.url), "utf8");
+assert.doesNotMatch(css, /section\.cbs[^{}]*\.tile\.off[^{}]*\{[^}]*display:\s*none/);
 console.log("cbar ok");

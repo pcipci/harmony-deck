@@ -289,6 +289,9 @@ LG Netcast: volume timings and TV picture are now entities on the TV's device in
 ### 0.43.0
 A short tap on the power key opens the off timer, holding it switches off at once as before. The security card shows one room at a time, says when the state ends, extends a release and asks before it clears the list. The first entry of the gear menu leads to the settings of the open device.
 
+### 0.44.1
+Compact bar: when it is unfolded, the big off tile is back in the tile list, with the time left while an off timer runs. The small off key in the bar stays in its place. Both work the same way: a short tap for the timer, holding switches off at once.
+
 ### 0.44.0
 The settings are reordered: search on top, then the open room with one page per activity and per device, then the card. On wide cards the list and the page stand side by side. "Rooms and devices", "Key assignment", "Inputs and power-on" and "Network devices" are no longer pages of their own; their content is on the page of the activity or the device. Stored values stay as they are.
 

@@ -2,30 +2,146 @@
 
 [Deutsch](README.de.md) · [Русский](README.ru.md)
 
-**A complete remote for Logitech Harmony hubs in Home Assistant, with Fire TV direct control and a parental lock. No YAML needed.**
-
-Harmony Deck is a custom integration plus two dashboard cards. It reads the public data of your Harmony hubs (activities, devices, every command), lets you check and change the key assignment per activity in an editor, and turns it into a touch remote that works like a real one: activities as tiles, the right keys for the running activity, a remote per device, and a lock that keeps children out of activities and apps you do not allow.
+A remote for Logitech Harmony hubs in Home Assistant, with Fire TV control and a parental lock. An integration plus two dashboard cards, set up in the card itself, without YAML.
 
 <p align="center">
-  <img src="docs/images/activities.png" width="32%" alt="Activities and remote">
-  <img src="docs/images/devices.png" width="32%" alt="Device remote">
-  <img src="docs/images/security.png" width="32%" alt="Security card">
+  <img src="docs/images/hero.webp" width="80%" alt="Harmony Deck in three looks: Tube radio, Glass and Pebble">
 </p>
 
-> Not affiliated with or endorsed by Logitech or Amazon. "Harmony" and "Fire TV" are trademarks of their owners.
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=pcipci&repository=harmony-deck&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open Harmony Deck in HACS"></a>
+</p>
 
-## Why Harmony Deck
+<p align="center">
+  Search for <b>Harmony Deck</b> in HACS, install, add the card. &nbsp;·&nbsp; <a href="#installation">Installation</a> &nbsp;·&nbsp; <a href="docs/MANUAL.md">Manual</a><br>
+  For original Logitech hubs. Hubs with <b>Harmony NG</b> work through its compatibility mode: <a href="#harmony-ng">what works</a>
+</p>
 
-- **No YAML.** Activities, devices and all their commands are read from public data. Which device handles volume, the D‑pad or channels is guessed from the key lists of your devices and shown in an editor where you can change it; inputs and power-on are set there too. Harmony NG hubs get this automatically, for original Logitech hubs an optional add-on does (see [What is automatic and what is not](#what-is-automatic-and-what-is-not)). Other Harmony cards ask you to write all of this in YAML.
-- **Everything in the card.** A search in the settings jumps straight to the option. Looks, icons, favourites, links, Fire TV and actions are set in a visual editor inside the card and stored in Home Assistant, so every phone and tablet shows the same remote.
-- **Harmony and Fire TV in one remote.** With the Android TV (ADB) integration the Fire TV gets apps, text input and the keys the hub does not know, right inside the Harmony activity.
-- **A real parental lock.** Per hub: allowed activities and Fire TV apps, schedules, timed release and a list of interventions. The integration enforces it in the background, also when no dashboard is open.
-- **Help when an activity does not start right.** The life ring shows the devices the activity needs and their inputs, with one tap per device to fix it, and leads to the remote of each device.
-- **Several rooms.** Every hub is a tab with its state at a glance.
-- **Network control on top of infrared.** Link a Harmony device to its Home Assistant media player: Harmony Deck reads whether it is really on and on the right input, sets an exact volume, and offers a one-tap fix when an activity did not start right.
-- **Media bar per activity.** Assign a media player to an activity and get title, progress (*elapsed / total*, draggable where possible), play / pause / stop and 10 / 30 second jumps below the keys, showing only what that player can do.
+## What it does
 
-## Features
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/tile-setup.webp" width="100%" alt="Settings of an activity: which device gets which keys">
+<h3>Reads the hub</h3>
+<p>Activities, devices and every command are read from your hub. The card suggests which device gets volume, navigation and playback, and you can change it with a tap.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/tile-firetv.webp" width="100%" alt="Fire TV apps and playback inside the remote">
+<h3>Harmony and Fire TV together</h3>
+<p>Apps, text input, playback and keys the hub does not know are shown in the running activity.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/tile-lock.webp" width="100%" alt="Security card with lock, schedule and release">
+<h3>Parental lock</h3>
+<p>Allowed activities and apps, a schedule and a timed release. The lock runs in the integration, so it also works when no dashboard is open.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/tile-check.webp" width="100%" alt="Hint: the TV is on the wrong input, with a key to fix it">
+<h3>Checks power and input</h3>
+<p>If a device is off or on the wrong input, the card shows it and offers the fix. This needs a media player of that device in Home Assistant.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/tile-timer.webp" width="100%" alt="Off key with the time that is left">
+<h3>Off timer</h3>
+<p>A tap on the off key sets 15 to 120 minutes, and the key shows the time that is left. Holding it switches off at once.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/tile-actions.webp" width="100%" alt="Editor for an action with three steps">
+<h3>Actions and sequences</h3>
+<p>Harmony keys, pauses, conditions and Home Assistant actions as one button, put together in the card.</p>
+</td>
+</tr>
+</table>
+
+## Looks
+
+<p align="center">
+  <img src="docs/images/looks.webp" width="100%" alt="All 15 looks: Glass, Tube radio, Pebble, Nixie, Terminal, Thermal, Nostromo, Clay, Dark, Homebase, Light, Nord, Catppuccin, Synthwave, Paper">
+</p>
+
+There are 15 looks, for the whole card or per room.
+
+<details><summary>More about the special looks</summary>
+
+Eight of the 15 skins go further than colours: **Terminal** (green phosphor screen, scanlines, snow, a rolling bar and now and then a flicker; activities as list lines, the running one inverted) and **Tube radio** (wood and brass, every tile a pilot lamp (lit = running or selected), an amber magic eye that follows the volume, sunken brass buttons with a lamp behind, keys with a state as lit dark glass, faint lamp flicker, a dial with the room and the running activity, a rocker plate for Activities/Devices). Effects only lie over the card, animations stop with "reduce motion". **Thermal** (heat vision: active things are soft heat spots, unavailable ones cold blue, locked ones violet), **Nixie** (number tubes, brass toggle switches) and **Nostromo** (amber ship computer) follow, then **Glass**, **Clay** and **Pebble** below. The other seven skins (Homebase, Dark, Light, Paper, Nord, Catppuccin, Synthwave) are colour schemes. Each room can have its own skin.
+
+**Glass** (dark acrylic plates with square corners that light from behind in the colour of their function; a lamp behind each plate lights it from an uneven spot, black background by default with a *Background* setting for texture, aluminium or circuit board; the setting *Light style* chooses *Plate lights*, *Text lights* or *Mix*; *Colour* picks violet, turquoise, pink or amber for activities, *Light of pressed keys* light blue, blue-white or warm white) and **Clay** (puffy bubbles that squash when pressed and spring back, dents for unavailable things, a coral bubble for the running activity, a switch with a travelling bubble).
+
+**Pebble** (grey river stones with irregular shapes on a Caribbean ground: pressing sinks the stone, the running activity wears clear droplets, unavailable things are sand-coloured imprints, volume is water in a sand groove with a pebble as the feeler, symbols are painted in function colours; the setting *Painted* paints names and headings in one colour, as a rainbow or with large painted pictures, the setting *Paint flaws* sets how much grey stone shows through the paint, the setting *Background* chooses Caribbean, aquamarine, lagoon or dark teal).
+
+All own skins share one selection logic: in the profile window only one profile can be chosen and its whole row lights in the skin's selection style.
+</details>
+
+## Harmony NG
+
+Your hub runs the community firmware [Harmony NG](https://github.com/iranl/harmony-ng)? Harmony Deck supports it **indirectly, not fully**: the hub has to run in its **compatibility mode** and be set up in Home Assistant with the normal **Logitech Harmony Hub** integration.
+
+- **Works:** everything Harmony Deck does with an original hub. In addition it reads the inputs and the key assignment of each activity from the NG hub, without an add-on.
+- **Does not work yet:** an NG hub without the Logitech Harmony Hub integration. Functions that only Harmony NG has are not available in the card.
+
+If the hub has a login, enter your access token under Settings → Advanced → Connection. Details: [manual](docs/MANUAL.md#15-connection-harmony-ng-hubs).
+
+## Compared with other cards
+
+| | Harmony Deck | harmony-card | Universal Remote Card | HA‑Firemote |
+|---|---|---|---|---|
+| Made for | Harmony hubs and Fire TV | Harmony hubs | many TV platforms | Fire TV |
+| Reads Harmony activities and commands by itself | ✅ | typed in by hand | – | – |
+| Set up without YAML | ✅ | – | ✅ | partly |
+| Lock with schedule, enforced in the background | ✅ | – | – | – |
+| Checks device and input, offers the fix | ✅ | – | – | – |
+| Off timer | ✅ | – | – | – |
+| Sequences with pauses and conditions | ✅ | – | – | – |
+
+"–" means: not described in the public README of that project (checked December 2026). No Harmony hub? Then [Universal Remote Card](https://github.com/Nerwyn/universal-remote-card) supports many more platforms, and [HA‑Firemote](https://github.com/PRProd/HA-Firemote) has more Fire TV looks.
+
+## Installation
+
+**You need** Home Assistant 2025.1 or newer with the **Logitech Harmony Hub** integration. For the Fire TV also the **Android TV** integration (ADB).
+
+1. Open the **Marketplace** (Home Assistant 2026.11 and newer) or **HACS**, search for **Harmony Deck** and install it.
+2. Restart Home Assistant.
+3. Settings → Devices & services → **Add integration** → **Harmony Deck**. There is nothing to configure.
+
+The cards come with the integration. You do not need to add a dashboard resource.
+
+<details><summary>Install by hand</summary>
+
+1. Copy `custom_components/harmony_deck/` to `/config/custom_components/`.
+2. Restart Home Assistant and add the integration as above.
+</details>
+
+## Quick start
+
+1. Add a card to a dashboard:
+   ```yaml
+   type: custom:harmony-deck-card
+   ```
+   All hubs appear as tabs. Tap an activity to start it.
+2. Tap the **gear** in the card and then **Settings**, **Favorites** or **Actions**. Settings has a search on top, then the open room (one page per activity and per device), then the card (Appearance, Behaviour, Keys and actions, Profiles). At the bottom, **Keep** saves and **Discard** drops the changes since opening.
+3. Fire TV (optional): Settings → **Devices** → the Fire TV → choose the `media_player` of the Android TV integration under **Network device**, then **Connection and test** → **Test connection**.
+4. Lock (optional): add the security card on a page only adults use:
+   ```yaml
+   type: custom:harmony-deck-security
+   ```
+   Choose the mode, tick the allowed activities and apps, optionally add a schedule.
+
+<p align="center">
+  <img src="docs/images/settings.png" width="32%" alt="Settings with search">
+  <img src="docs/images/settings-activity.png" width="32%" alt="Page of an activity">
+  <img src="docs/images/firetv-settings.png" width="32%" alt="Page of the Fire TV">
+</p>
+
+Everything else is in the [manual](docs/MANUAL.md) (German: [Handbuch](docs/HANDBUCH.md)).
+
+## All features
+
+<details><summary>Show the full list</summary>
 
 | | |
 |---|---|
@@ -44,23 +160,15 @@ Harmony Deck is a custom integration plus two dashboard cards. It reads the publ
 | **Profiles** | Different settings for different people or tablets |
 | **Entities** | Activities, devices and actions of each hub as lists, a button per action, a device per linked network device, differences per hub, lock entities, repair hints and diagnostics |
 | **Languages** | English, German, Russian; more as one JSON file |
+</details>
 
-## Compared with other cards
+## Good to know
 
-| | Harmony Deck | Other Harmony cards | Universal Remote Card | HA‑Firemote |
-|---|---|---|---|---|
-| Activities and commands read automatically | yes | mostly YAML | no | no |
-| Key assignment | guessed per hub, editable; picked per activity on Harmony NG hubs, exact with the optional add-on on original hubs | YAML | manual | manual |
-| Inputs and power-on per activity | set in an editor; automatic on Harmony NG hubs, and with the optional add-on on original hubs | YAML | manual | no |
-| Visual editor | yes | mostly no | yes | partly |
-| Harmony and Fire TV in one remote | yes | no | no | Fire TV only |
-| Parental lock enforced by the integration | yes | no | no | no |
-| Several hubs as tabs | yes | rarely | no | no |
-| Sequences (keys, pauses, HA actions, conditions) in a visual editor | yes | no | single actions, longer flows via scripts | no |
-| Checks that devices are on and on the right input, with a fix | yes (linked media players) | no | no | no |
-| Home Assistant entities: a button per action, lists per hub | yes | no | no | no |
+**Tested so far:** a household with two Harmony hubs and a **Fire TV Cube (3rd generation)**. Other Fire TV models should work for apps and keys, but details such as the infrared volume or package names may differ. Without a Fire TV everything for Harmony works and the Fire TV parts stay off. Reports from other setups are very welcome (Issues).
 
-The Universal Remote Card supports many more platforms and is very flexible; HA‑Firemote has more Fire TV looks. Harmony Deck focuses on Harmony households and does the setup for you. (Compared with the public READMEs of these projects, November 2026.)
+**Screen should not rotate?** A web page cannot lock the rotation on an iPhone, so this is set on the device: [how to do it](docs/MANUAL.md#keep-the-screen-from-rotating).
+
+**Hub drops off the network?** To find out why a hub drops off the network there is an optional **request log** (Settings > Info and diagnostics, off by default): every command sent to a hub or linked network device and every state change of those devices goes with the time into the normal Home Assistant log.
 
 ## What is automatic and what is not
 
@@ -68,7 +176,7 @@ Harmony Deck uses four kinds of data:
 
 1. **Public data:** the attributes of the hub's remote entity (`activity_list`, `current_activity`) and the `harmony_<id>.conf` files (devices and commands).
 2. **Your own settings:** key assignment per activity, inputs and power-on, edited in Settings > Activities on the page of the activity. They are stored permanently and always win.
-3. **Registered sources** (optional, original Logitech hubs only), registered through `harmony_deck.sources`. The separate add-on **Harmony Deck Extras** 0.3 ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), domain `harmony_deck_extras`, installed through HACS as a custom repository, needs Harmony Deck 0.40) reads the hub configuration of original Logitech hubs. It hands tokens it kept earlier over to Harmony Deck at its first start.
+3. **Registered sources** (optional, original Logitech hubs only), registered through `harmony_deck.sources`. The separate add-on **Harmony Deck Extras** 0.3 ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), domain `harmony_deck_extras`, installed through HACS as a custom repository, needs Harmony Deck 0.40) reads the hub configuration of original Logitech hubs.
 4. **Built-in NG layer:** Harmony NG hubs (community firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), compatibility mode with the core Harmony integration) are read by Harmony Deck itself, **no add-on needed**: the inputs come from the start sequence of each activity, and the key roles are picked per activity. Harmony Deck finds the hub from the addresses of your `harmony` and `harmony_ng` entries and its `/health` page (port 8089); nothing scans your network. A token is only needed if the NG hub has a login (answer 200 without a token = none needed, 401 = needed). It is your own token, stored in Home Assistant, never shown again and never logged.
 
 Order of the layers: your own settings > registered sources (Extras, original hubs only) > built-in NG layer > public data. A hub is never enriched twice.
@@ -85,91 +193,6 @@ Without an add-on and without NG data, activities, devices, every command, favou
 
 The infrared state of devices cannot be read (one-way infrared). The running activity is read from the hub and stays correct even when the physical remote is used.
 
-## Requirements and compatibility
-
-- Home Assistant **2025.1** or newer with the core **Logitech Harmony Hub** integration set up.
-- Optional for Fire TV: the core **Android TV** integration (ADB), with ADB debugging switched on at the Fire TV.
-
-**Tested so far:** a household with two Harmony Hubs and a **Fire TV Cube (3rd generation)**. Other Fire TV models (sticks, TVs with Fire OS) should work for apps and keys, but details such as the infrared volume or package names may differ. Without a Fire TV everything Harmony related works and the Fire TV parts simply stay off. Reports from other setups are very welcome (Issues).
-
-## Installation
-
-### Marketplace / HACS
-
-Since Home Assistant 2026.11 HACS is built in as the **Marketplace** (Settings → Marketplace); older versions use the HACS add-on. Until Harmony Deck is in the default list, add it as a custom repository:
-
-1. Marketplace (or HACS) → ⋮ → **Custom repositories** → add `https://github.com/pcipci/harmony-deck`, type **Integration**.
-2. Install **Harmony Deck** and restart Home Assistant if asked.
-3. Settings → Devices & services → **Add integration** → **Harmony Deck**.
-
-### Manual
-
-1. Copy `custom_components/harmony_deck/` to `/config/custom_components/`.
-2. Restart Home Assistant and add the integration as above.
-
-The cards are served by the integration. You do not need to copy files to `www` or add a dashboard resource.
-
-## Quick start
-
-1. Add a card to a dashboard:
-   ```yaml
-   type: custom:harmony-deck-card
-   ```
-   All hubs appear as tabs. Tap an activity to start it.
-2. Tap **ⓘ** in the card and then **Settings**, **Favorites** or **Actions**. Settings has a search on top, then the open room (one page per activity and per device), then the card (Appearance, Behaviour, Keys and actions, Profiles). At the bottom, **Keep** saves and **Discard** drops the changes since opening.
-3. Fire TV (optional): Settings → **Devices** → the Fire TV → choose the `media_player` of the Android TV integration under **Network device**, then **Connection and test** → **Test connection**.
-4. Lock (optional): add the security card on a page only adults use:
-   ```yaml
-   type: custom:harmony-deck-security
-   ```
-   Choose the mode, tick the allowed activities and apps, optionally add a schedule.
-
-The full guide is the [manual](docs/MANUAL.md) (German: [Handbuch](docs/HANDBUCH.md)).
-
-<p align="center">
-  <img src="docs/images/settings.png" width="32%" alt="Settings with search">
-  <img src="docs/images/settings-activity.png" width="32%" alt="Page of an activity">
-  <img src="docs/images/firetv-settings.png" width="32%" alt="Page of the Fire TV">
-</p>
-
-<p align="center">
-  <img src="docs/images/settings-wide.png" width="70%" alt="Wide card: list and page side by side">
-</p>
-
-**Screen should not rotate?** A web page cannot lock the rotation on an iPhone, so this is set on the device: [how to do it](docs/MANUAL.md#keep-the-screen-from-rotating).
-
-<p align="center">
-  <img src="docs/images/firetv.png" width="32%" alt="Fire TV">
-  <img src="docs/images/skins.png" width="32%" alt="Looks">
-</p>
-
-Eight of the 15 skins go further than colours: **Terminal** (green phosphor screen, scanlines, snow, a rolling bar and now and then a flicker; activities as list lines, the running one inverted) and **Tube radio** (wood and brass, every tile a pilot lamp (lit = running or selected), an amber magic eye that follows the volume, sunken brass buttons with a lamp behind, keys with a state as lit dark glass, faint lamp flicker, a dial with the room and the running activity, a rocker plate for Activities/Devices). Effects only lie over the card, animations stop with "reduce motion". **Thermal** (heat vision: active things are soft heat spots, unavailable ones cold blue, locked ones violet), **Nixie** (number tubes, brass toggle switches) and **Nostromo** (amber ship computer) follow, then **Glass**, **Clay** and **Pebble** below. The other seven skins (Homebase, Dark, Light, Paper, Nord, Catppuccin, Synthwave) are colour schemes. Each room can have its own skin.
-
-<p align="center">
-  <img src="docs/images/skin-terminal.png" width="32%" alt="Skin Terminal">
-  <img src="docs/images/skin-radio.png" width="32%" alt="Skin Tube radio">
-</p>
-
-<p align="center">
-  <img src="docs/images/skin-thermal.png" width="32%" alt="Skin Thermal">
-  <img src="docs/images/skin-nixie.png" width="32%" alt="Skin Nixie">
-  <img src="docs/images/skin-nostromo.png" width="32%" alt="Skin Nostromo">
-</p>
-
-**Glass** (dark acrylic plates with square corners that light from behind in the colour of their function; a lamp behind each plate lights it from an uneven spot, black background by default with a *Background* setting for texture, aluminium or circuit board; the setting *Light style* chooses *Plate lights*, *Text lights* or *Mix*; *Colour* picks violet, turquoise, pink or amber for activities, *Light of pressed keys* light blue, blue-white or warm white) and **Clay** (puffy bubbles that squash when pressed and spring back, dents for unavailable things, a coral bubble for the running activity, a switch with a travelling bubble):
-
-<p align="center">
-  <img src="docs/images/skin-glass.png" width="32%" alt="Skin Glass">
-  <img src="docs/images/skin-clay.png" width="32%" alt="Skin Clay">
-  <img src="docs/images/skin-pebble.png" width="32%" alt="Skin Pebble">
-</p>
-
-**Pebble** (grey river stones with irregular shapes on a Caribbean ground: pressing sinks the stone, the running activity wears clear droplets, unavailable things are sand-coloured imprints, volume is water in a sand groove with a pebble as the feeler, symbols are painted in function colours; the setting *Painted* paints names and headings in one colour, as a rainbow or with large painted pictures, the setting *Paint flaws* sets how much grey stone shows through the paint, the setting *Background* chooses Caribbean, aquamarine, lagoon or dark teal).
-
-All own skins share one selection logic: in the profile window only one profile can be chosen and its whole row lights in the skin's selection style.
-
-To find out why a hub drops off the network there is an optional **request log** (Settings > Info and diagnostics, off by default): every command sent to a hub or linked network device and every state change of those devices goes with the time into the normal Home Assistant log.
-
 ## Actions and network control
 
 **Actions** are your own buttons: one step ("toggle the candles") or a sequence of Harmony keys, pauses, Home Assistant actions, "wait until" and "if". They run in the integration, so they finish when the page is closed. Every action is also a **button entity** on the hub's device (press = start; refused while another action runs), and the sensor **Actions** lists them.
@@ -177,10 +200,8 @@ To find out why a hub drops off the network there is an optional **request log**
 **Network control** links a Harmony device to its Home Assistant media player. The keys keep going over infrared; the player adds what infrared cannot: is it really on, which input, the exact volume. When an activity left a device in the wrong state, a box under the status offers the fix. Each linked device gets its own device in Home Assistant ("LG TV (Network)") with platform, capabilities and state; a linked Fire TV is the same device and carries its "ADB reachable" sensor. Each device has its page in the settings: what the player can do as rows with buttons (on/off, volume, mute, sources), or for the Fire TV its apps, text input and keys.
 
 <p align="center">
-  <img src="docs/images/network.png" width="24%" alt="Devices and what they are linked to">
-  <img src="docs/images/mismatch.png" width="24%" alt="Target against actual state">
-  <img src="docs/images/netstep.png" width="24%" alt="Network command step">
-  <img src="docs/images/devicepage.png" width="24%" alt="Device page">
+  <img src="docs/images/network.png" width="32%" alt="Devices and what they are linked to">
+  <img src="docs/images/devicepage.png" width="32%" alt="Page of a device">
 </p>
 
 Suggestions are deliberately careful: a player is only suggested when kind, model or a name word fit, never for the maker or the room alone, and pure playback targets (AirPlay, DLNA, music servers) are not offered. Suggestions can be switched off for all devices or per device.
@@ -255,7 +276,7 @@ The texts are JSON files in `custom_components/harmony_deck/frontend/translation
 ## Development
 
 - Integration: `custom_components/harmony_deck/` (Python).
-- Cards: sources in `card/src`, bundled with esbuild into `custom_components/harmony_deck/frontend/harmony-deck-card.js` (see [card/README.md](card/README.md)).
+- Cards: sources in `card/src`, bundled with esbuild into `custom_components/harmony_deck/frontend/harmony-deck-card.js`.
 - Tests: `pip install -r requirements_test.txt`, then `python -m pytest tests` (they run inside a real Home Assistant core); cards: `cd card && npm ci && npm run check`.
 
 Changes: [CHANGELOG.md](CHANGELOG.md).
@@ -263,3 +284,5 @@ Changes: [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+> Not affiliated with or endorsed by Logitech or Amazon. "Harmony" and "Fire TV" are trademarks of their owners.

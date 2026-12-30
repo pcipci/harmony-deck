@@ -512,7 +512,6 @@ export const BASE_CSS = `
       .cbar .bbtns { display: flex; align-items: center; flex: none; gap: 4px; } .cbar .bbtns .ib { width: 34px; height: 34px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 20px; }
       @container (max-width: 430px) { .cbar .bbtns { gap: 2px; } .cbar .bbtns .ib { width: 30px; height: 30px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 18px; } .cmain { gap: 6px; padding: 4px; } .cbar { gap: 2px; padding-left: 2px; } }
       .ib.cinfo { position: relative; } .ib.cinfo .cdot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 5px var(--gc); } .ib.cinfo.sev-r { --gc: #e53935; } .ib.cinfo.sev-o { --gc: #fb8c00; } .ib.cinfo.sev-b { --gc: var(--hr-accent); }
-      section.cbs .grid > .tile.off { display: none; }
       section.cbs { display: flex; flex-direction: column; gap: 14px; } section.cbs > .hdr { display: flex; flex-direction: column; gap: 8px; } section.cbs > .hdr > .bar { margin: 0; }
       :host(:fullscreen) { box-sizing: border-box; overflow: auto; padding: 8px; background: var(--primary-background-color, var(--card-background-color, #111)); }
       .ib.gear.sev-r { --gc: #e53935; } .ib.gear.sev-o { --gc: #fb8c00; } .ib.gear.sev-b { --gc: var(--hr-accent); }

@@ -288,6 +288,9 @@ LG Netcast: Lautstärke-Zeiten und TV-Bild sind jetzt Entitäten am Gerät des F
 ### 0.43.0
 Ein kurzer Tipp auf die Power-Taste öffnet den Ausschalt-Timer, Halten schaltet wie bisher sofort aus. Die Sicherheitskarte zeigt einen Raum nach dem anderen, nennt das Ende des Zustands, verlängert Freigaben und fragt vor dem Leeren der Liste. Der erste Eintrag im Zahnrad führt zu den Einstellungen des offenen Geräts.
 
+### 0.44.1
+Kompakte Statuszeile: Ausgeklappt steht die große Ausschaltkachel wieder in der Kachelliste, bei laufendem Ausschalt-Timer mit der Restzeit. Die kleine Ausschalttaste in der Zeile bleibt an ihrem Platz. Beide verhalten sich gleich: kurzer Tipp für den Timer, Halten schaltet sofort aus.
+
 ### 0.44.0
 Die Einstellungen sind neu geordnet: Suche oben, dann der offene Raum mit einer Seite je Aktivität und je Gerät, dann die Karte. Auf breiten Karten stehen Liste und Seite nebeneinander. Die Schritte „Räume und Geräte“, „Tastenzuordnung“, „Eingänge und Einschalten“ und „Netzwerkgeräte“ gibt es als eigene Seiten nicht mehr; ihr Inhalt steht auf der Seite der Aktivität oder des Geräts. Gespeicherte Werte bleiben unverändert.
 

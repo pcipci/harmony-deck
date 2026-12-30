@@ -13,6 +13,8 @@ const bad = [
   /icon="\$\{hubIcon\(/,
   /fmtText\(t\.irvSetup, \[s\.device\]\)/,
   /fmtText\(t\.helpManual, \[manual\.join/,
+  /\$\{this\._ddRescanMsg\?\.\[d\]/,
+  /<time>[^`]*icon="\$\{icon\}"/,
 ];
 const hits = [];
 for (const f of walk(root)) {

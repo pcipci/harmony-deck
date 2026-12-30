@@ -206,7 +206,7 @@
   };
 
   // src/shared/version.js
-  var VERSION = "0.44.0";
+  var VERSION = "0.44.1";
 
   // src/shared/i18n.js
   var TEXT_URL = "/harmony_deck/translations";
@@ -3166,7 +3166,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       ].join("");
       const caption = caps.length ? "" : `<div class="ehint">${t.ddCanNot}</div>`;
       const capList = this._ddCapList(item, caps, t);
-      const rescan = `<div class="egrp ddrescan"><button type="button" class="mini txt" data-ddrescan data-dev="${esc(d)}" title="${esc(t.ddRescanHint)}"><ha-icon icon="mdi:refresh"></ha-icon><span>${t.ddRescan}</span></button><span class="ehint" data-ddrescanmsg>${this._ddRescanMsg?.[d] || ""}</span></div>`;
+      const rescan = `<div class="egrp ddrescan"><button type="button" class="mini txt" data-ddrescan data-dev="${esc(d)}" title="${esc(t.ddRescanHint)}"><ha-icon icon="mdi:refresh"></ha-icon><span>${t.ddRescan}</span></button><span class="ehint" data-ddrescanmsg>${esc(this._ddRescanMsg?.[d] || "")}</span></div>`;
       return `<div class="esec" data-hub="${esc(h.id)}"><div class="etitle">${esc(PLATFORMS[item.platform] || item.platform || t.devNet)}</div>${capList}${rescan}
       ${(item.quirks || []).map((q) => `<div class="ehint ddquirk">${esc(t.ddQuirks[q] || q)}</div>`).join("")}
       <div class="egrp">${rowsHtml}${caption}</div><div class="ddmsg ehint" data-ddmsg></div>
@@ -6958,7 +6958,6 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
       .cbar .bbtns { display: flex; align-items: center; flex: none; gap: 4px; } .cbar .bbtns .ib { width: 34px; height: 34px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 20px; }
       @container (max-width: 430px) { .cbar .bbtns { gap: 2px; } .cbar .bbtns .ib { width: 30px; height: 30px; } .cbar .bbtns .ib ha-icon { --mdc-icon-size: 18px; } .cmain { gap: 6px; padding: 4px; } .cbar { gap: 2px; padding-left: 2px; } }
       .ib.cinfo { position: relative; } .ib.cinfo .cdot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--gc); box-shadow: 0 0 5px var(--gc); } .ib.cinfo.sev-r { --gc: #e53935; } .ib.cinfo.sev-o { --gc: #fb8c00; } .ib.cinfo.sev-b { --gc: var(--hr-accent); }
-      section.cbs .grid > .tile.off { display: none; }
       section.cbs { display: flex; flex-direction: column; gap: 14px; } section.cbs > .hdr { display: flex; flex-direction: column; gap: 8px; } section.cbs > .hdr > .bar { margin: 0; }
       :host(:fullscreen) { box-sizing: border-box; overflow: auto; padding: 8px; background: var(--primary-background-color, var(--card-background-color, #111)); }
       .ib.gear.sev-r { --gc: #e53935; } .ib.gear.sev-o { --gc: #fb8c00; } .ib.gear.sev-b { --gc: var(--hr-accent); }
@@ -11079,7 +11078,7 @@ ${a.steps.map((x, i) => `${i + 1}. ${stepLabel(x, t, this)}`).join("\n")}` : a.n
         const can = admin && (e.kind === "fire" && e.what && !allowedApps.has(e.what) || e.kind === "hub" && e.what && !allowedActs.has(e.what) && h.all_activities.includes(e.what));
         const btn2 = can ? `<button class="pbtn" data-allow-${e.kind === "fire" ? "pkg" : "name"}="${esc(e.what)}">${esc(s.allow)}</button>` : "";
         const name2 = admin && e.kind === "fire" && h.fire_entity && unknownPkg(e.what, h.app_names || {}) ? `<button type="button" class="ib" data-appassign="${esc(e.what)}" title="${esc(t.assignTip)}" aria-label="${esc(t.assignTip)}"><ha-icon icon="mdi:tag-edit-outline"></ha-icon></button>` : "";
-        return `<div class="seclog ${sep ? "sep" : ""} k-${esc(e.kind)}" ${e.kind === "fire" && e.what ? `title="${esc(e.what)}"` : ""}><time>${esc(dayTime(e.at))}</time><ha-icon icon="${icon}"></ha-icon><span>${esc(text)}</span>${name2 || btn2 ? `<div class="logkeys">${name2}${btn2}</div>` : ""}</div>`;
+        return `<div class="seclog ${sep ? "sep" : ""} k-${esc(e.kind)}" ${e.kind === "fire" && e.what ? `title="${esc(e.what)}"` : ""}><time>${esc(dayTime(e.at))}</time><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(text)}</span>${name2 || btn2 ? `<div class="logkeys">${name2}${btn2}</div>` : ""}</div>`;
       }).join("");
       const more = all.length > max ? `<button class="pbtn" data-log-all>${esc(this._logAll ? s.logLess : fmtText(s.logAll, [all.length]))}</button>` : "";
       const clear = !admin ? "" : this._clearAsk ? `<span class="secask">${esc(s.logClearAsk)}</span><button class="pbtn" data-log-clear="yes"><ha-icon icon="mdi:delete-sweep-outline"></ha-icon><span>${esc(s.logClear)}</span></button><button class="pbtn" data-log-clear="no"><span>${esc(s.cancel)}</span></button>` : `${more}<button class="pbtn" data-log-clear="ask"><ha-icon icon="mdi:delete-sweep-outline"></ha-icon><span>${esc(s.logClear)}</span></button>`;

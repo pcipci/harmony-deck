@@ -135,7 +135,7 @@ export const directEditorMixin = {
     const caption = caps.length ? "" : `<div class="ehint">${t.ddCanNot}</div>`;
     // All capabilities at a glance (also for comparing two devices); "last seen" = remembered, not reported right now.
     const capList = this._ddCapList(item, caps, t);
-    const rescan = `<div class="egrp ddrescan"><button type="button" class="mini txt" data-ddrescan data-dev="${esc(d)}" title="${esc(t.ddRescanHint)}"><ha-icon icon="mdi:refresh"></ha-icon><span>${t.ddRescan}</span></button><span class="ehint" data-ddrescanmsg>${this._ddRescanMsg?.[d] || ""}</span></div>`;
+    const rescan = `<div class="egrp ddrescan"><button type="button" class="mini txt" data-ddrescan data-dev="${esc(d)}" title="${esc(t.ddRescanHint)}"><ha-icon icon="mdi:refresh"></ha-icon><span>${t.ddRescan}</span></button><span class="ehint" data-ddrescanmsg>${esc(this._ddRescanMsg?.[d] || "")}</span></div>`;
     return `<div class="esec" data-hub="${esc(h.id)}"><div class="etitle">${esc(PLATFORMS[item.platform] || item.platform || t.devNet)}</div>${capList}${rescan}
       ${(item.quirks || []).map((q) => `<div class="ehint ddquirk">${esc(t.ddQuirks[q] || q)}</div>`).join("")}
       <div class="egrp">${rowsHtml}${caption}</div><div class="ddmsg ehint" data-ddmsg></div>

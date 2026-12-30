@@ -268,7 +268,7 @@ export const securityViewMixin = {
       const can = admin && ((e.kind === "fire" && e.what && !allowedApps.has(e.what)) || (e.kind === "hub" && e.what && !allowedActs.has(e.what) && h.all_activities.includes(e.what)));
       const btn = can ? `<button class="pbtn" data-allow-${e.kind === "fire" ? "pkg" : "name"}="${esc(e.what)}">${esc(s.allow)}</button>` : "";
       const name = admin && e.kind === "fire" && h.fire_entity && unknownPkg(e.what, h.app_names || {}) ? `<button type="button" class="ib" data-appassign="${esc(e.what)}" title="${esc(t.assignTip)}" aria-label="${esc(t.assignTip)}"><ha-icon icon="mdi:tag-edit-outline"></ha-icon></button>` : "";
-      return `<div class="seclog ${sep ? "sep" : ""} k-${esc(e.kind)}" ${e.kind === "fire" && e.what ? `title="${esc(e.what)}"` : ""}><time>${esc(dayTime(e.at))}</time><ha-icon icon="${icon}"></ha-icon><span>${esc(text)}</span>${name || btn ? `<div class="logkeys">${name}${btn}</div>` : ""}</div>`;
+      return `<div class="seclog ${sep ? "sep" : ""} k-${esc(e.kind)}" ${e.kind === "fire" && e.what ? `title="${esc(e.what)}"` : ""}><time>${esc(dayTime(e.at))}</time><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(text)}</span>${name || btn ? `<div class="logkeys">${name}${btn}</div>` : ""}</div>`;
     }).join("");
     const more = all.length > max ? `<button class="pbtn" data-log-all>${esc(this._logAll ? s.logLess : fmtText(s.logAll, [all.length]))}</button>` : "";
     const clear = !admin ? "" : this._clearAsk

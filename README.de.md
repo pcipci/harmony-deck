@@ -2,30 +2,144 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-**Eine vollständige Fernbedienung für Logitech-Harmony-Hubs in Home Assistant, mit Fire-TV-Direktsteuerung und Kindersperre. Ohne YAML.**
-
-Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest die öffentlichen Daten deiner Harmony-Hubs (Aktivitäten, Geräte, jeden Befehl), lässt dich die Tastenzuordnung je Aktivität in einem Editor prüfen und ändern und macht daraus eine Touch-Fernbedienung, die sich wie eine echte bedienen lässt: Aktivitäten als Kacheln, die richtigen Tasten für die laufende Aktivität, eine Fernbedienung pro Gerät und eine Sperre, die Kinder von nicht erlaubten Aktivitäten und Apps fernhält.
+Eine Fernbedienung für Logitech-Harmony-Hubs in Home Assistant, mit Fire-TV-Steuerung und Kindersperre. Eine Integration mit zwei Dashboard-Karten, eingerichtet in der Karte selbst, ohne YAML.
 
 <p align="center">
-  <img src="docs/images/activities.png" width="32%" alt="Aktivitäten und Fernbedienung">
-  <img src="docs/images/devices.png" width="32%" alt="Gerätefernbedienung">
-  <img src="docs/images/security.png" width="32%" alt="Sicherheitskarte">
+  <img src="docs/images/hero.webp" width="80%" alt="Harmony Deck in drei Looks: Röhrenradio, Glas und Kiesel">
 </p>
 
-> Kein Produkt von Logitech oder Amazon und nicht von ihnen unterstützt. „Harmony" und „Fire TV" sind Marken ihrer Inhaber.
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=pcipci&repository=harmony-deck&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Harmony Deck in HACS öffnen"></a>
+</p>
 
-## Warum Harmony Deck
+<p align="center">
+  In HACS nach <b>Harmony Deck</b> suchen, installieren, Karte hinzufügen. &nbsp;·&nbsp; <a href="#installation">Installation</a> &nbsp;·&nbsp; <a href="docs/HANDBUCH.md">Handbuch</a><br>
+  Für originale Logitech-Hubs. Hubs mit <b>Harmony NG</b> laufen über dessen Kompatibilitätsmodus: <a href="#harmony-ng">was geht</a>
+</p>
 
-- **Kein YAML.** Aktivitäten, Geräte und alle Befehle werden aus öffentlichen Daten gelesen. Welches Gerät Lautstärke, Steuerkreuz oder Kanäle übernimmt, wird aus den Tastenlisten deiner Geräte geschätzt und in einem Editor angezeigt, wo du es ändern kannst; Eingänge und Einschalten stellst du dort ebenfalls ein. Harmony-NG-Hubs bekommen das automatisch, bei originalen Logitech-Hubs übernimmt es ein optionales Zusatzpaket (siehe [Was automatisch ist und was nicht](#was-automatisch-ist-und-was-nicht)). Andere Harmony-Karten verlangen dafür alles in YAML.
-- **Alles in der Karte.** Looks, Symbole, Favoriten, Verknüpfungen, Fire TV und Aktionen stellst du in einem Editor in der Karte ein. Gespeichert wird in Home Assistant, jedes Handy und Tablet zeigt dieselbe Fernbedienung.
-- **Harmony und Fire TV in einer Fernbedienung.** Mit der Android-TV-Integration (ADB) bekommt der Fire TV Apps, Texteingabe und die Tasten, die der Hub nicht kennt, direkt in der Harmony-Aktivität.
-- **Eine echte Kindersperre.** Pro Hub: erlaubte Aktivitäten und Fire-TV-Apps, Zeitplan, zeitliche Freigabe und Liste der Eingriffe. Die Integration setzt sie im Hintergrund durch, auch ohne offenes Dashboard.
-- **Hilfe, wenn eine Aktivität nicht richtig startet.** Der Rettungsring zeigt die nötigen Geräte und Eingänge, mit einem Tipp pro Gerät zum Beheben, und führt zur Fernbedienung jedes Geräts.
-- **Mehrere Räume.** Jeder Hub ist ein Reiter mit seinem Zustand auf einen Blick.
-- **Netzwerksteuerung zusätzlich zu Infrarot.** Harmony-Gerät mit seinem Mediaplayer in Home Assistant verbinden: Harmony Deck liest, ob es wirklich an und auf dem richtigen Eingang ist, setzt die Lautstärke genau und bietet eine Korrektur per Tipp an, wenn eine Aktivität nicht richtig gestartet ist.
-- **Medienleiste je Aktivität.** Ordne einer Aktivität einen Mediaplayer zu und bekomme unter den Tasten Titel, Fortschritt („abgelaufen / gesamt“, ziehbar wo möglich), Wiedergabe / Pause / Stopp und Sprünge um 10 / 30 Sekunden, nur mit dem, was der Player kann.
+## Was es kann
 
-## Funktionen
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/tile-setup.webp" width="100%" alt="Einstellungen einer Aktivität: welches Gerät welche Tasten bekommt">
+<h3>Liest den Hub</h3>
+<p>Aktivitäten, Geräte und alle Befehle kommen vom Hub. Die Karte schlägt vor, welches Gerät Lautstärke, Navigation und Wiedergabe bekommt, und du kannst es mit einem Tipp ändern.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/tile-firetv.webp" width="100%" alt="Apps und Wiedergabe des Fire TV in der Fernbedienung">
+<h3>Harmony und Fire TV zusammen</h3>
+<p>Apps, Texteingabe, Wiedergabe und Tasten, die der Hub nicht kennt, stehen in der laufenden Aktivität.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/tile-lock.webp" width="100%" alt="Sicherheitskarte mit Sperre, Zeitplan und Freigabe">
+<h3>Kindersperre</h3>
+<p>Erlaubte Aktivitäten und Apps, ein Zeitplan und eine zeitliche Freigabe. Die Sperre läuft in der Integration und wirkt deshalb auch ohne offenes Dashboard.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/tile-check.webp" width="100%" alt="Hinweis: Fernseher auf dem falschen Eingang, mit Taste zum Beheben">
+<h3>Prüft Gerät und Eingang</h3>
+<p>Ist ein Gerät aus oder auf dem falschen Eingang, zeigt die Karte das an und bietet die Korrektur an. Dafür braucht das Gerät einen Mediaplayer in Home Assistant.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="docs/images/tile-timer.webp" width="100%" alt="Ausschalttaste mit der Restzeit">
+<h3>Ausschalt-Timer</h3>
+<p>Ein Tipp auf die Ausschalttaste stellt 15 bis 120 Minuten ein, danach zeigt die Taste die Restzeit. Halten schaltet sofort aus.</p>
+</td>
+<td width="50%" valign="top">
+<img src="docs/images/tile-actions.webp" width="100%" alt="Editor einer Aktion mit drei Schritten">
+<h3>Aktionen und Sequenzen</h3>
+<p>Harmony-Tasten, Pausen, Bedingungen und Home-Assistant-Aktionen auf einer Taste, zusammengestellt in der Karte.</p>
+</td>
+</tr>
+</table>
+
+## Looks
+
+<p align="center">
+  <img src="docs/images/looks.webp" width="100%" alt="Alle 15 Looks: Glas, Röhrenradio, Kiesel, Nixie, Terminal, Wärmebild, Nostromo, Knetmasse, Dunkel, Homebase, Hell, Nord, Catppuccin, Synthwave, Papier">
+</p>
+
+Es gibt 15 Looks, für die ganze Karte oder pro Raum.
+
+<details><summary>Mehr zu den besonderen Looks</summary>
+
+Acht der 15 Looks gehen über Farben hinaus: **Terminal** (grüner Leuchtschirm mit Scanlines, Rauschen, durchlaufendem Balken und gelegentlichem Flackern; Aktivitäten als Listenzeilen, die laufende invertiert) und **Röhrenradio** (Holz und Messing, die laufende Aktivität als Glas-Kontrolllampe, ein bernsteinfarbenes magisches Auge, das der Lautstärke folgt, versenkbare Messingknöpfe mit Lampe dahinter, Tasten mit Zustand als leuchtendes dunkles Glas, leichtes Lampenflackern, eine Skala mit Raum und laufender Aktivität). Die Effekte liegen nur über der Karte, die Animationen stoppen bei „Bewegung reduzieren“. Dazu kommen **Wärmebild** (Wärmebildkamera: Aktives ist ein weicher Wärmefleck, Nicht-Verfügbares kaltblau, Gesperrtes violett), **Nixie** (Zahlenröhren, Messing-Kippschalter) und **Nostromo** (bernsteinfarbener Bordcomputer), weiter unten **Glas**, **Knetmasse** und **Kiesel**. Die übrigen sieben Looks (Homebase, Dunkel, Hell, Papier, Nord, Catppuccin, Synthwave) sind Farbschemata. Jeder Raum kann einen eigenen Look haben.
+
+**Glas** (dunkle Acrylplatten mit eckigen Ecken, die von hinten in der Farbe ihrer Funktion leuchten; ein Lämpchen hinter jeder Platte leuchtet sie ungleichmäßig an, Hintergrund standardmäßig schwarz (Einstellung *Hintergrund*: Textur, Aluminium oder Platine); die Einstellung *Leuchtart* wählt *Platte leuchtet*, *Schrift leuchtet* oder *Mischung*) und **Knetmasse** (pralle Blasen, die sich beim Drücken quetschen und zurückfedern, Mulden für Nichtverfügbares, eine korallenrote Blase für die laufende Aktivität, ein Schalter mit wanderndem Bläschen).
+
+**Kiesel** (graue Flusssteine mit unregelmäßigen Formen auf karibischem Grund: Drücken lässt den Stein einsinken, die laufende Aktivität trägt klare Tropfen, Nicht-Verfügbares ist ein sandfarbener Abdruck, die Lautstärke ist Wasser in einer Sandrille mit einem Kiesel als Fühler, Symbole sind in Funktionsfarben bemalt; die Einstellung *Bemalt* malt Namen und Überschriften einfarbig, als Regenbogen oder mit großen bemalten Bildern, die Einstellung *Bemalungsfehler* bestimmt, wie viel grauer Stein durch die Farbe scheint, die Einstellung *Hintergrund* wählt Karibik, Aquamarin, Lagune oder dunkles Blaugrün).
+</details>
+
+## Harmony NG
+
+Auf deinem Hub läuft die Community-Firmware [Harmony NG](https://github.com/iranl/harmony-ng)? Harmony Deck unterstützt sie **indirekt, nicht vollständig**: Der Hub muss im **Kompatibilitätsmodus** laufen und in Home Assistant mit der normalen Integration **Logitech Harmony Hub** eingerichtet sein.
+
+- **Das geht:** alles, was Harmony Deck mit einem originalen Hub kann. Zusätzlich liest es Eingänge und Tastenzuordnung jeder Aktivität vom NG-Hub, ohne Zusatzpaket.
+- **Das geht noch nicht:** ein NG-Hub ohne die Integration Logitech Harmony Hub. Funktionen, die nur Harmony NG hat, stehen in der Karte nicht zur Verfügung.
+
+Verlangt der Hub eine Anmeldung, trägst du dein Zugangstoken unter Einstellungen → Erweitert → Verbindung ein. Einzelheiten: [Handbuch](docs/HANDBUCH.md#15-verbindung-harmony-ng-hubs).
+
+## Im Vergleich
+
+| | Harmony Deck | harmony-card | Universal Remote Card | HA‑Firemote |
+|---|---|---|---|---|
+| Gemacht für | Harmony-Hubs und Fire TV | Harmony-Hubs | viele TV-Plattformen | Fire TV |
+| Liest Harmony-Aktivitäten und Befehle selbst | ✅ | von Hand eingetragen | – | – |
+| Einrichtung ohne YAML | ✅ | – | ✅ | teilweise |
+| Sperre mit Zeitplan, im Hintergrund durchgesetzt | ✅ | – | – | – |
+| Prüft Gerät und Eingang, bietet Korrektur an | ✅ | – | – | – |
+| Ausschalt-Timer | ✅ | – | – | – |
+| Sequenzen mit Pausen und Bedingungen | ✅ | – | – | – |
+
+„–“ heißt: in der öffentlichen README des Projekts nicht beschrieben (geprüft im Dezember 2026). Kein Harmony-Hub? Dann unterstützt die [Universal Remote Card](https://github.com/Nerwyn/universal-remote-card) viel mehr Plattformen, und [HA‑Firemote](https://github.com/PRProd/HA-Firemote) hat mehr Fire-TV-Looks.
+
+## Installation
+
+**Du brauchst** Home Assistant 2025.1 oder neuer mit der Integration **Logitech Harmony Hub**. Für den Fire TV zusätzlich die Integration **Android TV** (ADB).
+
+1. Den **Marketplace** (ab Home Assistant 2026.11) oder **HACS** öffnen, nach **Harmony Deck** suchen und installieren.
+2. Home Assistant neu starten.
+3. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → **Harmony Deck**. Einzustellen ist dabei nichts.
+
+Die Karten bringt die Integration mit. Eine Dashboard-Ressource musst du nicht eintragen.
+
+<details><summary>Von Hand installieren</summary>
+
+1. `custom_components/harmony_deck/` nach `/config/custom_components/` kopieren.
+2. Home Assistant neu starten und die Integration wie oben hinzufügen.
+</details>
+
+## Schnellstart
+
+1. Karte zu einem Dashboard hinzufügen:
+   ```yaml
+   type: custom:harmony-deck-card
+   ```
+   Alle Hubs erscheinen als Reiter. Eine Aktivität antippen startet sie.
+2. In der Karte das **Zahnrad** antippen, dann **Einstellungen**, **Favoriten** oder **Aktionen**. Oben in den Einstellungen steht eine Suche, darunter der offene Raum (eine Seite je Aktivität und je Gerät), dann die Karte (Darstellung, Bedienung, Tasten und Aktionen, Profile). Unten speichert **Übernehmen** und **Verwerfen** nimmt die Änderungen seit dem Öffnen zurück.
+3. Fire TV (optional): Einstellungen → **Geräte** → Fire TV → bei **Netzwerkgerät** den `media_player` der Android-TV-Integration wählen, dann **Verbindung und Test** → **Verbindung testen**.
+4. Sperre (optional): die Sicherheitskarte auf eine Seite nur für Erwachsene legen:
+   ```yaml
+   type: custom:harmony-deck-security
+   ```
+   Modus wählen, erlaubte Aktivitäten und Apps anhaken, optional einen Zeitplan anlegen.
+
+<p align="center">
+  <img src="docs/images/settings.png" width="32%" alt="Einstellungen mit Suche">
+  <img src="docs/images/settings-activity.png" width="32%" alt="Seite einer Aktivität">
+  <img src="docs/images/firetv-settings.png" width="32%" alt="Seite des Fire TV">
+</p>
+
+Alles Weitere steht im [Handbuch](docs/HANDBUCH.md) (englisch: [Manual](docs/MANUAL.md)).
+
+## Alle Funktionen
+
+<details><summary>Ganze Liste anzeigen</summary>
 
 | | |
 |---|---|
@@ -43,23 +157,15 @@ Harmony Deck ist eine eigene Integration mit zwei Dashboard-Karten. Sie liest di
 | **Profile** | Unterschiedliche Einstellungen für Personen oder Tablets |
 | **Entitäten** | Aktivitäten, Geräte und Aktionen pro Hub als Liste, eine Taste pro Aktion, ein Gerät pro verbundenem Netzwerkgerät, Abweichungen pro Hub, Sperr-Entitäten, Reparaturhinweise und Diagnose |
 | **Sprachen** | Deutsch, Englisch, Russisch; weitere als eine JSON-Datei |
+</details>
 
-## Im Vergleich
+## Gut zu wissen
 
-| | Harmony Deck | Andere Harmony-Karten | Universal Remote Card | HA‑Firemote |
-|---|---|---|---|---|
-| Aktivitäten und Befehle automatisch gelesen | ja | meist YAML | nein | nein |
-| Tastenzuordnung | pro Hub geschätzt, änderbar; bei Harmony-NG-Hubs je Aktivität gewählt, bei originalen Hubs exakt mit dem optionalen Zusatzpaket | YAML | manuell | manuell |
-| Eingänge und Einschalten je Aktivität | im Editor einstellbar; automatisch bei Harmony-NG-Hubs und bei originalen Hubs mit dem optionalen Zusatzpaket | YAML | manuell | nein |
-| Visueller Editor | ja | meist nein | ja | teilweise |
-| Harmony und Fire TV in einer Fernbedienung | ja | nein | nein | nur Fire TV |
-| Kindersperre durch die Integration | ja | nein | nein | nein |
-| Mehrere Hubs als Reiter | ja | selten | nein | nein |
-| Sequenzen (Tasten, Pausen, HA-Aktionen, Bedingungen) im visuellen Editor | ja | nein | einzelne Aktionen, längere Abläufe über Skripte | nein |
-| Prüft, ob Geräte an und auf dem richtigen Eingang sind, mit Korrektur | ja (verbundene Mediaplayer) | nein | nein | nein |
-| Home-Assistant-Entitäten: Taste pro Aktion, Listen pro Hub | ja | nein | nein | nein |
+**Bisher getestet:** ein Haushalt mit zwei Harmony-Hubs und einem **Fire TV Cube (3. Generation)**. Andere Fire-TV-Modelle sollten bei Apps und Tasten funktionieren, Einzelheiten wie die Infrarot-Lautstärke oder Paketnamen können abweichen. Ohne Fire TV funktioniert alles rund um Harmony, die Fire-TV-Teile bleiben aus. Rückmeldungen von anderen Systemen sind sehr willkommen (Issues).
 
-Die Universal Remote Card unterstützt viel mehr Plattformen und ist sehr frei gestaltbar, HA‑Firemote hat mehr Fire-TV-Looks. Harmony Deck konzentriert sich auf Harmony-Haushalte und nimmt dir die Einrichtung ab.
+**Der Bildschirm soll sich nicht drehen?** Eine Webseite kann die Drehung auf dem iPhone nicht sperren, deshalb stellst du das am Gerät ein: [so geht es](docs/HANDBUCH.md#bildschirm-soll-sich-nicht-drehen).
+
+**Der Hub verschwindet aus dem Netzwerk?** Für die Suche nach der Ursache gibt es ein **Anfragen-Protokoll** (Einstellungen > Info und Diagnose, standardmäßig aus): Jeder Befehl an einen Hub oder ein verbundenes Netzwerkgerät und jede Zustandsänderung dieser Geräte steht dann mit Uhrzeit im normalen Protokoll von Home Assistant.
 
 ## Was automatisch ist und was nicht
 
@@ -67,7 +173,7 @@ Harmony Deck nutzt vier Arten von Daten:
 
 1. **Öffentliche Daten:** die Attribute der Remote-Entität des Hubs (`activity_list`, `current_activity`) und die Dateien `harmony_<id>.conf` (Geräte und Befehle).
 2. **Deine eigenen Einstellungen:** Tastenzuordnung je Aktivität, Eingänge und Einschalten, bearbeitet in Einstellungen > Aktivitäten auf der Seite der Aktivität. Sie werden dauerhaft gespeichert und haben immer Vorrang.
-3. **Angemeldete Quellen** (optional, nur originale Logitech-Hubs), angemeldet über `harmony_deck.sources`. Das getrennte Zusatzpaket **Harmony Deck Extras** 0.3 ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), Domain `harmony_deck_extras`, Installation über HACS als benutzerdefiniertes Repository, braucht Harmony Deck 0.40) liest die Hub-Konfiguration originaler Logitech-Hubs. Alte Tokens, die es gespeichert hatte, gibt es beim ersten Start an Harmony Deck weiter.
+3. **Angemeldete Quellen** (optional, nur originale Logitech-Hubs), angemeldet über `harmony_deck.sources`. Das getrennte Zusatzpaket **Harmony Deck Extras** 0.3 ([pcipci/harmony-deck-extras](https://github.com/pcipci/harmony-deck-extras), Domain `harmony_deck_extras`, Installation über HACS als benutzerdefiniertes Repository, braucht Harmony Deck 0.40) liest die Hub-Konfiguration originaler Logitech-Hubs.
 4. **Eingebaute NG-Schicht:** Harmony-NG-Hubs (Community-Firmware [iranl/harmony-ng](https://github.com/iranl/harmony-ng), Kompatibilitätsmodus mit der Core-Harmony-Integration) liest Harmony Deck selbst, **ohne Zusatzpaket**: Die Eingänge kommen aus der Startsequenz jeder Aktivität, die Tastenrollen werden je Aktivität gewählt. Harmony Deck findet den Hub über die Adressen deiner `harmony`- und `harmony_ng`-Einträge und seine `/health`-Seite (Port 8089); ein Netzwerk-Scan findet nicht statt. Ein Token ist nur nötig, wenn der NG-Hub eine Anmeldung verlangt (Antwort 200 ohne Token = nicht nötig, 401 = nötig). Es ist dein eigenes Token, es liegt in Home Assistant, wird nie wieder angezeigt und nie protokolliert.
 
 Reihenfolge der Schichten: deine eigenen Einstellungen > angemeldete Quellen (Extras, nur originale Hubs) > eingebaute NG-Schicht > öffentliche Daten. Ein Hub wird nie doppelt angereichert.
@@ -84,98 +190,15 @@ Ohne Zusatzpaket und ohne NG-Daten funktionieren Aktivitäten, Geräte, jeder Be
 
 Der Infrarot-Zustand der Geräte ist nicht lesbar (Infrarot geht nur in eine Richtung). Die laufende Aktivität wird vom Hub gelesen und stimmt auch dann, wenn die echte Fernbedienung benutzt wird.
 
-## Voraussetzungen und Kompatibilität
-
-- Home Assistant **2025.1** oder neuer mit eingerichteter Integration **Logitech Harmony Hub**.
-- Optional für Fire TV: die Integration **Android TV** (ADB), am Fire TV ADB-Debugging eingeschaltet.
-
-**Bisher getestet:** ein Haushalt mit zwei Harmony Hubs und einem **Fire TV Cube (3. Generation)**. Andere Fire-TV-Modelle (Sticks, Fernseher mit Fire OS) sollten bei Apps und Tasten funktionieren, Einzelheiten wie die Infrarot-Lautstärke oder Paketnamen können abweichen. Ohne Fire TV funktioniert alles rund um Harmony, die Fire-TV-Teile bleiben einfach aus. Rückmeldungen von anderen Systemen sind sehr willkommen (Issues).
-
-## Installation
-
-### Marketplace / HACS
-
-Seit Home Assistant 2026.11 ist HACS als **Marketplace** eingebaut (Einstellungen → Marketplace); ältere Versionen nutzen die HACS-Erweiterung. Solange Harmony Deck nicht in der Standardliste ist, füge es als benutzerdefiniertes Repository hinzu:
-
-1. Marketplace (oder HACS) → ⋮ → **Benutzerdefinierte Repositories** → `https://github.com/pcipci/harmony-deck` hinzufügen, Typ **Integration**.
-2. **Harmony Deck** installieren, Home Assistant neu starten.
-3. Einstellungen → Geräte & Dienste → **Integration hinzufügen** → **Harmony Deck**.
-
-### Manuell
-
-1. `custom_components/harmony_deck/` nach `/config/custom_components/` kopieren.
-2. Home Assistant neu starten und die Integration wie oben hinzufügen.
-
-Die Karten liefert die Integration selbst aus. Nichts muss nach `www` kopiert oder als Dashboard-Ressource eingetragen werden.
-
-## Schnellstart
-
-1. Karte zu einem Dashboard hinzufügen:
-   ```yaml
-   type: custom:harmony-deck-card
-   ```
-   Alle Hubs erscheinen als Reiter. Eine Aktivität antippen startet sie.
-2. In der Karte **ⓘ** antippen, dann **Einstellungen**, **Favoriten** oder **Aktionen**. Oben in den Einstellungen steht eine Suche, darunter der offene Raum (eine Seite je Aktivität und je Gerät), dann die Karte (Darstellung, Bedienung, Tasten und Aktionen, Profile). Unten speichert **Übernehmen** und **Verwerfen** nimmt die Änderungen seit dem Öffnen zurück.
-3. Fire TV (optional): Einstellungen → **Geräte** → Fire TV → bei **Netzwerkgerät** den `media_player` der Android-TV-Integration wählen, dann **Verbindung und Test** → **Verbindung testen**.
-4. Sperre (optional): die Sicherheitskarte auf eine Seite nur für Erwachsene legen:
-   ```yaml
-   type: custom:harmony-deck-security
-   ```
-   Modus wählen, erlaubte Aktivitäten und Apps anhaken, optional einen Zeitplan anlegen.
-
-Die ausführliche Anleitung steht im [Handbuch](docs/HANDBUCH.md) (englisch: [Manual](docs/MANUAL.md)).
-
-<p align="center">
-  <img src="docs/images/settings.png" width="32%" alt="Einstellungen mit Suche">
-  <img src="docs/images/settings-activity.png" width="32%" alt="Seite einer Aktivität">
-  <img src="docs/images/firetv-settings.png" width="32%" alt="Seite des Fire TV">
-</p>
-
-<p align="center">
-  <img src="docs/images/settings-wide.png" width="70%" alt="Breite Karte: Liste und Seite nebeneinander">
-</p>
-
-**Der Bildschirm soll sich nicht drehen?** Eine Webseite kann die Drehung auf dem iPhone nicht sperren, deshalb stellst du das am Gerät ein: [so geht es](docs/HANDBUCH.md#bildschirm-soll-sich-nicht-drehen).
-
-<p align="center">
-  <img src="docs/images/firetv.png" width="32%" alt="Fire TV">
-  <img src="docs/images/skins.png" width="32%" alt="Looks">
-</p>
-
-Acht der 15 Looks gehen über Farben hinaus: **Terminal** (grüner Leuchtschirm mit Scanlines, Rauschen, durchlaufendem Balken und gelegentlichem Flackern; Aktivitäten als Listenzeilen, die laufende invertiert) und **Röhrenradio** (Holz und Messing, die laufende Aktivität als Glas-Kontrolllampe, ein bernsteinfarbenes magisches Auge, das der Lautstärke folgt, versenkbare Messingknöpfe mit Lampe dahinter, Tasten mit Zustand als leuchtendes dunkles Glas, leichtes Lampenflackern, eine Skala mit Raum und laufender Aktivität). Die Effekte liegen nur über der Karte, die Animationen stoppen bei „Bewegung reduzieren“. Dazu kommen **Wärmebild** (Wärmebildkamera: Aktives ist ein weicher Wärmefleck, Nicht-Verfügbares kaltblau, Gesperrtes violett), **Nixie** (Zahlenröhren, Messing-Kippschalter) und **Nostromo** (bernsteinfarbener Bordcomputer), weiter unten **Glas**, **Knetmasse** und **Kiesel**. Die übrigen sieben Looks (Homebase, Dunkel, Hell, Papier, Nord, Catppuccin, Synthwave) sind Farbschemata. Jeder Raum kann einen eigenen Look haben.
-
-<p align="center">
-  <img src="docs/images/skin-terminal.png" width="32%" alt="Look Terminal">
-  <img src="docs/images/skin-radio.png" width="32%" alt="Look Röhrenradio">
-</p>
-
-<p align="center">
-  <img src="docs/images/skin-thermal.png" width="32%" alt="Look Wärmebild">
-  <img src="docs/images/skin-nixie.png" width="32%" alt="Look Nixie">
-  <img src="docs/images/skin-nostromo.png" width="32%" alt="Look Nostromo">
-</p>
-
-**Glas** (dunkle Acrylplatten mit eckigen Ecken, die von hinten in der Farbe ihrer Funktion leuchten; ein Lämpchen hinter jeder Platte leuchtet sie ungleichmäßig an, Hintergrund standardmäßig schwarz (Einstellung *Hintergrund*: Textur, Aluminium oder Platine); die Einstellung *Leuchtart* wählt *Platte leuchtet*, *Schrift leuchtet* oder *Mischung*) und **Knetmasse** (pralle Blasen, die sich beim Drücken quetschen und zurückfedern, Mulden für Nichtverfügbares, eine korallenrote Blase für die laufende Aktivität, ein Schalter mit wanderndem Bläschen):
-
-<p align="center">
-  <img src="docs/images/skin-glass.png" width="32%" alt="Look Glas">
-  <img src="docs/images/skin-clay.png" width="32%" alt="Look Knetmasse">
-  <img src="docs/images/skin-pebble.png" width="32%" alt="Look Kiesel">
-</p>
-
-**Kiesel** (graue Flusssteine mit unregelmäßigen Formen auf karibischem Grund: Drücken lässt den Stein einsinken, die laufende Aktivität trägt klare Tropfen, Nicht-Verfügbares ist ein sandfarbener Abdruck, die Lautstärke ist Wasser in einer Sandrille mit einem Kiesel als Fühler, Symbole sind in Funktionsfarben bemalt; die Einstellung *Bemalt* malt Namen und Überschriften einfarbig, als Regenbogen oder mit großen bemalten Bildern, die Einstellung *Bemalungsfehler* bestimmt, wie viel grauer Stein durch die Farbe scheint, die Einstellung *Hintergrund* wählt Karibik, Aquamarin, Lagune oder dunkles Blaugrün).
-
 ## Aktionen und Netzwerksteuerung
 
 **Aktionen** sind eigene Tasten: ein Schritt („Kerzen umschalten“) oder eine Sequenz aus Harmony-Tasten, Pausen, Home-Assistant-Aktionen, „Warten bis“ und „Wenn“. Sie laufen in der Integration und werden auch bei geschlossener Seite fertig. Jede Aktion ist zusätzlich eine **Taste** (button-Entität) am Gerät des Hubs (Drücken = Start; abgelehnt, solange eine andere Aktion läuft), der Sensor **Aktionen** listet sie auf.
 
-**Netzwerksteuerung** verbindet ein Harmony-Gerät mit seinem Mediaplayer in Home Assistant. Die Tasten gehen weiter per Infrarot; der Player ergänzt, was Infrarot nicht kann: ist er wirklich an, welcher Eingang, welche Lautstärke genau. Steht ein Gerät nach dem Aktivitätsstart falsch, bietet ein Hinweis unter dem Status die Korrektur an. Jedes verbundene Gerät bekommt ein eigenes Gerät in Home Assistant („LG TV (Netzwerk)“) mit Plattform, Fähigkeiten und Zustand; ein verbundener Fire TV ist dasselbe Gerät und trägt den Sensor „ADB erreichbar“. Ein Zahnrad neben jedem Gerät öffnet seine Seite: was der Player kann als Zeilen mit Knöpfen (Ein/Aus, Lautstärke, Stumm, Quellen) oder beim Fire TV seine Apps, Texteingabe und Tasten.
+**Netzwerksteuerung** verbindet ein Harmony-Gerät mit seinem Mediaplayer in Home Assistant. Die Tasten gehen weiter per Infrarot; der Player ergänzt, was Infrarot nicht kann: ist er wirklich an, welcher Eingang, welche Lautstärke genau. Steht ein Gerät nach dem Aktivitätsstart falsch, bietet ein Hinweis unter dem Status die Korrektur an. Jedes verbundene Gerät bekommt ein eigenes Gerät in Home Assistant („LG TV (Netzwerk)“) mit Plattform, Fähigkeiten und Zustand; ein verbundener Fire TV ist dasselbe Gerät und trägt den Sensor „ADB erreichbar“. Jedes Gerät hat seine Seite in den Einstellungen: was der Player kann als Zeilen mit Knöpfen (Ein/Aus, Lautstärke, Stumm, Quellen) oder beim Fire TV seine Apps, Texteingabe und Tasten.
 
 <p align="center">
-  <img src="docs/images/network.png" width="24%" alt="Geräte und womit sie verbunden sind">
-  <img src="docs/images/mismatch.png" width="24%" alt="Soll und Ist">
-  <img src="docs/images/netstep.png" width="24%" alt="Schritt Netzwerk-Befehl">
-  <img src="docs/images/devicepage.png" width="24%" alt="Geräteseite">
+  <img src="docs/images/network.png" width="32%" alt="Geräte und womit sie verbunden sind">
+  <img src="docs/images/devicepage.png" width="32%" alt="Seite eines Geräts">
 </p>
 
 Vorschläge sind bewusst vorsichtig: Ein Player wird nur vorgeschlagen, wenn Geräteart, Modell oder ein Namenswort passen, nie wegen des Herstellers oder des Raums allein; reine Abspielziele (AirPlay, DLNA, Musikserver) werden nicht angeboten. Vorschläge lassen sich für alle Geräte oder pro Gerät abschalten.
@@ -219,3 +242,5 @@ Die Texte sind JSON-Dateien in `custom_components/harmony_deck/frontend/translat
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE). Änderungen: [CHANGELOG.md](CHANGELOG.md).
+
+> Kein Produkt von Logitech oder Amazon und nicht von ihnen unterstützt. „Harmony“ und „Fire TV“ sind Marken ihrer Inhaber.
